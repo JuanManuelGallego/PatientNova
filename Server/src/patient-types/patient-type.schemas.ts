@@ -5,8 +5,12 @@ const name = z.string().trim().min(1, 'name is required').max(80);
 
 export const createPatientTypeSchema = z.object({ name });
 
-export const updatePatientTypeSchema = z.object({ name: name.optional(), template: templateWriteSchema.optional() })
-  .refine((dto) => dto.name !== undefined || dto.template !== undefined, { message: 'name or template is required' });
+export const updatePatientTypeSchema = z.object({
+  name: name.optional(),
+  template: templateWriteSchema.optional(),
+  familyMembersEnabled: z.boolean().optional(),
+  subsystemRelationsEnabled: z.boolean().optional(),
+}).refine((dto) => Object.values(dto).some((v) => v !== undefined), { message: 'name, template or a switch is required' });
 
 export const patientTypeParamsSchema = z.object({ id: z.uuid() });
 

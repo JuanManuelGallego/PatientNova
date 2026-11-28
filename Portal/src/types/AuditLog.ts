@@ -44,6 +44,8 @@ export interface AuditLog {
   affectedFields: string[];
   fieldsBefore: Record<string, unknown> | null;
   fieldsAfter: Record<string, unknown> | null;
+  /** Labels of record fields, keyed like `affectedFields`, as the template had them when the row was written. */
+  fieldLabels: Record<string, string> | null;
   ipAddress: string | null;
 }
 

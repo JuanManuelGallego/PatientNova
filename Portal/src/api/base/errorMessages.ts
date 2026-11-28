@@ -66,6 +66,7 @@ const PASSTHROUGH: RegExp[] = [
     /^Este tipo de paciente lo usan? \d+ pacientes? \(incluidos los eliminados\)\./,
     /^El formulario de consentimiento debe (ser un archivo PDF|pesar menos de \d+ MB)$/,
     /el mensaje de bienvenida$/,
+    /^La plantilla no es válida: /,
 ];
 
 /** `statusMessages` replaces the status fallback (not a matched server message) where context differs. */

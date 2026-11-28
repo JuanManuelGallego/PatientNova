@@ -90,8 +90,18 @@ export function keyFromLabel(label: string, taken: ReadonlySet<string>): string 
   }
 }
 
-function invalid(reason: string): never {
-  throw new RecordTemplateInvalidError(reason);
+function invalid(reason: string, path?: (string | number)[]): never {
+  throw new RecordTemplateInvalidError(reason, path);
+}
+
+/** The first problem of an invalid result, worded for the editor and placed on its input when it has one. The body schema already caps sections. */
+function resultProblem(error: z.ZodError): { reason: string; path?: (string | number)[] } {
+  const issue = error.issues[ 0 ]!;
+  const path = issue.path.filter((p): p is string | number => typeof p !== 'symbol');
+  const last = path[ path.length - 1 ];
+  if (last === 'title') return { reason: `cada sección necesita un título de hasta ${MAX_TEMPLATE_TEXT} caracteres`, path };
+  if (last === 'label') return { reason: `cada campo necesita un nombre de hasta ${MAX_TEMPLATE_TEXT} caracteres`, path };
+  return { reason: `admite hasta ${MAX_TEMPLATE_FIELDS} campos, contando los eliminados` };
 }
 
 export function applyTemplateWrite(previous: RecordTemplate, input: TemplateWriteInput, now: Date): RecordTemplate {
@@ -99,31 +109,35 @@ export function applyTemplateWrite(previous: RecordTemplate, input: TemplateWrit
   const taken = new Set(before.keys());
   const seen = new Set<string>();
 
-  const sections = input.sections.map((section) => ({
+  const sections = input.sections.map((section, i) => ({
     title: section.title,
-    fields: section.fields.map((f): TemplateField => {
+    fields: section.fields.map((f, j): TemplateField => {
+      const at = [ 'sections', i, 'fields', j ];
       if (f.key === undefined) {
-        if (f.removedAt) invalid('un campo nuevo no puede llegar eliminado');
+        if (f.removedAt) invalid('un campo nuevo no puede llegar eliminado', at);
         const key = keyFromLabel(f.label, taken);
         taken.add(key);
         seen.add(key);
         return { key, label: f.label, kind: f.kind, required: f.required ?? false, removedAt: null };
       }
-      const old = before.get(f.key) ?? invalid('un campo no existe en la plantilla');
-      if (seen.has(f.key)) invalid('un campo aparece dos veces');
+      const old = before.get(f.key) ?? invalid('un campo no existe en la plantilla', at);
+      if (seen.has(f.key)) invalid('un campo aparece dos veces', at);
       seen.add(f.key);
-      if (f.kind !== old.kind) invalid('no se puede cambiar el tipo de un campo');
-      if (old.removedAt !== null && !f.removedAt) invalid('no se puede restaurar un campo eliminado');
+      if (f.kind !== old.kind) invalid('no se puede cambiar el tipo de un campo', [ ...at, 'kind' ]);
+      if (old.removedAt !== null && !f.removedAt) invalid('no se puede restaurar un campo eliminado', at);
       const removedAt = old.removedAt ?? (f.removedAt ? now.toISOString() : null);
       return { key: f.key, label: f.label, kind: f.kind, required: f.required ?? old.required, removedAt };
     }),
   }));
 
   for (const key of before.keys()) {
-    if (!seen.has(key)) invalid('no se puede quitar un campo; márcalo como eliminado');
+    if (!seen.has(key)) invalid('cambió mientras la editabas. Recarga la página para ver la versión actual');
   }
 
   const result = recordTemplateSchema.safeParse({ sections });
-  if (!result.success) invalid('revisa los títulos, los nombres de los campos y los límites');
+  if (!result.success) {
+    const { reason, path } = resultProblem(result.error);
+    invalid(reason, path);
+  }
   return result.data;
 }

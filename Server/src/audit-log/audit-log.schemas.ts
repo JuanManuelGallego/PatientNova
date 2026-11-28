@@ -19,6 +19,7 @@ export const createAuditLogSchema = z.object({
   fieldsAfter: z.record(z.string(), z.unknown()).nullable().optional(),
   ipAddress: z.string().max(45).nullable().optional(),
   portalPatientId: z.uuid().nullable().optional(),
+  fieldLabels: z.record(z.string(), z.string()).nullable().optional(),
 });
 
 export type CreateAuditLogDto = z.infer<typeof createAuditLogSchema>;

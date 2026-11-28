@@ -64,6 +64,7 @@ export async function logAudit(params: {
   affectedFields?: string[];
   fieldsBefore?: Record<string, unknown> | null;
   fieldsAfter?: Record<string, unknown> | null;
+  fieldLabels?: Record<string, string> | null;
   tx?: TransactionClient;
   userId: string;
   required?: boolean;

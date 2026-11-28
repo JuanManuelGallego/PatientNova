@@ -6,7 +6,7 @@ import { updateMedicalRecordSchema } from './medical-record.schemas.js';
 import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
 import { schemaKeys } from '../utils/validation/schema-keys.js';
 import { prisma } from '../utils/prisma/prisma-client.js';
-import { dataDiff, lockRecord } from './record-data.js';
+import { dataDiff, lockRecord, recordFieldLabels } from './record-data.js';
 import type { MedicalRecordDto } from './medical-record.dto.js';
 
 /** Identity and relation fields; the payload is audited key by key through `dataDiff`. */
@@ -30,6 +30,7 @@ export const medicalRecordService = {
         description: `Historia clínica creada para el paciente ${dto.name}`,
         affectedFields: [ ...sent, ...data.affectedFields ],
         fieldsAfter: { ...Object.fromEntries(sent.map((k) => [ k, (dto as Record<string, unknown>)[ k ] ])), ...data.fieldsAfter },
+        fieldLabels: await recordFieldLabels(tx, created.id, data.affectedFields),
         tx,
         required: true,
       });
@@ -55,6 +56,7 @@ export const medicalRecordService = {
         affectedFields,
         fieldsBefore: changed ? { ...fields.fieldsBefore, ...data.fieldsBefore } : null,
         fieldsAfter: changed ? { ...fields.fieldsAfter, ...data.fieldsAfter } : null,
+        fieldLabels: await recordFieldLabels(tx, id, data.affectedFields),
         tx,
         required: true,
       });

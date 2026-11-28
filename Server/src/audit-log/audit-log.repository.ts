@@ -36,6 +36,7 @@ export const auditLogRepository = {
         fieldsAfter: (dto.fieldsAfter as Prisma.InputJsonValue) ?? Prisma.DbNull,
         ipAddress: dto.ipAddress ?? null,
         portalPatientId: dto.portalPatientId ?? null,
+        fieldLabels: dto.fieldLabels ?? Prisma.DbNull,
       },
     });
   },

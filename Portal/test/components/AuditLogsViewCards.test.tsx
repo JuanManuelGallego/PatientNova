@@ -8,7 +8,7 @@ const TZ = "America/Bogota";
 const log = {
   id: "g1", userId: "u1", actorId: "a1", actorDisplayName: "Dra. Pérez", eventTimeUtc: "2026-11-20T15:00:00.000Z",
   entityType: "APPOINTMENT", entityId: "e1", actionType: "CREATE", source: "WEB",
-  description: "Creó una cita", affectedFields: [], fieldsBefore: null, fieldsAfter: null, ipAddress: null,
+  description: "Creó una cita", affectedFields: [], fieldsBefore: null, fieldsAfter: null, fieldLabels: null, ipAddress: null,
 };
 
 vi.mock("@/src/api/audit-logs/useFetchAuditLogs", () => ({

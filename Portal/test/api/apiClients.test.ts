@@ -89,6 +89,17 @@ describe("portalApi (patient session)", () => {
     });
   });
 
+  it("keeps the server's pointer to the input an error concerns", async () => {
+    fetchMock.mockResolvedValue(new Response(
+      JSON.stringify({ success: false, error: "La plantilla no es válida: cada campo necesita un nombre de hasta 120 caracteres", path: [ "template", "sections", 0, "title" ] }),
+      { status: 400 },
+    ));
+    await expect(portalApi.get("/session")).rejects.toMatchObject({
+      message: "La plantilla no es válida: cada campo necesita un nombre de hasta 120 caracteres",
+      path: [ "template", "sections", 0, "title" ],
+    });
+  });
+
   it("maps a plain-text error body by status", async () => {
     fetchMock.mockResolvedValue(new Response("Too many requests, please try again later.", { status: 429 }));
     await expect(portalApi.get("/session")).rejects.toMatchObject({ status: 429, message: expect.stringMatching(/Demasiadas solicitudes/) });

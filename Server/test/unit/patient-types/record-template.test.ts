@@ -189,3 +189,44 @@ describe('applyTemplateWrite', () => {
     }, NOW)).toThrow(RecordTemplateInvalidError);
   });
 });
+
+describe('applyTemplateWrite error locations', () => {
+  const caught = (start: RecordTemplate, input: unknown): RecordTemplateInvalidError => {
+    try {
+      applyTemplateWrite(start, input as never, NOW);
+    } catch (err) {
+      if (err instanceof RecordTemplateInvalidError) return err;
+      throw err;
+    }
+    throw new Error('expected a RecordTemplateInvalidError');
+  };
+
+  it('points at the blank title or label, under the body template', () => {
+    const blankTitle = caught({ sections: [] }, { sections: [ { title: 'A', fields: [] }, { title: ' ', fields: [] } ] });
+    expect(blankTitle.path).toEqual([ 'template', 'sections', 1, 'title' ]);
+    expect(blankTitle.message).toBe('La plantilla no es válida: cada sección necesita un título de hasta 120 caracteres');
+
+    const longLabel = caught(previous, { sections: [ { title: 'A', fields: [
+      { key: 'motivo', label: 'Motivo', kind: 'longText' },
+      { label: 'x'.repeat(121), kind: 'text' },
+    ] } ] });
+    expect(longLabel.path).toEqual([ 'template', 'sections', 0, 'fields', 1, 'label' ]);
+    expect(longLabel.message).toBe('La plantilla no es válida: cada campo necesita un nombre de hasta 120 caracteres');
+  });
+
+  it('points at the field whose kind changed', () => {
+    const err = caught(previous, { sections: [ { title: 'A', fields: [ { key: 'motivo', label: 'Motivo', kind: 'text' } ] } ] });
+    expect(err.path).toEqual([ 'template', 'sections', 0, 'fields', 0, 'kind' ]);
+  });
+
+  it('has no location for a template that changed elsewhere, or for the field limit', () => {
+    const stale = caught(previous, { sections: [ { title: 'A', fields: [] } ] });
+    expect(stale.path).toBeUndefined();
+    expect(stale.message).toBe('La plantilla no es válida: cambió mientras la editabas. Recarga la página para ver la versión actual');
+
+    const start: RecordTemplate = { sections: [ { title: 'A', fields: fields(100, true) } ] };
+    const full = caught(start, { sections: [ { title: 'A', fields: [ ...start.sections[ 0 ]!.fields, { label: 'Uno más', kind: 'text' } ] } ] });
+    expect(full.path).toBeUndefined();
+    expect(full.message).toBe('La plantilla no es válida: admite hasta 100 campos, contando los eliminados');
+  });
+});

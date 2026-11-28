@@ -29,9 +29,10 @@ export class PatientTypeInUseError extends ApiError {
   }
 }
 
+/** `path` points into the `template` of the request body, so the editor can show the error on that input. */
 export class RecordTemplateInvalidError extends ApiError {
-  constructor(reason: string) {
-    super(`La plantilla no es válida: ${reason}`, 400);
+  constructor(reason: string, path?: (string | number)[]) {
+    super(`La plantilla no es válida: ${reason}`, 400, path && [ 'template', ...path ]);
   }
 }
 

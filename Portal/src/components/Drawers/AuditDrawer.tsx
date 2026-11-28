@@ -90,9 +90,9 @@ type FieldChange = { key: string; field: string; label: string; before: unknown;
 
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-function expandChange(field: string, before: unknown, after: unknown): FieldChange[] {
+function expandChange(field: string, before: unknown, after: unknown, recordLabels: FieldLabels): FieldChange[] {
   if (!isRecord(before) && !isRecord(after)) {
-    return [ { key: field, field, label: fieldLabel(field), before, after } ];
+    return [ { key: field, field, label: fieldLabel(field, recordLabels), before, after } ];
   }
   const beforeRecord = isRecord(before) ? before : {};
   const afterRecord = isRecord(after) ? after : {};
@@ -167,42 +167,22 @@ const FIELD_LABELS: Record<string, string> = {
   to: "Destinatario",
   body: "Mensaje",
   patientTypeId: "Tipo de paciente",
-};
-
-// Labels of the medical record keys of the migrated templates: old audit rows name the columns, newer ones `data.<key>`.
-const RECORD_FIELD_LABELS: Record<string, string> = {
-  consultationReason: "Motivo de consulta",
-  earlyDevelopment: "Desarrollo temprano",
-  schoolAndWork: "Escolar y laboral",
-  lifestyleHabits: "Hábitos y estilo de vida",
-  traumaticEvents: "Eventos traumáticos o estresores previos",
-  emotionalConsiderations: "Consideraciones emocionales",
-  physicalConsiderations: "Consideraciones físicas, etiología y de salud",
-  mentalHistory: "Antecedentes mentales",
-  objective: "Objetivo",
-  familyObservations: "Observaciones",
-  familyType: "Tipo de familia",
-  lifecycle: "Ciclo vital",
-  genogram: "Genograma",
-  resources: "Recursos que tienen",
-  difficulties: "Dificultades que tienen",
-  communication: "Comunicación",
-  rule: "Reglas",
-  limits: "Límites",
-  familyContext: "Contexto familiar",
-  expectations: "Expectativas",
-  flexibility: "Flexibilidad al cambio",
+  template: "Plantilla de historia clínica",
+  sections: "Secciones",
+  familyMembersEnabled: "Miembros de familia",
+  subsystemRelationsEnabled: "Relaciones de subsistemas",
 };
 
 const RECORD_DATA_PREFIX = "data.";
 
-function fieldLabel(key: string): string {
+type FieldLabels = Record<string, string> | null;
+
+function fieldLabel(key: string, recordLabels: FieldLabels = null): string {
   if (key.startsWith(RECORD_DATA_PREFIX)) {
-    const field = key.slice(RECORD_DATA_PREFIX.length);
-    return `Historia clínica · ${RECORD_FIELD_LABELS[ field ] ?? fieldLabel(field)}`;
+    return `Historia clínica · ${recordLabels?.[ key ] ?? fieldLabel(key.slice(RECORD_DATA_PREFIX.length))}`;
   }
   return (
-    FIELD_LABELS[key] ?? RECORD_FIELD_LABELS[key] ??
+    FIELD_LABELS[key] ?? recordLabels?.[ key ] ??
     key
       .replace(/([A-Z])/g, " $1")
       .replace(/_/g, " ")
@@ -220,7 +200,7 @@ export function AuditDrawer({
   const timezone = useDisplayTimezone();
   const action = ACTION_TYPE_CONFIG[log.actionType];
   const changes = log.fieldsBefore && log.fieldsAfter
-    ? log.affectedFields.flatMap((field) => expandChange(field, log.fieldsBefore?.[field], log.fieldsAfter?.[field]))
+    ? log.affectedFields.flatMap((field) => expandChange(field, log.fieldsBefore?.[field], log.fieldsAfter?.[field], log.fieldLabels))
     : [];
 
   return (

@@ -30,4 +30,7 @@ docs {
   record, plus unlinked rows (logins, booking requests) of the portal actor of the patient's current email.
   Linked rows survive email changes and never mix records that share an email. It cannot be combined with
   `actorId`; an unknown or foreign patient gives an empty page.
+  `fieldLabels` maps each record field of `affectedFields` (`data.<key>`, or a release A column) to its label, as
+  the patient type's template had it when the row was written; `MEDICAL_RECORD` rows older than the column get the
+  migrated templates' labels. Null when no field has one.
 }

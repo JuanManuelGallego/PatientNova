@@ -800,6 +800,7 @@ model AuditLog {
   fieldsAfter       Json?
   ipAddress         String?
   portalPatientId   String?
+  fieldLabels       Json?
 
   @@index([entityType, entityId])
   @@index([eventTimeUtc])

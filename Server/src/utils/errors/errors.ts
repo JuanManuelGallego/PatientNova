@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public errorCode: number = 400,
+    public path?: (string | number)[],
   ) {
     super(message)
     this.name = this.constructor.name

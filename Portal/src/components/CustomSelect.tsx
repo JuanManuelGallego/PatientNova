@@ -24,6 +24,7 @@ interface CustomSelectProps {
   className?: string;
   disabled?: boolean;
   "aria-label"?: string;
+  "aria-describedby"?: string;
   "data-testid"?: string;
 }
 
@@ -35,6 +36,7 @@ export function CustomSelect({
   className,
   disabled,
   "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
   "data-testid": testId,
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
@@ -204,6 +206,7 @@ export function CustomSelect({
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         aria-disabled={disabled}
         disabled={disabled}
         ref={triggerRef}

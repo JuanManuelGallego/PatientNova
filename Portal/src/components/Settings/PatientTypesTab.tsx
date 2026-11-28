@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Upload, Users } from "lucide-react";
+import Link from "next/link";
+import { ClipboardList, FileText, Upload, Users } from "lucide-react";
 import { useFetchPatientTypes } from "@/src/api/patient-types/useFetchPatientTypes";
 import {
   consentFileProblem,
@@ -25,6 +26,8 @@ import { ConsentVersion, PatientType } from "@/src/types/PatientType";
 import { fmtDateTime } from "@/src/utils/TimeUtils";
 import { downloadBlob } from "@/src/utils/saveFile";
 import { OnlineBadge } from "@/src/components/OnlineBadge";
+import { activeFields, toDraft, visibleSections } from "@/src/utils/templateDraft";
+import { settingsHref } from "@/src/config/navigation";
 import { SettingsList } from "./SettingsList";
 
 const ACTION_HEIGHT = 32;
@@ -70,6 +73,15 @@ function VersionList({ patientType, timezone }: { patientType: PatientType; time
       {downloadError && <InlineError message={downloadError} />}
     </div>
   );
+}
+
+function templateSummary(patientType: PatientType): string {
+  const sections = visibleSections(toDraft(patientType.template));
+  if (sections.length === 0) return "Sin campos: la historia muestra solo los datos de identificación.";
+  const fields = sections.reduce((n, s) => n + activeFields(s).length, 0);
+  const sectionText = sections.length === 1 ? "1 sección" : `${sections.length} secciones`;
+  const fieldText = fields === 1 ? "1 campo" : `${fields} campos`;
+  return `${sectionText} y ${fieldText}`;
 }
 
 function PatientTypeCard({
@@ -159,6 +171,24 @@ function PatientTypeCard({
             )}
           </div>
         )}
+      </div>
+
+      <div style={{ padding: "12px 16px", borderTop: "1px solid var(--c-gray-200)", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <ClipboardList size={18} aria-hidden="true" style={{ flexShrink: 0, color: "var(--c-gray-500)" }} />
+        <div style={{ flex: "1 1 200px", minWidth: 0, fontSize: 13 }}>
+          <div style={{ fontWeight: 600 }}>Historia clínica</div>
+          <div style={{ fontSize: 12, color: "var(--c-gray-500)" }} data-testid={`patient-type-template-summary-${patientType.id}`}>
+            {templateSummary(patientType)}
+          </div>
+        </div>
+        <Link
+          href={`${settingsHref("patient-types")}/${patientType.id}`}
+          className="btn-secondary"
+          style={{ fontSize: 12, textDecoration: "none" }}
+          data-testid={`patient-type-template-link-${patientType.id}`}
+        >
+          {canEdit ? "Editar plantilla" : "Ver plantilla"}
+        </Link>
       </div>
 
       <div style={{ padding: "12px 16px", borderTop: "1px solid var(--c-gray-200)", background: "var(--c-gray-50)" }}>
