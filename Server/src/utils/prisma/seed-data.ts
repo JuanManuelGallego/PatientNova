@@ -216,20 +216,22 @@ async function seedData() {
       ],
     });
 
-    const individualTypeId = uuid(G.patientType, 1);
-    const familyTypeId = uuid(G.patientType, 2);
-    const seededTypes = [
-      { id: individualTypeId, name: 'Individual', template: INDIVIDUAL_TEMPLATE_WITH_LEGACY, family: false },
-      { id: familyTypeId, name: 'Familia', template: FAMILY_TEMPLATE_WITH_LEGACY, family: true },
-    ];
-    for (const { id, name, template, family } of seededTypes) {
+    // By name: a database that went through the patient types migration already has both under other ids.
+    const upsertType = async (n: number, name: string, template: typeof INDIVIDUAL_TEMPLATE_WITH_LEGACY, family: boolean) => {
       const fields = {
         template: template as unknown as Prisma.InputJsonValue,
         familyMembersEnabled: true,
         subsystemRelationsEnabled: family,
       };
-      await tx.patientType.upsert({ where: { id }, update: fields, create: { id, userId, name, ...fields } });
-    }
+      const type = await tx.patientType.upsert({
+        where: { userId_name: { userId, name } },
+        update: fields,
+        create: { id: uuid(G.patientType, n), userId, name, ...fields },
+      });
+      return type.id;
+    };
+    const individualTypeId = await upsertType(1, 'Individual', INDIVIDUAL_TEMPLATE_WITH_LEGACY, false);
+    const familyTypeId = await upsertType(2, 'Familia', FAMILY_TEMPLATE_WITH_LEGACY, true);
     await tx.user.update({ where: { id: userId }, data: { defaultPatientTypeId: individualTypeId } });
     await tx.patientType.deleteMany({
       where: { userId, id: { notIn: [ individualTypeId, familyTypeId ] }, name: 'General', patients: { none: {} } },

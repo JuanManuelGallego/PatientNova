@@ -20,7 +20,16 @@ interface Shot {
 const CONTENT_X = 260;
 
 const SHOTS: Shot[] = [
-  { name: 'calendar', path: '/calendar' },
+  {
+    name: 'calendar',
+    path: '/calendar',
+    // The seed books ahead, so on a weekend the lunch blocks and pending requests are all in next week.
+    prepare: async (page) => {
+      if (![ 0, 6 ].includes(new Date().getDay())) return;
+      await page.getByTestId('calendar-nav-next-button').click();
+      await page.waitForLoadState('networkidle');
+    },
+  },
   { name: 'requests', path: '/requests', area: { content: 600 } },
   { name: 'booking-availability', path: '/settings/booking', area: { selector: '#online-booking-availability' } },
   {
