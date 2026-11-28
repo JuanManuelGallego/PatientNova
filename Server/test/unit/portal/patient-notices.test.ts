@@ -223,7 +223,7 @@ describe('renderPatientNotice', () => {
       const { subject, body } = emailOf('unconfirmed-expired', PARAMS['unconfirmed-expired']);
       expect(subject).toBe('Tu reserva con Dra. Ana Pública no se confirmó');
       expect(body).toContain('No confirmaste tu cita del');
-      expect(body).toContain(`Puedes reservar de nuevo aquí: ${links.bookingUrl}`);
+      expect(body).toContain(`Puedes reservar de nuevo aquí:\n${links.bookingUrl}`);
     });
 
     it('confirmation email omits "Ver mis citas" without appointmentsUrl and shows the provider contact line', () => {

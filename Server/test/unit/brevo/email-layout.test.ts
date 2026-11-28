@@ -33,15 +33,15 @@ describe('renderEmailHtml', () => {
     const html = render('Datos:\n\nBanco: Uno\nNúmero de cuenta: 123');
 
     expect(count(html, 'data-block="details"')).toBe(1);
-    expect(html).toMatch(/Banco<\/td>\s*<td[^>]*>Uno<\/td>/);
-    expect(html).toMatch(/Número de cuenta<\/td>\s*<td[^>]*>123<\/td>/);
+    expect(html).toMatch(/>Banco<\/div><div[^>]*>Uno<\/div>/);
+    expect(html).toMatch(/>Número de cuenta<\/div><div[^>]*>123<\/div>/);
   });
 
   it('joins "Label: value" paragraphs separated by blank lines into one box', () => {
     const html = render('Su cita:\n\nFecha: 1 de enero\n\nHora: 10:00 a. m.\n\nGracias');
 
     expect(count(html, 'data-block="details"')).toBe(1);
-    expect(html).toMatch(/Hora<\/td>\s*<td[^>]*>10:00 a\. m\.<\/td>/);
+    expect(html).toMatch(/>Hora<\/div><div[^>]*>10:00 a\. m\.<\/div>/);
     expect(html).toMatch(/<p[^>]*>Gracias<\/p>/);
   });
 
@@ -61,9 +61,11 @@ describe('renderEmailHtml', () => {
   });
 
   it.each([
-    [ 'https://x.test/book/confirmar/tok_en-1', 'Confirmar' ],
+    [ 'https://x.test/book/confirmar/tok_en-1', 'Confirmar mi cita' ],
     [ 'https://api.test/v1/consent-document/public/download/c1.pdf', 'Descargar documento' ],
-    [ 'https://x.test/book/ana', 'Abrir enlace' ],
+    [ 'https://x.test/book/ana', 'Ver horarios' ],
+    [ 'https://x.test/book/ana/appointments', 'Ver mis citas' ],
+    [ 'https://x.test/', 'Abrir enlace' ],
   ])('shows a URL on its own line (%s) as a button, keeping the address visible', (url, label) => {
     const html = render(`Abre esto:\n${url}`);
 
@@ -71,5 +73,41 @@ describe('renderEmailHtml', () => {
     expect(count(html, `href="${url}"`)).toBe(2);
     expect(html).toContain(`>${url}</a>`);
     expect(html).toMatch(/<p[^>]*>Abre esto:<\/p>/);
+  });
+
+  it('keeps the button clickable and padded in Outlook, which ignores padding on links', () => {
+    const html = render('https://x.test/book/ana');
+
+    expect(html).toMatch(/<td [^>]*bgcolor="#7c3aed"[^>]*mso-padding-alt:14px 28px[^>]*><a /);
+  });
+
+  it('reads at 16px and wraps long links only where needed', () => {
+    const html = render('Reserva aquí: https://x.test/book/ana');
+
+    expect(html).toContain('font-size:16px');
+    expect(html).toContain('overflow-wrap:anywhere');
+    expect(html).not.toContain('break-all');
+    expect(html).not.toContain('font-size:12px');
+  });
+
+  it('supports dark mode where the mail client allows it', () => {
+    const html = render('Hola');
+
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toContain('<meta name="supported-color-schemes" content="light dark">');
+    expect(html).toContain('@media (prefers-color-scheme: dark)');
+    expect(html).toContain('class="pn-card"');
+  });
+
+  it('previews the message text in the inbox, without links or boxed details', () => {
+    const html = render('Hola,\n\nConfirma aquí https://x.test/book/confirmar/secreto\n\nBanco: Uno\nCédula: 2\n\nAdiós <ya>');
+    const preview = /<div data-preview[^>]*>([^<]*)<\/div>/.exec(html)![ 1 ];
+
+    expect(preview).toBe('Hola, Confirma aquí Adiós &lt;ya&gt;');
+    expect(html.indexOf('data-preview')).toBeLessThan(html.indexOf('<table'));
+  });
+
+  it('closes with a footer', () => {
+    expect(render('Hola')).toContain('Mensaje enviado a través de PatientNova');
   });
 });

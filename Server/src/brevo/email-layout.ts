@@ -1,13 +1,30 @@
 /**
  * The one HTML layout of every email, derived from its plain text: blank lines split paragraphs,
  * consecutive "Label: value" lines become a details box, and a URL on its own line becomes a button.
- * Styles are inline because mail clients drop stylesheets.
+ * Styles are inline because many mail clients drop stylesheets; the `<style>` block only adds dark mode.
  */
 const DETAIL_LINE = /^(\p{L}[\p{L} ]{0,29}): (\S.*)$/u;
 const URL_LINE = /^https?:\/\/\S+$/;
 const INLINE_URL = /(https?:\/\/\S*[^\s.,;:!?)])/;
 
-const COLOR = { page: '#f4f2f8', card: '#ffffff', text: '#1f1b2e', muted: '#6b6680', brand: '#7c3aed', box: '#f3eeff' };
+const COLOR = { page: '#f4f2f8', card: '#ffffff', text: '#1f1b2e', muted: '#5f5a73', brand: '#7c3aed', box: '#f3eeff' };
+const DARK = { page: '#0f0e17', card: '#1a1825', text: '#ecebf5', muted: '#b4b0c8', link: '#c4b5fd', box: '#2a2440' };
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
+const PREVIEW_LENGTH = 140;
+
+// `!important` is what lets these win over the inline styles.
+const DARK_STYLE = [
+  '<style>',
+  '@media (prefers-color-scheme: dark) {',
+  `.pn-page { background:${DARK.page} !important; }`,
+  `.pn-card { background:${DARK.card} !important; color:${DARK.text} !important; }`,
+  `.pn-box { background:${DARK.box} !important; }`,
+  `.pn-muted { color:${DARK.muted} !important; }`,
+  `.pn-link { color:${DARK.link} !important; }`,
+  '}',
+  '</style>',
+].join('\n');
 
 type Block =
   | { kind: 'text'; lines: string[] }
@@ -23,18 +40,18 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-const anchor = (url: string, label: string, style: string) =>
-  `<a href="${escapeHtml(url)}" style="${style}">${label}</a>`;
-
-const textLink = (url: string) => anchor(url, escapeHtml(url), `color:${COLOR.brand};word-break:break-all;`);
+const textLink = (url: string) =>
+  `<a href="${escapeHtml(url)}" class="pn-link" style="color:${COLOR.brand};${WRAP}">${escapeHtml(url)}</a>`;
 
 /** Splitting on a captured group puts the URLs at the odd positions. */
 const linkify = (line: string) =>
   line.split(INLINE_URL).map((part, i) => (i % 2 ? textLink(part) : escapeHtml(part))).join('');
 
 function buttonLabel(url: string): string {
-  if (url.includes('/book/confirmar/')) return 'Confirmar';
+  if (url.includes('/book/confirmar/')) return 'Confirmar mi cita';
   if (url.includes('/consent-document/')) return 'Descargar documento';
+  if (/\/book\/[^/]+\/appointments$/.test(url)) return 'Ver mis citas';
+  if (/\/book\/[^/]+$/.test(url)) return 'Ver horarios';
   return 'Abrir enlace';
 }
 
@@ -98,40 +115,75 @@ function toBlocks(body: string): Block[] {
   return blocks;
 }
 
+// The button is a table cell because Outlook ignores padding on links.
+function renderButton(url: string): string {
+  return '<div data-block="button" style="margin:0 0 20px;">'
+    + '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+    + `<td align="center" bgcolor="${COLOR.brand}" style="background:${COLOR.brand};border-radius:8px;mso-padding-alt:14px 28px;">`
+    + `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-weight:700;line-height:20px;text-decoration:none;">${buttonLabel(url)}</a>`
+    + '</td></tr></table>'
+    + `<div style="margin-top:10px;font-size:13px;">${textLink(url)}</div></div>`;
+}
+
+// Each label sits above its value: two columns squeeze dates and links on a phone.
+function renderDetails(rows: [ label: string, value: string ][]): string {
+  const items = rows.map(([ label, value ], i) =>
+    `<div style="padding-top:${i ? 12 : 0}px;">`
+    + `<div class="pn-muted" style="font-size:13px;color:${COLOR.muted};">${escapeHtml(label)}</div>`
+    + `<div style="font-weight:600;${WRAP}">${linkify(value)}</div></div>`).join('');
+  return '<table data-block="details" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">'
+    + `<tr><td class="pn-box" style="padding:16px;background:${COLOR.box};border-radius:8px;">${items}</td></tr></table>`;
+}
+
 function renderBlock(block: Block): string {
   switch (block.kind) {
     case 'text':
       return `<p style="margin:0 0 16px;">${block.lines.map(linkify).join('<br>')}</p>`;
-    case 'details': {
-      const rows = block.rows.map(([ label, value ]) =>
-        `<tr><td style="padding:4px 12px 4px 0;color:${COLOR.muted};vertical-align:top;">${escapeHtml(label)}</td>`
-        + `<td style="padding:4px 0;font-weight:600;vertical-align:top;">${linkify(value)}</td></tr>`).join('');
-      return `<table data-block="details" role="presentation" width="100%" cellpadding="0" cellspacing="0" `
-        + `style="margin:0 0 16px;background:${COLOR.box};border-radius:8px;">`
-        + `<tr><td style="padding:12px 16px;"><table role="presentation" cellpadding="0" cellspacing="0">${rows}</table></td></tr></table>`;
-    }
+    case 'details':
+      return renderDetails(block.rows);
     case 'button':
-      return `<div data-block="button" style="margin:0 0 16px;">`
-        + anchor(block.url, buttonLabel(block.url),
-          `display:inline-block;padding:12px 24px;background:${COLOR.brand};color:#ffffff;border-radius:8px;font-weight:600;text-decoration:none;`)
-        + `<div style="margin-top:8px;font-size:12px;">${textLink(block.url)}</div></div>`;
+      return renderButton(block.url);
   }
 }
 
+/** What the inbox shows beside the subject. Links stay out of it: one may carry a booking token. */
+function previewText(blocks: Block[]): string {
+  return blocks
+    .flatMap((block) => (block.kind === 'text' ? block.lines : []))
+    .join(' ')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, PREVIEW_LENGTH);
+}
+
 export function renderEmailHtml({ subject, body }: { subject: string; body: string }): string {
+  const blocks = toBlocks(body);
   return [
     '<!doctype html>',
     '<html lang="es">',
-    '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>',
-    `<body style="margin:0;padding:0;background:${COLOR.page};">`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLOR.page};"><tr><td align="center" style="padding:24px 12px;">`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${COLOR.card};border-radius:12px;`
-    + `font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:${COLOR.text};text-align:left;">`,
-    `<tr><td style="padding:16px 24px;background:${COLOR.brand};border-radius:12px 12px 0 0;color:#ffffff;font-size:18px;font-weight:700;">PatientNova</td></tr>`,
-    '<tr><td style="padding:24px 24px 8px;">',
-    `<h1 style="margin:0 0 20px;font-size:19px;line-height:1.3;">${escapeHtml(subject)}</h1>`,
-    ...toBlocks(body).map(renderBlock),
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="color-scheme" content="light dark">',
+    '<meta name="supported-color-schemes" content="light dark">',
+    `<title>${escapeHtml(subject)}</title>`,
+    DARK_STYLE,
+    '</head>',
+    `<body class="pn-page" style="margin:0;padding:0;background:${COLOR.page};">`,
+    `<div data-preview style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(previewText(blocks))}</div>`,
+    `<table class="pn-page" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLOR.page};"><tr><td align="center" style="padding:24px 12px;">`,
+    // Outlook ignores max-width, so it gets a fixed-width table of its own.
+    '<!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0"><tr><td><![endif]-->',
+    `<table class="pn-card" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${COLOR.card};border-radius:12px;`
+    + `font-family:${FONT};font-size:16px;line-height:1.5;color:${COLOR.text};text-align:left;">`,
+    `<tr><td bgcolor="${COLOR.brand}" style="padding:16px 24px;background:${COLOR.brand};border-radius:12px 12px 0 0;color:#ffffff;font-size:16px;font-weight:700;">PatientNova</td></tr>`,
+    '<tr><td style="padding:28px 24px 8px;">',
+    `<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">${escapeHtml(subject)}</h1>`,
+    ...blocks.map(renderBlock),
     '</td></tr></table>',
+    '<!--[if mso]></td></tr></table><![endif]-->',
+    `<div class="pn-muted" style="padding:16px 12px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${COLOR.muted};">Mensaje enviado a través de PatientNova</div>`,
     '</td></tr></table>',
     '</body></html>',
   ].join('\n');

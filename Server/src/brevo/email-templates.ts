@@ -218,7 +218,10 @@ export function renderUnconfirmedExpiredEmail(params: {
     body: [
       'Hola,',
       '',
-      `No confirmaste tu cita del ${params.whenLocal}, así que el horario quedó libre. Puedes reservar de nuevo aquí: ${params.bookingUrl}`,
+      `No confirmaste tu cita del ${params.whenLocal}, así que el horario quedó libre.`,
+      '',
+      'Puedes reservar de nuevo aquí:',
+      params.bookingUrl,
     ].join('\n'),
   };
 }
