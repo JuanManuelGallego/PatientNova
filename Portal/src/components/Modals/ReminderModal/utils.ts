@@ -2,6 +2,7 @@ import { Appointment, AppointmentType } from "@/src/types/Appointment";
 import { User } from "@/src/types/User";
 import { Channel, ReminderMode } from "@/src/types/Reminder";
 import { fmtDate, fmtTime } from "@/src/utils/TimeUtils";
+import { fmtAmount } from "@/src/utils/money";
 import {
   TwilioTemplate,
   TemplateVariableAutoFill,
@@ -60,7 +61,7 @@ function resolveAutoFill(
       return user?.bankingKey ?? "";
     case "price": {
       const price = appointment?.price ?? appointmentType?.defaultPrice;
-      return price != null ? String(price) : "";
+      return price != null ? fmtAmount(Number(price)) : "";
     }
     case "consentDocumentId":
       return consentVersionId ?? "";

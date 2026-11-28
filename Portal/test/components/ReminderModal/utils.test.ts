@@ -205,7 +205,16 @@ describe("computeAutoFilledVariables", () => {
     ]);
     const appt = makeAppointment({ price: 150000 });
     const result = computeAutoFilledVariables(tmpl, "", "", appt);
-    expect(result["1"]).toBe("150000");
+    expect(result["1"]).toBe("150.000");
+  });
+
+  it("groups thousands for four-digit prices and prices the API sends as text", () => {
+    const tmpl = makeTemplate([
+      { key: "1", label: "Price", autoFill: "price" },
+    ]);
+    expect(computeAutoFilledVariables(tmpl, "", "", makeAppointment({ price: 5000 }))["1"]).toBe("5.000");
+    const asText = makeAppointment({ price: "1250000.00" as unknown as number });
+    expect(computeAutoFilledVariables(tmpl, "", "", asText)["1"]).toBe("1.250.000");
   });
 
   it("falls back to appointmentType.defaultPrice when appointment.price is undefined", () => {
@@ -215,7 +224,7 @@ describe("computeAutoFilledVariables", () => {
     const appt = { ...makeAppointment(), price: undefined as unknown as number };
     const apptType = { defaultPrice: 200000 } as AppointmentType;
     const result = computeAutoFilledVariables(tmpl, "", "", appt, null, apptType);
-    expect(result["1"]).toBe("200000");
+    expect(result["1"]).toBe("200.000");
   });
 
   it("returns empty string for price when both are null/undefined", () => {
