@@ -5,6 +5,7 @@ import { Channel } from '../../generated/prisma/client.ts';
 import type { NotificationResult, SendEmailRequest } from '../twilio/types.js';
 import { validateEmail } from '../twilio/validator.js';
 import { splitSubjectLine } from '../twilio/email-subject.js';
+import { renderEmailHtml } from './email-layout.js';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const RETRY_DELAY_MS = 500;
@@ -15,19 +16,6 @@ const RETRYABLE_STATUSES = new Set([ 429, 503 ]);
 /** Brevo transactional email endpoint: https://developers.brevo.com/reference/sendtransacemail */
 function sendEndpoint(): string {
   return `${config.brevo.apiBaseUrl.replace(/\/$/, '')}/smtp/email`;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-export function textToHtml(text: string): string {
-  return escapeHtml(text).replace(/\r?\n/g, '<br>');
 }
 
 /** Builds an Error carrying Brevo's readable message and `code` (HTTP status). */
@@ -67,7 +55,7 @@ export async function sendEmail(req: SendEmailRequest): Promise<NotificationResu
     to: [ { email: req.to } ],
     subject,
     textContent: body,
-    htmlContent: textToHtml(body),
+    htmlContent: renderEmailHtml({ subject, body }),
   });
 
   const post = () => fetch(sendEndpoint(), {

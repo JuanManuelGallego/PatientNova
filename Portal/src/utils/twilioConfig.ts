@@ -28,6 +28,8 @@ export type TwilioTemplate = {
   canBulkSend: boolean;
   /** Email/SMS text when it differs from the WhatsApp template; `{{9}}` is the consent document URL. */
   textTemplate?: string;
+  /** For templates whose text has no "Asunto:" line of its own. */
+  emailSubject?: string;
 };
 
 export const TWILIO_CONFIG: Record<string, TwilioTemplate> = {
@@ -74,12 +76,15 @@ export const TWILIO_CONFIG: Record<string, TwilioTemplate> = {
         ],
         canBulkSend: false,
         // Mirrors WELCOME_TEXT in Server/src/patients/patient-welcome.service.ts, which sends it.
-        textTemplate: "¡Hola {{1}}! Te damos la bienvenida a Patient Nova, la plataforma de recordatorios de citas de {{2}}. A través de este canal, podrás confirmar o cancelar tus próximas citas de forma rápida. Te recordamos que el pago de la consulta se realiza antes de asistir a tu cita. Banco: {{3}} Número de cuenta: {{4}} A nombre de: {{5}} Cédula: {{6}} Llave: {{7}} Por favor, descarga y completa el documento de consentimiento antes de tu primera consulta: {{9}} ¡Muchas gracias!",
+        textTemplate: "¡Hola {{1}}!\n\nTe damos la bienvenida a Patient Nova, la plataforma de recordatorios de citas de {{2}}. A través de este canal, podrás confirmar o cancelar tus próximas citas de forma rápida.\n\nTe recordamos que el pago de la consulta se realiza antes de asistir a tu cita.\n\nBanco: {{3}}\nNúmero de cuenta: {{4}}\nA nombre de: {{5}}\nCédula: {{6}}\nLlave: {{7}}\n\nPor favor, descarga y completa el documento de consentimiento antes de tu primera consulta:\n{{9}}\n\n¡Muchas gracias!",
+        emailSubject: "Bienvenida: información para tu primera cita",
     },
     PATIENT_CONSENT_DOCUMENT:{
         label: "Documento de consentimiento",
         contentSid: "HX6950531b8abc3a822cedd8d9578e5383",
         template: "¡Hola {{1}}! Por favor, descarga y completa este documento de consentimiento adjunto en este mensaje antes de tu proxima consulta con {{2}}. ¡Muchas gracias!",
+        textTemplate: "¡Hola {{1}}!\n\nPor favor, descarga y completa el documento de consentimiento antes de tu próxima consulta con {{2}}:\n{{9}}\n\n¡Muchas gracias!",
+        emailSubject: "Documento de consentimiento",
         variables: [
             { key: "1", label: "Nombre del paciente", autoFill: "patientName" },
             { key: "2", label: "Doctor", autoFill: "doctorName" },
@@ -91,6 +96,8 @@ export const TWILIO_CONFIG: Record<string, TwilioTemplate> = {
         label: "Recordatorio de pago",
         contentSid: "HX27fd3f66ca6dfef0e59c19f16d381032",
         template: "¡Hola {{1}}! Te recordamos que tienes un pago pendiente de ${{2}}. Puedes cancelar con los datos siguientes: Banco: {{3}} Número de cuenta:  {{4}} A nombre de: {{5}} Cédula: {{6}} Llave: {{7}} ¡Muchas gracias!",
+        textTemplate: "¡Hola {{1}}!\n\nTe recordamos que tienes un pago pendiente de ${{2}}.\n\nPuedes cancelar con los datos siguientes:\n\nBanco: {{3}}\nNúmero de cuenta: {{4}}\nA nombre de: {{5}}\nCédula: {{6}}\nLlave: {{7}}\n\n¡Muchas gracias!",
+        emailSubject: "Recordatorio de pago",
         variables: [
             { key: "1", label: "Nombre del paciente", autoFill: "patientName" },
             { key: "2", label: "Precio", autoFill: "price" },

@@ -98,13 +98,10 @@ export function buildMessageBody(
   channel: Channel,
   consentUrl?: string | null,
 ): string {
-  if (channel !== Channel.WHATSAPP && template.textTemplate) {
-    return buildPreview({ ...template, template: template.textTemplate }, contentVariables)
-      .replaceAll("{{9}}", consentUrl || "{{9}}");
-  }
-  const text = buildPreview(template, contentVariables);
-  if (channel === Channel.WHATSAPP || !consentUrl || !linksConsentDocument(template)) return text;
-  return `${text}\n\nDocumento de consentimiento: ${consentUrl}`;
+  if (channel === Channel.WHATSAPP) return buildPreview(template, contentVariables);
+  const text = buildPreview({ ...template, template: template.textTemplate ?? template.template }, contentVariables)
+    .replaceAll("{{9}}", consentUrl || "{{9}}");
+  return channel === Channel.EMAIL && template.emailSubject ? `Asunto: ${template.emailSubject}\n\n${text}` : text;
 }
 
 export function selectTemplateForAppointment(appointment: Appointment): string {
