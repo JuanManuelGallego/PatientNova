@@ -84,12 +84,28 @@ describe("UserModal", () => {
         expect(screen.queryByText(hint)).toBeNull();
     });
 
-    it("offers only Administrador and Superadministrador for a new user", () => {
+    it("offers only Administrador and Superadministrador for a new user", async () => {
+        const u = userEvent.setup();
         open(null);
-        const roles = Array.from((screen.getByLabelText(/Rol/) as HTMLSelectElement).options).map((o) => o.text);
-        expect(roles).toEqual([ "Administrador", "Superadministrador" ]);
-        const statuses = Array.from((screen.getByLabelText(/Estado/) as HTMLSelectElement).options).map((o) => o.text);
-        expect(statuses).toEqual([ "Activo", "Inactivo" ]);
+        const optionsOf = async (name: string) => {
+            await u.click(screen.getByRole("combobox", { name }));
+            const labels = screen.getAllByRole("option").map((o) => o.textContent?.trim());
+            await u.keyboard("{Escape}");
+            return labels;
+        };
+        expect(await optionsOf("Rol")).toEqual([ "Administrador", "Superadministrador" ]);
+        expect(await optionsOf("Estado")).toEqual([ "Activo", "Inactivo" ]);
+    });
+
+    it("sends the role and status picked from the lists", async () => {
+        const u = userEvent.setup();
+        open(ana);
+        await u.click(screen.getByRole("combobox", { name: "Rol" }));
+        await u.click(screen.getByRole("option", { name: "Superadministrador" }));
+        await u.click(screen.getByRole("combobox", { name: "Estado" }));
+        await u.click(screen.getByRole("option", { name: "Inactivo" }));
+        await u.click(screen.getByRole("button", { name: "Guardar" }));
+        await waitFor(() => expect(updateUser).toHaveBeenCalledWith("u-ana", { role: "SUPER_ADMIN", status: "INACTIVE" }));
     });
 
     it("sends only changed fields on edit", async () => {
@@ -118,8 +134,8 @@ describe("UserModal", () => {
     it("keeps a legacy VIEWER/PENDING row as it is", async () => {
         const u = userEvent.setup();
         open(legacy);
-        expect(screen.getByLabelText(/Rol/)).toHaveDisplayValue("Lector");
-        expect(screen.getByLabelText(/Estado/)).toHaveDisplayValue("Pendiente");
+        expect(screen.getByRole("combobox", { name: "Rol" })).toHaveTextContent("Lector");
+        expect(screen.getByRole("combobox", { name: "Estado" })).toHaveTextContent("Pendiente");
         const name = screen.getByLabelText(/^Nombre\b(?! visible)/);
         await u.clear(name);
         await u.type(name, "Anita");
@@ -130,8 +146,8 @@ describe("UserModal", () => {
     it("locks your own role and status", async () => {
         const u = userEvent.setup();
         open(me);
-        expect(screen.getByLabelText(/Rol/)).toBeDisabled();
-        expect(screen.getByLabelText(/Estado/)).toBeDisabled();
+        expect(screen.getByRole("combobox", { name: "Rol" })).toBeDisabled();
+        expect(screen.getByRole("combobox", { name: "Estado" })).toBeDisabled();
         expect(screen.getByText("No puedes cambiar tu propio rol ni estado.")).toBeInTheDocument();
         const name = screen.getByLabelText(/^Nombre\b(?! visible)/);
         await u.clear(name);
@@ -203,7 +219,7 @@ describe("UserModal", () => {
     it("links the self-lock hint to the role and status selects", () => {
         open(me);
         const hint = "No puedes cambiar tu propio rol ni estado.";
-        expect(screen.getByLabelText(/Rol/)).toHaveAccessibleDescription(hint);
-        expect(screen.getByLabelText(/Estado/)).toHaveAccessibleDescription(hint);
+        expect(screen.getByRole("combobox", { name: "Rol" })).toHaveAccessibleDescription(hint);
+        expect(screen.getByRole("combobox", { name: "Estado" })).toHaveAccessibleDescription(hint);
     });
 });

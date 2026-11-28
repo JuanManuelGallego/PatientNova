@@ -78,7 +78,8 @@ describe("TemplateEditor", () => {
     await user.keyboard("Evaluación");
     await user.click(within(sections()[ 2 ]!).getByTestId("template-add-field"));
     await user.keyboard("Impresión diagnóstica");
-    await user.selectOptions(within(sections()[ 2 ]!).getByTestId("template-field-kind"), "text");
+    await user.click(within(within(sections()[ 2 ]!).getByTestId("template-field-kind")).getByRole("combobox", { name: "Tipo de campo" }));
+    await user.click(screen.getByRole("option", { name: "Una línea" }));
     await user.click(within(sections()[ 2 ]!).getByTestId("template-field-required"));
     await user.click(screen.getByTestId("template-switch-family"));
     expect(screen.getByTestId("template-save-bar")).toHaveTextContent("Cambios sin guardar");

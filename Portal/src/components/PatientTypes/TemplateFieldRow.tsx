@@ -4,6 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { ACTION_ICONS } from "@/src/config/icons";
+import { CustomSelect } from "@/src/components/CustomSelect";
 import { FieldError } from "@/src/components/Info/InlineError";
 import type { TemplateFieldKind } from "@/src/types/PatientType";
 import { MAX_TEMPLATE_TEXT, type DraftField } from "@/src/utils/templateDraft";
@@ -82,15 +83,14 @@ export function TemplateFieldRow({ field, sectionId, readOnly, error, onChange, 
             {KIND_LABELS[ field.kind ]}
           </span>
         ) : (
-          <select
-            className={`form-input ${styles.kindSelect}`}
+          <CustomSelect
+            className={styles.kindSelect}
             value={field.kind}
+            options={Object.entries(KIND_LABELS).map(([ value, label ]) => ({ value, label }))}
+            onChange={(kind) => onChange({ kind: kind as TemplateFieldKind })}
             aria-label="Tipo de campo"
-            onChange={(e) => onChange({ kind: e.target.value as TemplateFieldKind })}
             data-testid="template-field-kind"
-          >
-            {Object.entries(KIND_LABELS).map(([ kind, label ]) => <option key={kind} value={kind}>{label}</option>)}
-          </select>
+          />
         )}
         {readOnly ? (
           field.required && <span className={styles.requiredFixed}>Obligatorio</span>

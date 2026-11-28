@@ -273,7 +273,10 @@
 }
 
 .kindSelect {
-  width: auto;
+  width: 150px;
+}
+
+.kindSelect :global(.custom-select__trigger) {
   min-height: 36px;
   padding-top: 6px;
   padding-bottom: 6px;

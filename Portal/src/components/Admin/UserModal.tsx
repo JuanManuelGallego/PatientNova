@@ -7,6 +7,7 @@ import { mutationErrorMessage } from "@/src/api/base/useApiMutation";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { RequiredField } from "@/src/components/Info/Required";
 import { InlineError } from "@/src/components/Info/InlineError";
+import { CustomSelect } from "@/src/components/CustomSelect";
 import { PasswordRules, meetsPasswordRules } from "@/src/components/Settings/PasswordRules";
 import { ROLE_LABELS, STATUS_LABELS } from "@/src/components/Admin/userLabels";
 import { ACTION_ICONS } from "@/src/config/icons";
@@ -68,7 +69,7 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
 
     const roles = options([ AdminRole.ADMIN, AdminRole.SUPER_ADMIN ], user?.role);
     const statuses = options([ AdminStatus.ACTIVE, AdminStatus.INACTIVE ], user?.status);
-    const set = (field: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    const set = (field: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
         setForm((f) => ({ ...f, [field]: e.target.value }));
 
     const rulesOk = meetsPasswordRules(form.password);
@@ -194,29 +195,27 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
                     </label>
                     <label className="form-label">
                         Rol
-                        <select
-                            className="form-input"
+                        <CustomSelect
                             value={form.role}
-                            onChange={set("role")}
+                            options={roles.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+                            onChange={(role) => setForm((f) => ({ ...f, role: role as Form["role"] }))}
                             disabled={isSelf}
+                            aria-label="Rol"
                             aria-describedby={isSelf ? selfLockHintId : undefined}
                             data-testid="user-role-select"
-                        >
-                            {roles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-                        </select>
+                        />
                     </label>
                     <label className="form-label">
                         Estado
-                        <select
-                            className="form-input"
+                        <CustomSelect
                             value={form.status}
-                            onChange={set("status")}
+                            options={statuses.map((st) => ({ value: st, label: STATUS_LABELS[st] }))}
+                            onChange={(status) => setForm((f) => ({ ...f, status: status as Form["status"] }))}
                             disabled={isSelf}
+                            aria-label="Estado"
                             aria-describedby={isSelf ? selfLockHintId : undefined}
                             data-testid="user-status-select"
-                        >
-                            {statuses.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
-                        </select>
+                        />
                     </label>
                     {isSelf && <p id={selfLockHintId} style={HINT}>No puedes cambiar tu propio rol ni estado.</p>}
 
