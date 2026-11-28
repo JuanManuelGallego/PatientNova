@@ -13,8 +13,8 @@ type SlotSource = { typeId: string | null } | { rescheduleId: string };
  * Day and time selection for one appointment type, in the patient's device zone. Shared by booking
  * (`/book/[slug]`) and rescheduling ("Mis citas"), so both follow the same zone and paging rules.
  *
- * Slots load one window at a time from today and accumulate, so the first-available shortcut, the day
- * strip and the month calendar all read one list. `source` picks where times come from: the public slots
+ * Slots load one window at a time from today and accumulate, so the day strip and the month calendar
+ * read one list. `source` picks where times come from: the public slots
  * of a type, or the session's reschedule slots for one appointment.
  */
 export function useSlotChooser(slug: string, provider: PublicProvider, source: SlotSource, timezone: string) {
@@ -57,7 +57,6 @@ export function useSlotChooser(slug: string, provider: PublicProvider, source: S
         .sort((a, b) => a.date.localeCompare(b.date));
     const openDays = days.map((d) => d.date);
     const day = days.find((d) => d.date === dayChoice) ?? days[ 0 ];
-    const firstSlot = days[ 0 ] && [ ...days[ 0 ].morning, ...days[ 0 ].afternoon ][ 0 ];
     const slot = days.flatMap((d) => [ ...d.morning, ...d.afternoon ]).find((s) => s.startUtc === startUtc);
 
     // The calendar opens on the chosen day's month, so that month must load whole or its later days read as closed.
@@ -88,7 +87,6 @@ export function useSlotChooser(slug: string, provider: PublicProvider, source: S
         openDays,
         day,
         slot,
-        firstSlot,
         loading,
         error,
         retry,
@@ -99,11 +97,6 @@ export function useSlotChooser(slug: string, provider: PublicProvider, source: S
         loadThrough: (date: string) => setThrough(date),
         pick,
         chooseDay: (date: string) => { setDayChoice(date); pick(null); },
-        chooseFirst: () => {
-            if (!firstSlot || !days[ 0 ]) return;
-            setDayChoice(days[ 0 ].date);
-            pick(firstSlot.startUtc);
-        },
         /** Forgets everything and asks again, for a new booking after one was made. */
         reload: () => {
             setDayChoice(null);

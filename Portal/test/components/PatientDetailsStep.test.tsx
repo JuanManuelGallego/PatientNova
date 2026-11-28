@@ -331,6 +331,7 @@ describe("BookingResult", () => {
             "Tu cita todavía no está confirmada. Te enviamos un enlace a ana@example.com. Ábrelo y confirma en los próximos 15 minutos; si no, el horario quedará libre.",
         );
         expect(screen.queryByText(/Tu cita quedó reservada/)).not.toBeInTheDocument();
+        expect(screen.getByTestId("booking-pending")).toHaveTextContent("Revisa tu carpeta de spam o correo no deseado.");
     });
 
     it("names the WhatsApp number when the link went there", async () => {
@@ -346,6 +347,7 @@ describe("BookingResult", () => {
 
         expect(await screen.findByRole("heading", { name: "Revisa tu WhatsApp" })).toBeInTheDocument();
         expect(screen.getByTestId("booking-pending")).toHaveTextContent("+57 300 111 2233");
+        expect(screen.getByTestId("booking-pending")).not.toHaveTextContent(/spam/);
     });
 
     it('"¿Te equivocaste? Corregir" releases the hold and returns to details with the slot and form kept', async () => {

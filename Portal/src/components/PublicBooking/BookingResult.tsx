@@ -52,6 +52,7 @@ export function BookingResult({ slug, provider, pending, timezone, onCorrect }: 
                 {lead} Te enviamos un enlace a <strong>{fmtContact(pending.contact, pending.channel)}</strong>.
                 Ábrelo y confirma en los próximos 15 minutos; si no, el horario quedará libre.
             </p>
+            {byEmail && <p className={styles.quiet}>¿No lo ves? Revisa tu carpeta de spam o correo no deseado.</p>}
             <p className={styles.quiet} data-testid="pending-time">{fmtLongDayTime(pending.startUtc, timezone)}</p>
             {provider.selfServe
                 ? <Link href={appointmentsPath(slug)} className={`btn-secondary ${styles.resultAction}`}>Ver mis citas</Link>
