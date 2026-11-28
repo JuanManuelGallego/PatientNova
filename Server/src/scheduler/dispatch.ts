@@ -8,6 +8,8 @@ export interface DispatchOpts {
   to: string;
   body?: string | null;
   subject?: string | null;
+  /** EMAIL only, see `SendEmailRequest.providerName`. */
+  providerName?: string;
   contentSid?: string | null;
   contentVariables?: Record<string, string> | undefined
 };
@@ -25,7 +27,7 @@ export async function dispatchMessage(channel: Channel, opts: DispatchOpts): Pro
       return sendSms({ to: opts.to, body: opts.body! });
 
     case Channel.EMAIL:
-      return sendEmail({ to: opts.to, body: opts.body!, subject: opts.subject ?? null });
+      return sendEmail({ to: opts.to, body: opts.body!, subject: opts.subject ?? null, providerName: opts.providerName });
 
     default:
       logger.warn({ channel }, 'Unsupported dispatch channel');

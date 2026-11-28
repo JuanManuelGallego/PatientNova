@@ -55,7 +55,7 @@ export async function sendEmail(req: SendEmailRequest): Promise<NotificationResu
     to: [ { email: req.to } ],
     subject,
     textContent: body,
-    htmlContent: renderEmailHtml({ subject, body }),
+    htmlContent: renderEmailHtml({ subject, body, providerName: req.providerName }),
   });
 
   const post = () => fetch(sendEndpoint(), {

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderEmailHtml } from '../../../src/brevo/email-layout.js';
+import { config } from '../../../src/utils/config/config.js';
 
 const render = (body: string, subject = 'Asunto') => renderEmailHtml({ subject, body });
 const count = (html: string, part: string) => html.split(part).length - 1;
@@ -10,8 +11,31 @@ describe('renderEmailHtml', () => {
 
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).toContain('<html lang="es">');
-    expect(html).toContain('PatientNova');
+    expect(html).toContain('>Patient Nova</td>');
     expect(html).toMatch(/<h1[^>]*>Cita confirmada<\/h1>/);
+  });
+
+  it('heads the card with a purple rule, a small logo served by the Portal, and the brand name', () => {
+    const html = render('Hola');
+    const logo = `${config.portal.url.replace(/\/+$/, '')}/email/logo.png`;
+
+    expect(html).toContain('border-top:5px solid #7c3aed');
+    expect(html).toContain(`<img src="${logo}" width="28" height="28" alt=""`);
+    expect(html).toMatch(/font-size:13px;font-weight:700;color:#5b21b6;">Patient Nova<\/td>/);
+  });
+
+  it("names the professional below the brand, escaped, and keeps the name out of the inbox preview", () => {
+    const html = renderEmailHtml({ subject: 'Hola', body: 'Texto', providerName: 'Dra. <Ana> & Co' });
+
+    expect(html).toMatch(/data-provider[^>]*>Dra\. &lt;Ana&gt; &amp; Co<\/div>/);
+    expect(html.indexOf('Patient Nova</td>')).toBeLessThan(html.indexOf('data-provider'));
+    expect(html.indexOf('data-provider')).toBeLessThan(html.indexOf('<h1'));
+    expect(/<div data-preview[^>]*>([^<]*)<\/div>/.exec(html)![ 1 ]).toBe('Texto');
+  });
+
+  it('shows only the brand when there is no professional to name', () => {
+    expect(render('Hola')).not.toContain('data-provider');
+    expect(renderEmailHtml({ subject: 'x', body: 'Hola', providerName: '  ' })).not.toContain('data-provider');
   });
 
   it('turns blank-line blocks into paragraphs and single newlines into line breaks', () => {
@@ -108,6 +132,6 @@ describe('renderEmailHtml', () => {
   });
 
   it('closes with a footer', () => {
-    expect(render('Hola')).toContain('Mensaje enviado a través de PatientNova');
+    expect(render('Hola')).toContain('Mensaje enviado a través de Patient Nova');
   });
 });

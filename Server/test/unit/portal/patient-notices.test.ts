@@ -43,6 +43,12 @@ const render = (kind: PatientNoticeKind, route: PatientRoute) =>
   renderPatientNotice(kind, PARAMS[kind] as never, route);
 
 describe('renderPatientNotice', () => {
+  it.each(KINDS)('%s names the professional on the email header, and only there', (kind) => {
+    expect(render(kind, EMAIL).providerName).toBe('Dra. Ana Pública');
+    expect(render(kind, SMS)).not.toHaveProperty('providerName');
+    expect(render(kind, WHATSAPP)).not.toHaveProperty('providerName');
+  });
+
   it.each(KINDS)('%s on WhatsApp is a template with no empty or multi-line variable', (kind) => {
     const opts = render(kind, WHATSAPP);
     expect(opts.to).toBe(WHATSAPP.to);

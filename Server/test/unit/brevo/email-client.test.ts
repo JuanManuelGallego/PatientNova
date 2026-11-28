@@ -8,6 +8,7 @@ vi.mock('../../../src/utils/config/config.js', () => ({
       fromEmail: 'no-reply@example.com',
       fromName: 'PatientNova',
     },
+    portal: { url: 'https://portal.test' },
   },
 }));
 
@@ -59,6 +60,16 @@ describe('sendEmail (Brevo)', () => {
       htmlContent: renderEmailHtml({ subject: 'Hola', body: 'Línea 1\n<b>2</b>' }),
     });
     expect(result).toMatchObject({ success: true, messageSid: MESSAGE_ID, channel: 'EMAIL', to: 'ana@example.com' });
+  });
+
+  it("puts the professional's name in the HTML header only", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { messageId: MESSAGE_ID }));
+
+    await sendEmail({ to: 'ana@example.com', subject: 'Hola', body: 'x', providerName: 'Dra. Ana' });
+
+    expect(sentPayload().htmlContent).toBe(renderEmailHtml({ subject: 'Hola', body: 'x', providerName: 'Dra. Ana' }));
+    expect(sentPayload().htmlContent).toContain('>Dra. Ana</div>');
+    expect(sentPayload().textContent).toBe('x');
   });
 
   it('uses a leading "Asunto:" line as subject when none is given', async () => {

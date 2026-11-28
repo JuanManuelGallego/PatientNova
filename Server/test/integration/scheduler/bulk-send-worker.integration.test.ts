@@ -67,6 +67,18 @@ describe.each([ [ 'send-reminder', sendReminderWorker ], [ 'bulk-send-message', 
   });
 });
 
+describe.each([ [ 'send-reminder', sendReminderWorker ], [ 'bulk-send-message', bulkSendWorker ] ] as const)('%s email header', (_queue, worker) => {
+  it("names the reminder's professional on the email", async () => {
+    await prisma.user.update({ where: { id: userId }, data: { displayName: 'Dra. Ana' } });
+    const reminder = await createReminder({ channel: Channel.EMAIL, to: 'maria@example.com', contentSid: null, body: 'Hola' });
+    dispatchMock.mockResolvedValue({ success: true, messageSid: '<m@smtp>', channel: 'EMAIL', to: 'maria@example.com', sentAt: new Date().toISOString() });
+
+    await worker([ { data: { reminderId: reminder.id } } ]);
+
+    expect(dispatchMock).toHaveBeenCalledWith(Channel.EMAIL, expect.objectContaining({ providerName: 'Dra. Ana' }));
+  });
+});
+
 describe('bulkSendWorker (integration, mocked dispatch)', () => {
   it('dispatches a valid PENDING reminder and marks it QUEUED', async () => {
     const reminder = await createReminder();
@@ -85,6 +97,7 @@ describe('bulkSendWorker (integration, mocked dispatch)', () => {
       to: '+57300123456',
       body: null,
       subject: null,
+      providerName: 'Test User',
       contentSid: 'HXbulktest',
       contentVariables: { '1': 'Maria Garcia' },
     });

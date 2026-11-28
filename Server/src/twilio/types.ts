@@ -16,6 +16,8 @@ export interface SendEmailRequest {
   to: string;
   body: string;
   subject?: string | null;
+  /** The professional a patient email comes from; unset on emails to the professional. */
+  providerName?: string | undefined;
 }
 
 export interface ScheduleRequest {

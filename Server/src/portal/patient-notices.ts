@@ -156,6 +156,6 @@ export function renderPatientNotice<K extends PatientNoticeKind>(kind: K, params
     case Channel.SMS:
       return { to: route.to, body: notice.sms(params) };
     case Channel.EMAIL:
-      return { to: route.to, ...notice.email(params) };
+      return { to: route.to, providerName: params.providerName, ...notice.email(params) };
   }
 }

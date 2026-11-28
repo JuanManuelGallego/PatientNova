@@ -3,12 +3,20 @@
  * consecutive "Label: value" lines become a details box, and a URL on its own line becomes a button.
  * Styles are inline because many mail clients drop stylesheets; the `<style>` block only adds dark mode.
  */
+import { config } from '../utils/config/config.js';
+
 const DETAIL_LINE = /^(\p{L}[\p{L} ]{0,29}): (\S.*)$/u;
 const URL_LINE = /^https?:\/\/\S+$/;
 const INLINE_URL = /(https?:\/\/\S*[^\s.,;:!?)])/;
 
-const COLOR = { page: '#f4f2f8', card: '#ffffff', text: '#1f1b2e', muted: '#5f5a73', brand: '#7c3aed', box: '#f3eeff' };
-const DARK = { page: '#0f0e17', card: '#1a1825', text: '#ecebf5', muted: '#b4b0c8', link: '#c4b5fd', box: '#2a2440' };
+const COLOR = {
+  page: '#f4f2f8', card: '#ffffff', text: '#1f1b2e', muted: '#5f5a73', brand: '#7c3aed', box: '#f3eeff',
+  brandText: '#5b21b6', name: '#2e1065', rule: '#ece8f6',
+};
+const DARK = {
+  page: '#0f0e17', card: '#1a1825', text: '#ecebf5', muted: '#b4b0c8', link: '#c4b5fd', box: '#2a2440',
+  rule: '#2f2b42',
+};
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
 const PREVIEW_LENGTH = 140;
@@ -22,6 +30,9 @@ const DARK_STYLE = [
   `.pn-box { background:${DARK.box} !important; }`,
   `.pn-muted { color:${DARK.muted} !important; }`,
   `.pn-link { color:${DARK.link} !important; }`,
+  `.pn-header { border-bottom-color:${DARK.rule} !important; }`,
+  `.pn-brand { color:${DARK.link} !important; }`,
+  `.pn-name { color:${DARK.text} !important; }`,
   '}',
   '</style>',
 ].join('\n');
@@ -157,7 +168,26 @@ function previewText(blocks: Block[]): string {
     .slice(0, PREVIEW_LENGTH);
 }
 
-export function renderEmailHtml({ subject, body }: { subject: string; body: string }): string {
+// The brand name is real text, so the header still reads when a client blocks the logo.
+function renderHeader(providerName?: string): string {
+  const logoUrl = `${config.portal.url.replace(/\/+$/, '')}/email/logo.png`;
+  const brand = '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+    + `<td style="padding-right:8px;"><img src="${escapeHtml(logoUrl)}" width="28" height="28" alt="" style="display:block;border:0;"></td>`
+    + `<td class="pn-brand" style="font-size:13px;font-weight:700;color:${COLOR.brandText};">Patient Nova</td>`
+    + '</tr></table>';
+  const provider = providerName
+    ? `<div data-provider class="pn-name" style="margin-top:10px;font-size:22px;line-height:1.3;font-weight:700;color:${COLOR.name};${WRAP}">${escapeHtml(providerName)}</div>`
+    : '';
+  return `<tr><td class="pn-header" style="padding:14px 24px 16px;border-top:5px solid ${COLOR.brand};border-bottom:1px solid ${COLOR.rule};border-radius:12px 12px 0 0;">`
+    + `${brand}${provider}</td></tr>`;
+}
+
+/** `providerName` heads patient emails; emails to the professional leave it out. */
+export function renderEmailHtml({ subject, body, providerName }: {
+  subject: string;
+  body: string;
+  providerName?: string | undefined;
+}): string {
   const blocks = toBlocks(body);
   return [
     '<!doctype html>',
@@ -177,13 +207,13 @@ export function renderEmailHtml({ subject, body }: { subject: string; body: stri
     '<!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0"><tr><td><![endif]-->',
     `<table class="pn-card" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${COLOR.card};border-radius:12px;`
     + `font-family:${FONT};font-size:16px;line-height:1.5;color:${COLOR.text};text-align:left;">`,
-    `<tr><td bgcolor="${COLOR.brand}" style="padding:16px 24px;background:${COLOR.brand};border-radius:12px 12px 0 0;color:#ffffff;font-size:16px;font-weight:700;">PatientNova</td></tr>`,
-    '<tr><td style="padding:28px 24px 8px;">',
-    `<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">${escapeHtml(subject)}</h1>`,
+    renderHeader(providerName?.trim()),
+    '<tr><td style="padding:24px 24px 8px;">',
+    `<h1 style="margin:0 0 20px;font-size:20px;line-height:1.3;">${escapeHtml(subject)}</h1>`,
     ...blocks.map(renderBlock),
     '</td></tr></table>',
     '<!--[if mso]></td></tr></table><![endif]-->',
-    `<div class="pn-muted" style="padding:16px 12px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${COLOR.muted};">Mensaje enviado a través de PatientNova</div>`,
+    `<div class="pn-muted" style="padding:16px 12px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${COLOR.muted};">Mensaje enviado a través de Patient Nova</div>`,
     '</td></tr></table>',
     '</body></html>',
   ].join('\n');
