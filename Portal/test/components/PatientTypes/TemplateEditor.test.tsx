@@ -210,16 +210,26 @@ describe("TemplateEditor", () => {
 
 describe("template drag announcements", () => {
   const draft = toDraft(familia.template);
-  const announce = templateAnnouncements(draft);
-  const item = (data: unknown) => ({ id: "x", data: { current: data } }) as never;
+  const item = (id: string, data: unknown) => ({ id, data: { current: data } }) as never;
+  const objetivo = item("dnd-field-objetivo", { type: "field", sectionId: draft[ 1 ]!.id, fieldId: "field-objetivo" });
+  const motivo = item("dnd-field-motivo", { type: "field", sectionId: draft[ 0 ]!.id, fieldId: "field-motivo" });
 
   it("say in Spanish what was taken, where it would land and where it was dropped", () => {
-    const objetivo = item({ type: "field", sectionId: draft[ 1 ]!.id, fieldId: "field-objetivo" });
-    const motivo = item({ type: "field", sectionId: draft[ 0 ]!.id, fieldId: "field-motivo" });
+    const announce = templateAnnouncements(draft, { moved: false });
     expect(announce.onDragStart({ active: objetivo })).toBe("Tomaste el campo «Objetivo», posición 1 de 1 en la sección «Antecedentes».");
     expect(announce.onDragOver!({ active: objetivo, over: motivo })).toBe("Moviendo el campo «Objetivo»: posición 1 de 1 en la sección «Datos generales».");
     expect(announce.onDragEnd!({ active: objetivo, over: null })).toBe("Soltaste el campo «Objetivo» sin moverlo.");
-    const section = item({ type: "section", sectionId: draft[ 1 ]!.id });
+    const section = item("dnd-section-1", { type: "section", sectionId: draft[ 1 ]!.id });
     expect(announce.onDragCancel!({ active: section, over: null })).toBe("Cancelaste el movimiento de la sección «Antecedentes».");
+  });
+
+  it("keep the pickup message while the item is still over itself, but not once it has moved", () => {
+    const session = { moved: false };
+    const announce = templateAnnouncements(draft, session);
+    announce.onDragStart({ active: objetivo });
+    expect(announce.onDragOver!({ active: objetivo, over: objetivo })).toBeUndefined();
+    announce.onDragOver!({ active: objetivo, over: motivo });
+    expect(templateAnnouncements(draft, session).onDragOver!({ active: objetivo, over: objetivo }))
+      .toBe("Moviendo el campo «Objetivo»: posición 1 de 1 en la sección «Antecedentes».");
   });
 });

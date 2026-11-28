@@ -210,7 +210,8 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const announcements = useMemo(() => templateAnnouncements(draft), [ draft ]);
+  const [ dragSession ] = useState(() => ({ moved: false }));
+  const announcements = useMemo(() => templateAnnouncements(draft, dragSession), [ draft, dragSession ]);
 
   function handleDragStart({ active }: DragStartEvent) {
     beforeDrag.current = draft;

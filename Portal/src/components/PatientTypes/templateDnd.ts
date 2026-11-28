@@ -43,7 +43,12 @@ export const templateCollision: CollisionDetection = (args) => {
 
 const quoted = (text: string, fallback: string) => (text.trim() ? `«${text.trim()}»` : fallback);
 
-export function templateAnnouncements(draft: DraftSection[]): Announcements {
+/** Lives across renders of one drag: the announcements are rebuilt when a field crosses sections mid-drag. */
+export interface DragSession {
+  moved: boolean;
+}
+
+export function templateAnnouncements(draft: DraftSection[], session: DragSession): Announcements {
   const locate = (item: Active | Over | null | undefined): { name: string; position: string } | null => {
     const data = dragData(item);
     if (!data) return null;
@@ -65,8 +70,16 @@ export function templateAnnouncements(draft: DraftSection[]): Announcements {
   const named = (active: Active) => locate(active)?.name ?? "";
   const spot = (over: Over) => locate(over)?.position ?? "";
   return {
-    onDragStart: ({ active }) => `Tomaste ${named(active)}, ${locate(active)?.position ?? ""}.`,
-    onDragOver: ({ active, over }) => (over ? `Moviendo ${named(active)}: ${spot(over)}.` : "Aquí no se puede soltar."),
+    onDragStart: ({ active }) => {
+      session.moved = false;
+      return `Tomaste ${named(active)}, ${locate(active)?.position ?? ""}.`;
+    },
+    // Right after pickup the item is over itself; saying so would cut off the pickup message. Undefined keeps it.
+    onDragOver: ({ active, over }) => {
+      if (over?.id === active.id && !session.moved) return undefined;
+      session.moved = true;
+      return over ? `Moviendo ${named(active)}: ${spot(over)}.` : "Aquí no se puede soltar.";
+    },
     onDragEnd: ({ active, over }) => (over ? `Soltaste ${named(active)}: ${spot(over)}.` : `Soltaste ${named(active)} sin moverlo.`),
     onDragCancel: ({ active }) => `Cancelaste el movimiento de ${named(active)}.`,
   };
