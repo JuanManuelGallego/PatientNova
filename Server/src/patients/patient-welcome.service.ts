@@ -10,11 +10,25 @@ import { PatientNotFoundError } from '../utils/errors/errors.js';
 import { prisma } from '../utils/prisma/prisma-client.js';
 import { WelcomeConsentMissingError, WelcomeNoContactError, WelcomeProviderDataMissingError } from './patient.errors.js';
 
-const WELCOME_TEXT = '¡Hola {{1}}! Te damos la bienvenida a Patient Nova, la plataforma de recordatorios de citas de {{2}}. '
-  + 'A través de este canal, podrás confirmar o cancelar tus próximas citas de forma rápida. Te recordamos que el pago '
-  + 'de la consulta se realiza antes de asistir a tu cita. Banco: {{3}} Número de cuenta: {{4}} A nombre de: {{5}} '
-  + 'Cédula: {{6}} Llave: {{7}} Por favor, descarga y completa el documento de consentimiento antes de tu primera '
-  + 'consulta: {{9}} ¡Muchas gracias!';
+const WELCOME_SUBJECT = 'Bienvenida: información para tu primera cita';
+const WELCOME_TEXT = [
+  '¡Hola {{1}}!',
+  '',
+  'Te damos la bienvenida a Patient Nova, la plataforma de recordatorios de citas de {{2}}. A través de este canal, podrás confirmar o cancelar tus próximas citas de forma rápida.',
+  '',
+  'Te recordamos que el pago de la consulta se realiza antes de asistir a tu cita.',
+  '',
+  'Banco: {{3}}',
+  'Número de cuenta: {{4}}',
+  'A nombre de: {{5}}',
+  'Cédula: {{6}}',
+  'Llave: {{7}}',
+  '',
+  'Por favor, descarga y completa el documento de consentimiento antes de tu primera consulta:',
+  '{{9}}',
+  '',
+  '¡Muchas gracias!',
+].join('\n');
 
 function render(text: string, variables: Record<string, string>): string {
   return text.replace(/\{\{(\d+)\}\}/g, (match, key: string) => variables[ key ] ?? match);
@@ -57,9 +71,12 @@ export async function sendPatientWelcome(userId: string, patientId: string): Pro
     '7': bankingKey,
     '8': version.id,
   };
+  const text = () => render(WELCOME_TEXT, { ...variables, '9': consentDocumentUrl(version) });
   const message: ImmediateMessage = route.channel === Channel.WHATSAPP
     ? { channel: Channel.WHATSAPP, to: route.to, contentSid: WHATSAPP_TEMPLATES.patientWelcomeSid, contentVariables: variables, patientId }
-    : { channel: route.channel, to: route.to, body: render(WELCOME_TEXT, { ...variables, '9': consentDocumentUrl(version) }), patientId };
+    : route.channel === Channel.EMAIL
+      ? { channel: Channel.EMAIL, to: route.to, subject: WELCOME_SUBJECT, body: text(), patientId }
+      : { channel: Channel.SMS, to: route.to, body: text(), patientId };
 
   const { reminderId } = await sendNow(message, userId);
 

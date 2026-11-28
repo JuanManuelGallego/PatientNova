@@ -7,7 +7,7 @@ import {
   templateKeysFor,
   WELCOME_TEMPLATE_KEY,
 } from "@/src/components/Modals/ReminderModal/utils";
-import { TwilioTemplate, TemplateVariableAutoFill } from "@/src/utils/twilioConfig";
+import { TwilioTemplate, TemplateVariableAutoFill, TWILIO_CONFIG } from "@/src/utils/twilioConfig";
 import { Appointment, AppointmentType, AppointmentLocation, AppointmentStatus } from "@/src/types/Appointment";
 import { AdminRole, AdminStatus, User } from "@/src/types/User";
 import { Patient } from "@/src/types/Patient";
@@ -205,7 +205,16 @@ describe("computeAutoFilledVariables", () => {
     ]);
     const appt = makeAppointment({ price: 150000 });
     const result = computeAutoFilledVariables(tmpl, "", "", appt);
-    expect(result["1"]).toBe("150000");
+    expect(result["1"]).toBe("150.000");
+  });
+
+  it("groups thousands for four-digit prices and prices the API sends as text", () => {
+    const tmpl = makeTemplate([
+      { key: "1", label: "Price", autoFill: "price" },
+    ]);
+    expect(computeAutoFilledVariables(tmpl, "", "", makeAppointment({ price: 5000 }))["1"]).toBe("5.000");
+    const asText = makeAppointment({ price: "1250000.00" as unknown as number });
+    expect(computeAutoFilledVariables(tmpl, "", "", asText)["1"]).toBe("1.250.000");
   });
 
   it("falls back to appointmentType.defaultPrice when appointment.price is undefined", () => {
@@ -215,7 +224,7 @@ describe("computeAutoFilledVariables", () => {
     const appt = { ...makeAppointment(), price: undefined as unknown as number };
     const apptType = { defaultPrice: 200000 } as AppointmentType;
     const result = computeAutoFilledVariables(tmpl, "", "", appt, null, apptType);
-    expect(result["1"]).toBe("200000");
+    expect(result["1"]).toBe("200.000");
   });
 
   it("returns empty string for price when both are null/undefined", () => {
@@ -346,36 +355,33 @@ describe("selectTemplateForAppointment", () => {
   });
 });
 
-describe("buildMessageBody", () => {
-  const consentTemplate = {
-    label: "Consentimiento",
-    contentSid: "HXconsent",
-    template: "Hola {{1}}, completa el consentimiento.",
-    variables: [
-      { key: "1", label: "Paciente", autoFill: "patientName" as const },
-      { key: "2", label: "Consentimiento", autoFill: "consentDocumentId" as const },
-    ],
-    canBulkSend: false,
-  } satisfies TwilioTemplate;
-  const vars = { "1": "Lucia", "2": "cversion000000000000000001" };
+describe("real email texts", () => {
+  const url = "https://api.example.test/v1/consent-document/public/download/cversion1.pdf";
+  const email = (key: string) => {
+    const template = TWILIO_CONFIG[key]!;
+    const vars = Object.fromEntries(template.variables.map((v) => [ v.key, `v${v.key}` ]));
+    return buildMessageBody(template, vars, Channel.EMAIL, url);
+  };
 
-  const url = "https://api.example.test/v1/consent-document/public/download/cversion000000000000000001.pdf";
-
-  it("writes the server's consent link below the text on email and SMS", () => {
-    for (const channel of [ Channel.EMAIL, Channel.SMS ]) {
-      expect(buildMessageBody(consentTemplate, vars, channel, url))
-        .toBe(`Hola Lucia, completa el consentimiento.\n\nDocumento de consentimiento: ${url}`);
-    }
+  it("sends the consent document as a link with its own subject, never as an attachment", () => {
+    expect(email("PATIENT_CONSENT_DOCUMENT")).toBe(
+      "Asunto: Documento de consentimiento\n\n¡Hola v1!\n\n"
+      + `Por favor, descarga y completa el documento de consentimiento antes de tu próxima consulta con v2:\n${url}\n\n¡Muchas gracias!`,
+    );
   });
 
-  it("leaves WhatsApp to the template's own document", () => {
-    expect(buildMessageBody(consentTemplate, vars, Channel.WHATSAPP, url)).toBe("Hola Lucia, completa el consentimiento.");
+  it("lays the payment reminder out in paragraphs with one bank detail per line", () => {
+    expect(email("PATIENT_PAYMENT_REMINDER")).toBe(
+      "Asunto: Recordatorio de pago\n\n¡Hola v1!\n\nTe recordamos que tienes un pago pendiente de $v2.\n\n"
+      + "Puedes cancelar con los datos siguientes:\n\n"
+      + "Banco: v3\nNúmero de cuenta: v4\nA nombre de: v5\nCédula: v6\nLlave: v7\n\n¡Muchas gracias!",
+    );
   });
 
-  it("adds nothing without a link, or to templates without a consent document", () => {
-    expect(buildMessageBody(consentTemplate, vars, Channel.EMAIL, null)).toBe("Hola Lucia, completa el consentimiento.");
-    const tmpl = makeTemplate([ { key: "1", label: "Paciente", autoFill: "patientName" } ]);
-    expect(buildMessageBody(tmpl, { "1": "Lucia" }, Channel.EMAIL, url)).toBe("Lucia");
+  it("previews the welcome in paragraphs with the link on its own line", () => {
+    const text = email("PATIENT_WELCOME_MESSAGE");
+    expect(text).toContain("\n\nBanco: v3\nNúmero de cuenta: v4\n");
+    expect(text).toContain(`primera consulta:\n${url}\n\n¡Muchas gracias!`);
   });
 });
 
@@ -402,6 +408,14 @@ describe("buildMessageBody with an email/SMS text", () => {
 
   it("keeps the WhatsApp template on WhatsApp", () => {
     expect(buildMessageBody(welcome, vars, Channel.WHATSAPP, url)).toBe("Hola Lucia, documento adjunto.");
+  });
+
+  it("opens only the email with the template's subject line", () => {
+    const withSubject = { ...welcome, emailSubject: "Documento" };
+    expect(buildMessageBody(withSubject, vars, Channel.EMAIL, url))
+      .toBe(`Asunto: Documento\n\nHola Lucia, descarga el documento: ${url} Gracias`);
+    expect(buildMessageBody(withSubject, vars, Channel.SMS, url)).toBe(`Hola Lucia, descarga el documento: ${url} Gracias`);
+    expect(buildMessageBody(withSubject, vars, Channel.WHATSAPP, url)).toBe("Hola Lucia, documento adjunto.");
   });
 });
 

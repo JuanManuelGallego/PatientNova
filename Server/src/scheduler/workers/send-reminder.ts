@@ -9,6 +9,7 @@ import { logAudit } from '../../audit-log/audit-log.utils.js';
 import { runInAuditContext } from '../../audit-log/audit-log-context.js';
 import { EntityType, ActionType, ActionSource } from '../../../generated/prisma/enums.ts';
 import { sendReminderFailureAlert } from '../../reminders/reminder-failure-alert.js';
+import { providerDisplayName } from '../../public-booking/public-booking.service.js';
 import { ACTIVE_STATUSES } from '../../appointments/appointment-status.js';
 import { cancelQueuedReminder } from '../cancel-queued-reminder.js';
 
@@ -25,7 +26,7 @@ export async function sendReminderWorker([ job ]: Array<{
   const reminder = await prisma.reminder.findUnique({
     where: { id: reminderId },
     include: {
-      user: { select: { status: true, isDeleted: true } },
+      user: { select: { status: true, isDeleted: true, displayName: true, firstName: true, lastName: true } },
       appointment: { select: { status: true, isDeleted: true } },
       patient: { select: { messagesStoppedAt: true } },
     },
@@ -93,6 +94,7 @@ export async function sendReminderWorker([ job ]: Array<{
       to: reminder.to,
       body: reminder.body,
       subject: reminder.subject,
+      providerName: providerDisplayName(reminder.user),
       contentSid: reminder.contentSid,
       contentVariables,
     });

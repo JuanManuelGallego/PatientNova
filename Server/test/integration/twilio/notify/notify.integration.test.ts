@@ -167,9 +167,12 @@ describe('notify routes (integration, mocked Twilio)', () => {
   });
 
   it('POST /email creates a reminder, sends, and marks it QUEUED', async () => {
+    const { sendEmail } = await import('../../../../src/brevo/email-client.js');
+    vi.mocked(sendEmail).mockClear();
+    await prisma.user.update({ where: { id: userId }, data: { displayName: 'Dra. Ana' } });
     const req = {
       user: { id: userId },
-      body: { to: 'maria@example.com', subject: 'Recordatorio', body: 'Hola Maria', patientId },
+      body: { to: 'maria@example.com', subject: 'Recordatorio', body: 'Hola Maria', patientId, providerName: 'Otra persona' },
       params: {},
       ip: '127.0.0.1',
     };
@@ -179,6 +182,8 @@ describe('notify routes (integration, mocked Twilio)', () => {
 
     expect(res.statusCode).toBe(201);
     expect((res.body as any).data.messageSid).toBe('<202610021200.123@smtp-relay.mailin.fr>');
+    // The header name comes from the signed-in professional, never from the request body.
+    expect(vi.mocked(sendEmail).mock.calls[ 0 ]![ 0 ].providerName).toBe('Dra. Ana');
 
     const reminder = await prisma.reminder.findFirst({ where: { userId, channel: Channel.EMAIL } });
     expect(reminder).toBeTruthy();

@@ -4,6 +4,8 @@ import { reminderService } from '../reminders/reminder.service.js';
 import type { CreateReminderDto } from '../reminders/reminder.schemas.js';
 import { sendReminderFailureAlert } from '../reminders/reminder-failure-alert.js';
 import { logger, maskEmail, maskPhone } from '../utils/api/logger.js';
+import { prisma } from '../utils/prisma/prisma-client.js';
+import { providerDisplayName } from '../public-booking/public-booking.service.js';
 import { sendSms, sendWhatsApp } from './client.js';
 import { resolveTwilioError } from './twilio-errors.js';
 import type { NotificationResult } from './types.js';
@@ -23,11 +25,14 @@ function twilioCodeOf(err: unknown): number | undefined {
   return typeof err === 'object' && err !== null && 'code' in err ? (err as { code: number }).code : undefined;
 }
 
-function deliver(message: ImmediateMessage): Promise<NotificationResult> {
+async function deliver(message: ImmediateMessage, userId: string): Promise<NotificationResult> {
   switch (message.channel) {
     case Channel.WHATSAPP: return sendWhatsApp(message);
     case Channel.SMS: return sendSms(message);
-    case Channel.EMAIL: return sendEmail(message);
+    case Channel.EMAIL: {
+      const provider = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true, firstName: true, lastName: true } });
+      return sendEmail({ ...message, providerName: providerDisplayName(provider) });
+    }
   }
 }
 
@@ -54,7 +59,7 @@ export async function sendNow(message: ImmediateMessage, userId: string): Promis
   const reminder = await reminderService.create(reminderOf(message), userId, false);
 
   try {
-    const result = await deliver(message);
+    const result = await deliver(message, userId);
     if (!result.success) throw new Error(channel.describe(result.errorCode, result.error ?? `${channel.label} send failed`));
     await reminderService.update(reminder.id, { status: ReminderStatus.QUEUED, messageId: result.messageSid ?? undefined }, userId);
     return { reminderId: reminder.id, result };

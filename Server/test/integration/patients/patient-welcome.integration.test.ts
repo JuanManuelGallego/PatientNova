@@ -82,10 +82,12 @@ describe('POST /patients/:id/welcome', () => {
 
     const res = await welcome(patient.id);
     expect(res.statusCode).toBe(201);
-    const body = vi.mocked(sendEmail).mock.calls[ 0 ]![ 0 ].body;
-    expect(body).toContain('¡Hola Maria!');
-    expect(body).toContain('Banco: Bancolombia');
-    expect(body).toContain(`consentimiento antes de tu primera consulta: https://example.com/v1/consent-document/public/download/${version.id}.pdf`);
+    const { body, subject, providerName } = vi.mocked(sendEmail).mock.calls[ 0 ]![ 0 ];
+    expect(providerName).toBe('Dra. Ana');
+    expect(subject).toBe('Bienvenida: información para tu primera cita');
+    expect(body.startsWith('¡Hola Maria!\n\n')).toBe(true);
+    expect(body).toContain('\n\nBanco: Bancolombia\nNúmero de cuenta: 123-456\nA nombre de: Test User\nCédula: 1020304050\nLlave: @ana\n\n');
+    expect(body).toContain(`consentimiento antes de tu primera consulta:\nhttps://example.com/v1/consent-document/public/download/${version.id}.pdf\n\n`);
     expect(body).not.toContain('adjunto');
     expect(body).not.toMatch(/\{\{\d\}\}/);
     expect(sendWhatsApp).not.toHaveBeenCalled();
@@ -102,6 +104,7 @@ describe('POST /patients/:id/welcome', () => {
     expect((await welcome(patient.id)).statusCode).toBe(201);
     const sms = vi.mocked(sendSms).mock.calls[ 0 ]![ 0 ];
     expect(sms.to).toBe('+573001112244');
+    expect(sms.body!.startsWith('¡Hola Maria!')).toBe(true);
     expect(sms.body).toContain(`https://example.com/v1/consent-document/public/download/${legacy.id}.jpeg`);
   });
 

@@ -8,6 +8,7 @@ vi.mock('../../../src/utils/config/config.js', () => ({
       fromEmail: 'no-reply@example.com',
       fromName: 'PatientNova',
     },
+    portal: { url: 'https://portal.test' },
   },
 }));
 
@@ -16,7 +17,8 @@ vi.mock('../../../src/utils/api/logger.js', () => ({
   maskEmail: (e: string) => e,
 }));
 
-import { sendEmail, textToHtml } from '../../../src/brevo/email-client.js';
+import { sendEmail } from '../../../src/brevo/email-client.js';
+import { renderEmailHtml } from '../../../src/brevo/email-layout.js';
 import { splitSubjectLine } from '../../../src/twilio/email-subject.js';
 
 const fetchMock = vi.fn();
@@ -41,7 +43,7 @@ afterEach(() => {
 });
 
 describe('sendEmail (Brevo)', () => {
-  it('posts text + escaped html with the api-key header and returns the Brevo messageId', async () => {
+  it('posts text + the shared html layout with the api-key header and returns the Brevo messageId', async () => {
     fetchMock.mockResolvedValue(jsonResponse(201, { messageId: MESSAGE_ID }));
 
     const result = await sendEmail({ to: 'ana@example.com', subject: 'Hola', body: 'Línea 1\n<b>2</b>' });
@@ -55,9 +57,19 @@ describe('sendEmail (Brevo)', () => {
       to: [ { email: 'ana@example.com' } ],
       subject: 'Hola',
       textContent: 'Línea 1\n<b>2</b>',
-      htmlContent: 'Línea 1<br>&lt;b&gt;2&lt;/b&gt;',
+      htmlContent: renderEmailHtml({ subject: 'Hola', body: 'Línea 1\n<b>2</b>' }),
     });
     expect(result).toMatchObject({ success: true, messageSid: MESSAGE_ID, channel: 'EMAIL', to: 'ana@example.com' });
+  });
+
+  it("puts the professional's name in the HTML header only", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { messageId: MESSAGE_ID }));
+
+    await sendEmail({ to: 'ana@example.com', subject: 'Hola', body: 'x', providerName: 'Dra. Ana' });
+
+    expect(sentPayload().htmlContent).toBe(renderEmailHtml({ subject: 'Hola', body: 'x', providerName: 'Dra. Ana' }));
+    expect(sentPayload().htmlContent).toContain('>Dra. Ana</div>');
+    expect(sentPayload().textContent).toBe('x');
   });
 
   it('uses a leading "Asunto:" line as subject when none is given', async () => {
@@ -102,12 +114,6 @@ describe('sendEmail (Brevo)', () => {
       message: 'Brevo responded with status 502',
       code: 502,
     });
-  });
-});
-
-describe('textToHtml', () => {
-  it('escapes HTML and converts newlines', () => {
-    expect(textToHtml(`a & "b"\r\n'c'`)).toBe('a &amp; &quot;b&quot;<br>&#39;c&#39;');
   });
 });
 
