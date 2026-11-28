@@ -18,6 +18,13 @@ export interface SendEmailRequest {
   subject?: string | null;
   /** The professional a patient email comes from; unset on emails to the professional. */
   providerName?: string | undefined;
+  attachments?: EmailAttachment[] | undefined;
+}
+
+export interface EmailAttachment {
+  /** File name with its extension: Brevo picks the type from it. */
+  name: string;
+  content: Uint8Array;
 }
 
 export interface ScheduleRequest {

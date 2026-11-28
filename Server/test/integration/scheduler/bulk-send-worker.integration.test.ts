@@ -10,6 +10,8 @@ import { prisma } from '../../../src/utils/prisma/prisma-client.js';
 import { bulkSendWorker } from '../../../src/scheduler/workers/bulk-send-message.js';
 import { sendReminderWorker } from '../../../src/scheduler/workers/send-reminder.js';
 import { createTestUser, createTestPatient, futureDate } from '../helpers.js';
+import { patientTypeService } from '../../../src/patient-types/patient-type.service.js';
+import { consentDocumentUrl } from '../../../src/consent-documents/consent-document-url.js';
 import { ActionSource, AdminStatus, Channel, ReminderStatus } from '../../../generated/prisma/client.ts';
 import { REMINDER_SEND_RETRY_LIMIT } from '../../../src/utils/config/constants.js';
 
@@ -76,6 +78,19 @@ describe.each([ [ 'send-reminder', sendReminderWorker ], [ 'bulk-send-message', 
     await worker([ { data: { reminderId: reminder.id } } ]);
 
     expect(dispatchMock).toHaveBeenCalledWith(Channel.EMAIL, expect.objectContaining({ providerName: 'Dra. Ana' }));
+  });
+
+  it('attaches the consent PDF that a queued email links', async () => {
+    const version = await patientTypeService.addVersion(userId, (await prisma.patient.findUniqueOrThrow({ where: { id: patientId } })).patientTypeId, {
+      name: 'Consentimiento.pdf', content: Buffer.from('%PDF-1.4 queued').toString('base64'),
+    });
+    const reminder = await createReminder({ channel: Channel.EMAIL, to: 'maria@example.com', contentSid: null, body: `Descarga:\n${consentDocumentUrl(version)}` });
+    dispatchMock.mockResolvedValue({ success: true, messageSid: '<m@smtp>', channel: 'EMAIL', to: 'maria@example.com', sentAt: new Date().toISOString() });
+
+    await worker([ { data: { reminderId: reminder.id } } ]);
+
+    const { attachments } = dispatchMock.mock.calls[ 0 ]![ 1 ] as { attachments: { name: string }[] };
+    expect(attachments.map((a) => a.name)).toEqual([ 'Consentimiento.pdf' ]);
   });
 });
 

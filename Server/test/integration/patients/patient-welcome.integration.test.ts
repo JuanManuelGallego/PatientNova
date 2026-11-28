@@ -82,7 +82,8 @@ describe('POST /patients/:id/welcome', () => {
 
     const res = await welcome(patient.id);
     expect(res.statusCode).toBe(201);
-    const { body, subject, providerName } = vi.mocked(sendEmail).mock.calls[ 0 ]![ 0 ];
+    const { body, subject, providerName, attachments } = vi.mocked(sendEmail).mock.calls[ 0 ]![ 0 ];
+    expect(attachments!.map((a) => [ a.name, Buffer.from(a.content).toString() ])).toEqual([ [ 'Consent.pdf', '%PDF-1.4 v1' ] ]);
     expect(providerName).toBe('Dra. Ana');
     expect(subject).toBe('Bienvenida: información para tu primera cita');
     expect(body.startsWith('¡Hola Maria!\n\n')).toBe(true);

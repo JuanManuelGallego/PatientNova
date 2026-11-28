@@ -72,6 +72,28 @@ describe('sendEmail (Brevo)', () => {
     expect(sentPayload().textContent).toBe('x');
   });
 
+  it('sends attachments to Brevo as base64, keeping the text and link as they are', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { messageId: MESSAGE_ID }));
+    const content = new Uint8Array(Buffer.from('%PDF-1.4 x'));
+
+    await sendEmail({ to: 'ana@example.com', subject: 'Hola', body: 'x', attachments: [ { name: 'C.pdf', content } ] });
+
+    expect(sentPayload().attachment).toEqual([ { name: 'C.pdf', content: Buffer.from('%PDF-1.4 x').toString('base64') } ]);
+    expect(sentPayload().textContent).toBe('x');
+  });
+
+  it('gives a request with an attachment longer before timing out, since a timeout can mean a second send', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(201, { messageId: MESSAGE_ID }));
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+
+    await sendEmail({ to: 'ana@example.com', subject: 'Hola', body: 'x', attachments: [] });
+    await sendEmail({ to: 'ana@example.com', subject: 'Hola', body: 'x', attachments: [ { name: 'C.pdf', content: new Uint8Array(1) } ] });
+
+    expect(timeout.mock.calls).toEqual([ [ 10_000 ], [ 60_000 ] ]);
+    expect(sentPayload()).not.toHaveProperty('attachment');
+    timeout.mockRestore();
+  });
+
   it('uses a leading "Asunto:" line as subject when none is given', async () => {
     fetchMock.mockResolvedValue(jsonResponse(201, { messageId: MESSAGE_ID }));
 

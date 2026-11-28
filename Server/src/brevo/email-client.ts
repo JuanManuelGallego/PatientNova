@@ -8,6 +8,8 @@ import { splitSubjectLine } from '../twilio/email-subject.js';
 import { renderEmailHtml } from './email-layout.js';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+// A consent PDF is up to 10 MB. Timing out after Brevo has the upload would make the retry send it twice.
+const ATTACHMENT_TIMEOUT_MS = 60_000;
 const RETRY_DELAY_MS = 500;
 // Only statuses where Brevo definitively did NOT process the request are retried (a retry after an
 // ambiguous failure such as a timeout could deliver the email twice).
@@ -56,7 +58,11 @@ export async function sendEmail(req: SendEmailRequest): Promise<NotificationResu
     subject,
     textContent: body,
     htmlContent: renderEmailHtml({ subject, body, providerName: req.providerName }),
+    ...(req.attachments?.length && {
+      attachment: req.attachments.map(({ name, content }) => ({ name, content: Buffer.from(content).toString('base64') })),
+    }),
   });
+  const timeoutMs = req.attachments?.length ? ATTACHMENT_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
 
   const post = () => fetch(sendEndpoint(), {
     method: 'POST',
@@ -66,7 +72,7 @@ export async function sendEmail(req: SendEmailRequest): Promise<NotificationResu
       accept: 'application/json',
     },
     body: payload,
-    signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   let response = await post();

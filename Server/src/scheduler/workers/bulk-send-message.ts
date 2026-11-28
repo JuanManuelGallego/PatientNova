@@ -10,6 +10,7 @@ import { runInAuditContext } from '../../audit-log/audit-log-context.js';
 import { EntityType, ActionType, ActionSource } from '../../../generated/prisma/enums.ts';
 import { sendReminderFailureAlert } from '../../reminders/reminder-failure-alert.js';
 import { providerDisplayName } from '../../public-booking/public-booking.service.js';
+import { consentAttachments } from '../../consent-documents/consent-attachment.js';
 import { cancelQueuedReminder } from '../cancel-queued-reminder.js';
 
 const JOB_CTX = { actorId: 'bulk-send-worker', actorDisplayName: 'Bulk Send Worker' };
@@ -84,6 +85,7 @@ export async function bulkSendWorker([job]: Array<{
       body: reminder.body,
       subject: reminder.subject,
       providerName: providerDisplayName(reminder.user),
+      ...(reminder.channel === Channel.EMAIL && { attachments: await consentAttachments(reminder.body, reminder.userId) }),
       contentSid: reminder.contentSid,
       contentVariables,
     });

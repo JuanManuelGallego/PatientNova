@@ -1,7 +1,7 @@
 import { Channel } from "../../generated/prisma/client.ts";
 import { sendSms, sendWhatsApp } from "../twilio/client.js";
 import { sendEmail } from "../brevo/email-client.js";
-import type { NotificationResult } from "../twilio/types.ts";
+import type { EmailAttachment, NotificationResult } from "../twilio/types.ts";
 import { logger } from "../utils/api/logger.ts";
 
 export interface DispatchOpts {
@@ -10,6 +10,8 @@ export interface DispatchOpts {
   subject?: string | null;
   /** EMAIL only, see `SendEmailRequest.providerName`. */
   providerName?: string;
+  /** EMAIL only. */
+  attachments?: EmailAttachment[];
   contentSid?: string | null;
   contentVariables?: Record<string, string> | undefined
 };
@@ -27,7 +29,9 @@ export async function dispatchMessage(channel: Channel, opts: DispatchOpts): Pro
       return sendSms({ to: opts.to, body: opts.body! });
 
     case Channel.EMAIL:
-      return sendEmail({ to: opts.to, body: opts.body!, subject: opts.subject ?? null, providerName: opts.providerName });
+      return sendEmail({
+        to: opts.to, body: opts.body!, subject: opts.subject ?? null, providerName: opts.providerName, attachments: opts.attachments,
+      });
 
     default:
       logger.warn({ channel }, 'Unsupported dispatch channel');
