@@ -6,6 +6,7 @@ import { sendReminderFailureAlert } from '../reminders/reminder-failure-alert.js
 import { logger, maskEmail, maskPhone } from '../utils/api/logger.js';
 import { prisma } from '../utils/prisma/prisma-client.js';
 import { providerDisplayName } from '../public-booking/public-booking.service.js';
+import { consentAttachments } from '../consent-documents/consent-attachment.js';
 import { sendSms, sendWhatsApp } from './client.js';
 import { resolveTwilioError } from './twilio-errors.js';
 import type { NotificationResult } from './types.js';
@@ -31,7 +32,8 @@ async function deliver(message: ImmediateMessage, userId: string): Promise<Notif
     case Channel.SMS: return sendSms(message);
     case Channel.EMAIL: {
       const provider = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true, firstName: true, lastName: true } });
-      return sendEmail({ ...message, providerName: providerDisplayName(provider) });
+      const attachments = await consentAttachments(message.body, userId);
+      return sendEmail({ ...message, providerName: providerDisplayName(provider), attachments });
     }
   }
 }
