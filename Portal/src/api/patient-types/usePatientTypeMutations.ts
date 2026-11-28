@@ -5,6 +5,7 @@ import { fetchWithAuth } from "@/src/api/base/fetchWithAuth";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { toSpanishMessage } from "@/src/api/base/errorMessages";
 import { ConsentVersion, PatientType } from "@/src/types/PatientType";
+import type { TemplateWrite } from "@/src/utils/templateDraft";
 
 const BASE = `${API_BASE}/patient-types`;
 
@@ -20,6 +21,18 @@ export function useRenamePatientType() {
     const { mutate, loading, error } = useApiMutation<PatientType>("PATCH", "No pudimos renombrar el tipo de paciente.");
     const renamePatientType = useCallback((id: string, name: string) => mutate(`${BASE}/${id}`, { name }), [ mutate ]);
     return { renamePatientType, loading, error };
+}
+
+export interface PatientTypeRecordChange {
+    template: TemplateWrite;
+    familyMembersEnabled: boolean;
+    subsystemRelationsEnabled: boolean;
+}
+
+export function useSavePatientTypeTemplate() {
+    const { mutate, loading, error } = useApiMutation<PatientType>("PATCH", "No pudimos guardar la plantilla.");
+    const saveTemplate = useCallback((id: string, change: PatientTypeRecordChange) => mutate(`${BASE}/${id}`, change), [ mutate ]);
+    return { saveTemplate, loading, error };
 }
 
 export function useSetDefaultPatientType() {

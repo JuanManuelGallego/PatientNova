@@ -27,14 +27,19 @@ body:json {
           ]
         }
       ]
-    }
+    },
+    "familyMembersEnabled": true,
+    "subsystemRelationsEnabled": false
   }
 }
 
 docs {
-  Send `name`, `template`, or both (ADMIN+). A template write sends every field the template already has:
+  Send any of `name`, `template`, `familyMembersEnabled` and `subsystemRelationsEnabled` (ADMIN+). Turning a
+  table off hides it on records and keeps its rows. A template write sends every field the template already has:
   existing fields keep their `key` and `kind`; a field without `key` is new and the server generates its key
   from the label. Remove a field by sending it with any `removedAt` (the server stamps the time); a removed
   field stays in the template and cannot be restored. Limits: 20 sections, 100 fields (removed included),
   titles and labels up to 120 characters. Template changes are audited before and after.
+  An invalid template answers 400 with a Spanish `error` and, when it concerns one input, a `path` into the
+  body (e.g. `["template", "sections", 0, "fields", 1, "label"]`).
 }

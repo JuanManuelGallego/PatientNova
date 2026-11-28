@@ -167,6 +167,10 @@ const FIELD_LABELS: Record<string, string> = {
   to: "Destinatario",
   body: "Mensaje",
   patientTypeId: "Tipo de paciente",
+  template: "Plantilla de historia clínica",
+  sections: "Secciones",
+  familyMembersEnabled: "Miembros de familia",
+  subsystemRelationsEnabled: "Relaciones de subsistemas",
 };
 
 const RECORD_DATA_PREFIX = "data.";

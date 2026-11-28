@@ -18,6 +18,8 @@ export class ApiClientError extends Error {
         public readonly status: number,
         /** Raw server message, for logs only; never render it. */
         public readonly details?: string,
+        /** Where in the request body the server found the problem, to show `message` on that input. */
+        public readonly path?: (string | number)[],
     ) {
         super(message);
         this.name = "ApiClientError";
@@ -30,6 +32,7 @@ interface Envelope<T> {
     success: boolean;
     data?: T;
     error?: string;
+    path?: (string | number)[];
 }
 
 async function request<T>(
@@ -103,7 +106,8 @@ export async function parseEnvelope<T>(
     }
 
     if (!res.ok || !json?.success) {
-        throw new ApiClientError(toSpanishMessage(res.status, json?.error, statusMessages), res.status, json?.error);
+        const path = Array.isArray(json?.path) ? json.path : undefined;
+        throw new ApiClientError(toSpanishMessage(res.status, json?.error, statusMessages), res.status, json?.error, path);
     }
     return json.data as T;
 }

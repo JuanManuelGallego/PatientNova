@@ -304,6 +304,45 @@ describe('template writes', () => {
     expect((await patch(defaultTypeId, {})).statusCode).toBe(400);
   });
 
+  it('answers where an invalid template is wrong', async () => {
+    const res = await patch(defaultTypeId, { template: { sections: [ { title: 'Motivo', fields: [ { label: '  ', kind: 'text' } ] } ] } });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toMatchObject({
+      success: false,
+      error: 'La plantilla no es válida: cada campo necesita un nombre de hasta 120 caracteres',
+      path: [ 'template', 'sections', 0, 'fields', 0, 'label' ],
+    });
+  });
+
+  it('turns the family tables on and off, auditing only the switches that changed', async () => {
+    const on = await patch(defaultTypeId, { familyMembersEnabled: true, subsystemRelationsEnabled: false });
+    expect(on.statusCode).toBe(200);
+    expect(on.body.data).toMatchObject({ familyMembersEnabled: true, subsystemRelationsEnabled: false });
+
+    const both = await patch(defaultTypeId, { template, familyMembersEnabled: true, subsystemRelationsEnabled: true });
+    expect(both.statusCode).toBe(200);
+    expect(both.body.data).toMatchObject({ template: saved, familyMembersEnabled: true, subsystemRelationsEnabled: true });
+
+    const audits = await prisma.auditLog.findMany({
+      where: { entityType: EntityType.PATIENT_TYPE, entityId: defaultTypeId, affectedFields: { hasSome: [ 'familyMembersEnabled', 'subsystemRelationsEnabled' ] } },
+      orderBy: { eventTimeUtc: 'asc' },
+    });
+    expect(audits.map((a) => [ a.affectedFields, a.fieldsBefore, a.fieldsAfter ])).toEqual([
+      [ [ 'familyMembersEnabled' ], { familyMembersEnabled: false }, { familyMembersEnabled: true } ],
+      [ [ 'subsystemRelationsEnabled' ], { subsystemRelationsEnabled: false }, { subsystemRelationsEnabled: true } ],
+    ]);
+    expect((await patch(defaultTypeId, { familyMembersEnabled: 'yes' })).statusCode).toBe(400);
+  });
+
+  it('a VIEWER cannot turn a switch', async () => {
+    const viewer = await createTestUser({ role: AdminRole.VIEWER });
+    const res = await request(app)
+      .patch(`/v1/patient-types/${viewer.defaultPatientTypeId}`)
+      .set('Authorization', `Bearer ${createTestToken(viewer)}`)
+      .send({ familyMembersEnabled: true });
+    expect(res.status).toBe(403);
+  });
+
   it("cannot write another provider's type", async () => {
     const other = await createTestUser();
     const res = await patch(other.defaultPatientTypeId, { template });

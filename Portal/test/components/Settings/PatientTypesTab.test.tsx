@@ -81,9 +81,23 @@ describe("PatientTypesTab", () => {
     expect(screen.getByTestId("patient-type-delete-button-type-family")).toBeInTheDocument();
   });
 
+  it("summarizes each template and links to its editor", () => {
+    types = [ general, { ...family, template: { sections: [
+      { title: "A", fields: [ { key: "a", label: "A", kind: "text", required: false, removedAt: null }, { key: "z", label: "Z", kind: "text", required: false, removedAt: "2026-01-01" } ] },
+      { title: "Vacía", fields: [] },
+    ] } } ];
+    renderTab();
+    expect(screen.getByTestId("patient-type-template-summary-type-general")).toHaveTextContent("Sin campos");
+    expect(screen.getByTestId("patient-type-template-summary-type-family")).toHaveTextContent("2 secciones y 1 campo");
+    const link = screen.getByTestId("patient-type-template-link-type-family");
+    expect(link).toHaveAttribute("href", "/settings/patient-types/type-family");
+    expect(link).toHaveTextContent("Editar plantilla");
+  });
+
   it("is read-only for a VIEWER", () => {
     role = AdminRole.VIEWER;
     renderTab();
+    expect(screen.getByTestId("patient-type-template-link-type-general")).toHaveTextContent("Ver plantilla");
     expect(screen.queryByTestId("settings-new-patient-type-button")).toBeNull();
     expect(screen.queryByTestId("patient-type-upload-button-type-general")).toBeNull();
     expect(screen.queryByTestId("patient-type-rename-button-type-general")).toBeNull();

@@ -1,7 +1,7 @@
 import { ActionType, EntityType } from '../../generated/prisma/enums.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { applyTemplateWrite, parseStoredTemplate } from './record-template.js';
-import { logAudit } from '../audit-log/audit-log.utils.js';
+import { computeDiff, logAudit } from '../audit-log/audit-log.utils.js';
 import { logger } from '../utils/api/logger.js';
 import { isPrismaUniqueConstraintError } from '../utils/errors/prisma-errors.js';
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
@@ -175,6 +175,24 @@ export const patientTypeService = {
             required: true,
           });
         }
+      }
+      const nextSwitches = {
+        familyMembersEnabled: dto.familyMembersEnabled ?? before.familyMembersEnabled,
+        subsystemRelationsEnabled: dto.subsystemRelationsEnabled ?? before.subsystemRelationsEnabled,
+      };
+      const switches = computeDiff(before, nextSwitches, Object.keys(nextSwitches));
+      if (switches.affectedFields.length > 0) {
+        await tx.patientType.update({ where: { id }, data: nextSwitches });
+        await logAudit({
+          entityType: EntityType.PATIENT_TYPE,
+          entityId: id,
+          userId,
+          actionType: ActionType.UPDATE,
+          description: `Tablas de la historia clínica actualizadas: ${dto.name ?? before.name}`,
+          ...switches,
+          tx,
+          required: true,
+        });
       }
       return findDto(userId, id, tx);
     });
