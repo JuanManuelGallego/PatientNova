@@ -88,6 +88,22 @@ export function dataDiff(before: RecordData, after: RecordData): {
   return { affectedFields, fieldsBefore, fieldsAfter };
 }
 
+/** The template's label of each `data.<key>` among `affectedFields`, removed fields included; null when none has one. */
+export function dataFieldLabels(template: RecordTemplate, affectedFields: string[]): Record<string, string> | null {
+  const labels = new Map<string, string>(template.sections.flatMap((s) => s.fields.map((f) => [ `data.${f.key}`, f.label ] as const)));
+  const entries = affectedFields.flatMap((field) => {
+    const label = labels.get(field);
+    return label === undefined ? [] : [ [ field, label ] as const ];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : null;
+}
+
+/** The labels to store on the record's audit row: the template as it is on `tx`, so a later rename never changes them. */
+export async function recordFieldLabels(tx: TransactionClient, recordId: string, affectedFields: string[]): Promise<Record<string, string> | null> {
+  if (affectedFields.length === 0) return null;
+  return dataFieldLabels(await templateOfRecord(tx, recordId), affectedFields);
+}
+
 export function sameRecordData(a: RecordData, b: RecordData): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((k) => b[ k ] === a[ k ]);

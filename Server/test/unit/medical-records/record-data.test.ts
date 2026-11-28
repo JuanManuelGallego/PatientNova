@@ -3,6 +3,7 @@ import {
   applyDataChanges,
   checkDataChanges,
   dataDiff,
+  dataFieldLabels,
   parseRecordData,
   RECORD_DATA_MAX_LENGTH,
 } from '../../../src/medical-records/record-data.js';
@@ -74,5 +75,18 @@ describe('dataDiff', () => {
 
   it('is empty for equal payloads', () => {
     expect(dataDiff({ a: '1' }, { a: '1' })).toEqual({ affectedFields: [], fieldsBefore: {}, fieldsAfter: {} });
+  });
+});
+
+describe('dataFieldLabels', () => {
+  it('labels the changed payload keys from the template, removed fields included, and skips everything else', () => {
+    expect(dataFieldLabels(template, [ 'name', 'data.motivo', 'data.viejo', 'data.huerfano' ])).toEqual({
+      'data.motivo': 'Motivo',
+      'data.viejo': 'Viejo',
+    });
+  });
+
+  it('is null when no field has a label', () => {
+    expect(dataFieldLabels(template, [ 'name' ])).toBeNull();
   });
 });

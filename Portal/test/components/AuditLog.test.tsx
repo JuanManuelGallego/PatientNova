@@ -25,6 +25,7 @@ function makeLog(overrides: Partial<AuditLog> = {}): AuditLog {
     affectedFields: [ "status", "cancelledBy" ],
     fieldsBefore: { status: "SCHEDULED", cancelledBy: null },
     fieldsAfter: { status: "CANCELLED", cancelledBy: "PATIENT" },
+    fieldLabels: null,
     ipAddress: "203.0.113.7",
     ...overrides,
   };
@@ -99,18 +100,41 @@ describe("AuditDrawer", () => {
     expect(screen.getByText("2026-10-19")).toBeInTheDocument();
   });
 
-  it("labels a type change and the record's payload keys in Spanish", () => {
+  it("labels the record's payload keys with the labels the server sent, else the humanized key", () => {
     renderDrawer(makeLog({
-      entityType: EntityType.PATIENT,
-      affectedFields: [ "patientTypeId", "data.earlyDevelopment", "data.motivoNuevo", "data.fecha" ],
-      fieldsBefore: { patientTypeId: "t1", "data.earlyDevelopment": "a", "data.motivoNuevo": null },
-      fieldsAfter: { patientTypeId: "t2", snapshotId: "s1", "data.earlyDevelopment": "b", "data.motivoNuevo": "c", "data.fecha": "2024-01-01" },
+      entityType: EntityType.MEDICAL_RECORD,
+      affectedFields: [ "name", "data.earlyDevelopment", "data.motivoNuevo", "data.fecha" ],
+      fieldsBefore: { name: "Ana", "data.earlyDevelopment": "a", "data.motivoNuevo": null },
+      fieldsAfter: { name: "Bea", "data.earlyDevelopment": "b", "data.motivoNuevo": "c", "data.fecha": "2024-01-01" },
+      fieldLabels: { "data.earlyDevelopment": "Desarrollo temprano", "data.fecha": "Fecha de ingreso" },
     }));
-    expect(screen.getByText("Tipo de paciente")).toBeInTheDocument();
+    expect(screen.getByText("Nombre")).toBeInTheDocument();
     expect(screen.getByText("Historia clínica · Desarrollo temprano")).toBeInTheDocument();
     expect(screen.getByText("Historia clínica · Motivo Nuevo")).toBeInTheDocument();
+    expect(screen.getByText("Historia clínica · Fecha de ingreso")).toBeInTheDocument();
     expect(screen.getByText("c")).toBeInTheDocument();
     expect(screen.getByText("2024-01-01")).toBeInTheDocument();
+  });
+
+  it("labels a release A column with the label the server sent", () => {
+    renderDrawer(makeLog({
+      entityType: EntityType.MEDICAL_RECORD,
+      affectedFields: [ "genogram" ],
+      fieldsBefore: { genogram: null },
+      fieldsAfter: { genogram: "g" },
+      fieldLabels: { genogram: "Genograma" },
+    }));
+    expect(screen.getByText("Genograma")).toBeInTheDocument();
+  });
+
+  it("labels a type change", () => {
+    renderDrawer(makeLog({
+      entityType: EntityType.PATIENT,
+      affectedFields: [ "patientTypeId" ],
+      fieldsBefore: { patientTypeId: "t1" },
+      fieldsAfter: { patientTypeId: "t2", snapshotId: "s1" },
+    }));
+    expect(screen.getByText("Tipo de paciente")).toBeInTheDocument();
   });
 
   it("shows calendar days without shifting them through the timezone", () => {
