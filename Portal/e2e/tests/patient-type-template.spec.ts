@@ -34,11 +34,16 @@ test.describe('Patient type template editor', () => {
       await section.getByTestId('template-add-field').click();
       await page.keyboard.type('Motivo e2e');
 
-      // Move "Motivo e2e" above "Primero" with the keyboard sensor.
+      // Move "Motivo e2e" above "Primero" with the keyboard sensor. dnd-kit measures on the next frame, so each key waits
+      // for the screen-reader announcement of the previous one.
+      const announcement = page.locator('[id^="DndLiveRegion"]');
       await page.getByRole('button', { name: 'Mover el campo «Motivo e2e»' }).focus();
       await page.keyboard.press('Space');
+      await expect(announcement).toContainText('Tomaste el campo «Motivo e2e», posición 2 de 2 en la sección «Consulta»');
       await page.keyboard.press('ArrowUp');
+      await expect(announcement).toContainText('Moviendo el campo «Motivo e2e»: posición 1 de 2');
       await page.keyboard.press('Space');
+      await expect(announcement).toContainText('Soltaste el campo «Motivo e2e»');
       await expect(section.getByTestId('template-field-label').first()).toHaveValue('Motivo e2e');
 
       await page.getByTestId('template-tab-preview').click();
