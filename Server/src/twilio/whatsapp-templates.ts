@@ -14,7 +14,7 @@ export const WHATSAPP_TEMPLATES = {
   portalBookingSid: 'HXc6dda0f9838f913f70025eb95d414f76',
   portalCancelSid: 'HX63ea27cc465e256446fb92a03858560a',
   portalRescheduleSid: 'HXee0cd9ac5f092fb186d6cef6f963bf34',
-  portalRequestSid: 'HX211ab1a165cc9ef0701c73b8ec485e1b',
+  portalRequestSid: 'HXd747d192904d39ca6784952bc34b991d',
   portalRequestNudgeSid: 'HX53d59803ad047e33db7d0627b3be9c60',
 
   // Patient templates
