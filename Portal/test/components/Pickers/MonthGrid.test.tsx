@@ -63,17 +63,21 @@ describe("MonthGrid", () => {
         expect(screen.getByText("diciembre de 2026")).toBeInTheDocument();
     });
 
-    it("jumps by month and year with the selects when given a year range", () => {
-        const onMonth = vi.fn();
-        render(<Harness years={{ from: 1906, to: 2026 }} maxMonth="2026-11" onMonth={onMonth} />);
-        const year = screen.getByRole("combobox", { name: "Año" });
-        const month = screen.getByRole("combobox", { name: "Mes" });
-        expect(year).toHaveValue("2026");
-        expect(month).toHaveValue("10");
+    const choose = (name: "Mes" | "Año", option: string) => {
+        fireEvent.click(screen.getByRole("combobox", { name }));
+        fireEvent.click(screen.getByRole("option", { name: option }));
+    };
 
-        fireEvent.change(year, { target: { value: "1985" } });
+    it("jumps by month and year with the app's dropdowns when given a year range", () => {
+        const onMonth = vi.fn();
+        const { container } = render(<Harness years={{ from: 1906, to: 2026 }} maxMonth="2026-11" onMonth={onMonth} />);
+        expect(container.querySelector("select")).toBeNull();
+        expect(screen.getByRole("combobox", { name: "Año" })).toHaveTextContent("2026");
+        expect(screen.getByRole("combobox", { name: "Mes" })).toHaveTextContent("Noviembre");
+
+        choose("Año", "1985");
         expect(onMonth).toHaveBeenLastCalledWith("1985-11");
-        fireEvent.change(month, { target: { value: "4" } });
+        choose("Mes", "Mayo");
         expect(onMonth).toHaveBeenLastCalledWith("1985-05");
         expect(day(/ 1 de mayo de 1985/)).toBeInTheDocument();
     });
@@ -81,14 +85,18 @@ describe("MonthGrid", () => {
     it("clamps a year jump to the navigable months", () => {
         const onMonth = vi.fn();
         render(<Harness initial="2025-12" years={{ from: 1906, to: 2026 }} maxMonth="2026-11" onMonth={onMonth} />);
-        fireEvent.change(screen.getByRole("combobox", { name: "Año" }), { target: { value: "2026" } });
+        choose("Año", "2026");
         expect(onMonth).toHaveBeenLastCalledWith("2026-11");
     });
 
-    it("disables months past the bounds in the month select", () => {
-        render(<Harness years={{ from: 2000, to: 2026 }} maxMonth="2026-11" />);
-        const december = within(screen.getByRole("combobox", { name: "Mes" })).getByRole("option", { name: "Diciembre" });
-        expect(december).toBeDisabled();
+    it("disables months past the bounds in the month dropdown", () => {
+        const onMonth = vi.fn();
+        render(<Harness years={{ from: 2000, to: 2026 }} maxMonth="2026-11" onMonth={onMonth} />);
+        fireEvent.click(screen.getByRole("combobox", { name: "Mes" }));
+        const december = screen.getByRole("option", { name: "Diciembre" });
+        expect(december).toHaveAttribute("aria-disabled", "true");
+        fireEvent.click(december);
+        expect(onMonth).not.toHaveBeenCalled();
     });
 });
 

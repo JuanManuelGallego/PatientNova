@@ -30,7 +30,8 @@ describe("DateTimePicker on a touch screen, day modes", () => {
         expect(dialog()).toHaveAccessibleName("Fecha");
         expect(within(dialog()).queryByRole("button", { name: "Listo" })).toBeNull();
         expect(within(dialog()).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
-        fireEvent.change(within(dialog()).getByRole("combobox", { name: "Año" }), { target: { value: "1985" } });
+        fireEvent.click(within(dialog()).getByRole("combobox", { name: "Año" }));
+        fireEvent.click(screen.getByRole("option", { name: "1985" }));
         pickDay(/ 14 de mayo de 1985/);
         expect(screen.queryByRole("dialog")).toBeNull();
         await waitFor(() => expect(onChange).toHaveBeenCalledWith("1985-05-14T00:00:00.000Z"));
@@ -40,8 +41,9 @@ describe("DateTimePicker on a touch screen, day modes", () => {
         renderWithTrap(<Controlled initial="1890-02-10T00:00:00.000Z" mode="calendarDay" onChange={() => {}} />);
         open();
         const year = within(dialog()).getByRole("combobox", { name: "Año" });
-        expect(year).toHaveValue("1890");
-        expect(within(year).getByRole("option", { name: "1906" })).toBeInTheDocument();
+        expect(year).toHaveTextContent(/^1890$/);
+        fireEvent.click(year);
+        expect(screen.getByRole("option", { name: "1906" })).toBeInTheDocument();
     });
 
     it("calendarDay: tapping the stored day again saves nothing", async () => {

@@ -5,6 +5,7 @@ import {
   useEffect,
   useLayoutEffect,
   useCallback,
+  useId,
 } from "react";
 import { createPortal } from "react-dom";
 import { SELECT_ICONS } from "@/src/config/icons";
@@ -14,6 +15,26 @@ export interface SelectOption {
   label: string;
   disabled?: boolean;
   triggerLabel?: string;
+}
+
+const TYPEAHEAD_RESET_MS = 700;
+
+const searchable = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** The option a typed search lands on, or -1. Repeating one letter cycles through its matches. */
+function findTyped(options: SelectOption[], search: string, from: number): number {
+  const find = (prefix: string, start: number) => {
+    for (let n = 0; n < options.length; n++) {
+      const i = (start + n) % options.length;
+      if (!options[i].disabled && searchable(options[i].label).startsWith(prefix)) return i;
+    }
+    return -1;
+  };
+  const current = Math.max(from, 0);
+  const match = find(search, search.length === 1 ? current + 1 : current);
+  const repeated = search.length > 1 && [...search].every((c) => c === search[0]);
+  return match === -1 && repeated ? find(search[0], current + 1) : match;
 }
 
 interface CustomSelectProps {
@@ -45,6 +66,9 @@ export function CustomSelect({
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const typed = useRef({ text: "", at: 0 });
+  const listId = useId();
+  const optionId = (i: number) => `${listId}-${i}`;
 
   const selected = options.find((o) => o.value === value);
   const displayLabel =
@@ -107,6 +131,13 @@ export function CustomSelect({
 
   useEffect(() => {
     if (!open) return;
+    dropdownRef.current
+      ?.querySelector('[data-highlighted="true"]')
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [open, highlightIdx, dropdownStyle]);
+
+  useEffect(() => {
+    if (!open) return;
 
     function handleScroll(e: Event) {
       if (dropdownRef.current?.contains(e.target as Node)) return;
@@ -127,6 +158,17 @@ export function CustomSelect({
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (disabled) return;
+      if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const now = Date.now();
+        const previous = now - typed.current.at < TYPEAHEAD_RESET_MS ? typed.current.text : "";
+        typed.current = { text: previous + searchable(e.key), at: now };
+        const from = open ? highlightIdx : options.findIndex((o) => o.value === value);
+        const match = findTyped(options, typed.current.text, from);
+        if (!open) openWithHighlight();
+        if (match >= 0) setHighlightIdx(match);
+        return;
+      }
       if (!open) {
         if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
           e.preventDefault();
@@ -143,6 +185,17 @@ export function CustomSelect({
           e.preventDefault();
           setHighlightIdx((i) => Math.max(i - 1, 0));
           break;
+        case "Home":
+        case "End": {
+          e.preventDefault();
+          const enabled = options.flatMap((o, i) => (o.disabled ? [] : [i]));
+          const edge = e.key === "Home" ? enabled[0] : enabled.at(-1);
+          if (edge !== undefined) setHighlightIdx(edge);
+          break;
+        }
+        case "Tab":
+          setOpen(false);
+          break;
         case "Enter":
         case " ":
           e.preventDefault();
@@ -153,24 +206,30 @@ export function CustomSelect({
           break;
         case "Escape":
           e.preventDefault();
+          e.stopPropagation();
           setOpen(false);
           break;
       }
     },
-    [open, highlightIdx, options, onChange, openWithHighlight, disabled],
+    [open, highlightIdx, options, value, onChange, openWithHighlight, disabled],
   );
 
   const dropdown = open ? (
     <div
       className="custom-select__dropdown"
       role="listbox"
+      id={listId}
       style={dropdownStyle}
       ref={dropdownRef}
     >
       {options.map((o, i) => (
         <div
           key={o.value}
+          id={optionId(i)}
           role="option"
+          aria-disabled={o.disabled || undefined}
+          data-highlighted={i === highlightIdx}
+          onMouseDown={(e) => e.preventDefault()}
           aria-selected={o.value === value}
           className={`custom-select__option${o.value === value ? " custom-select__option--selected" : ""}${o.disabled ? " custom-select__option--disabled" : ""}${i === highlightIdx ? " custom-select__option--highlighted" : ""}`}
           onClick={(e) => {
@@ -202,7 +261,8 @@ export function CustomSelect({
       <button
         type="button"
         role="combobox"
-        aria-controls="custom-select__dropdown"
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && highlightIdx >= 0 ? optionId(highlightIdx) : undefined}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
