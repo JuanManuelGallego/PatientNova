@@ -60,6 +60,8 @@ export async function goToTimes(page: Page, slug: string) {
     await expect(openDays(page).first()).toBeVisible();
 }
 
+export const dayTimes = (page: Page) => page.getByRole('list', { name: /Mañana|Tarde/ }).getByRole('button');
+
 /** The second open day: today can run out of times, which would shift the indexes between calls. */
 export async function pickSecondDay(page: Page): Promise<string> {
     const day = openDays(page).nth(1);
@@ -71,7 +73,7 @@ export async function pickSecondDay(page: Page): Promise<string> {
 export async function pickSlot(page: Page, slug: string, index = 0): Promise<PickedSlot> {
     await goToTimes(page, slug);
     const dayName = await pickSecondDay(page);
-    const time = page.getByRole('list', { name: /Mañana|Tarde/ }).getByRole('button').nth(index);
+    const time = dayTimes(page).nth(index);
     const timeText = (await time.textContent())!.trim();
     await time.click();
     await page.getByRole('button', { name: 'Continuar' }).click();

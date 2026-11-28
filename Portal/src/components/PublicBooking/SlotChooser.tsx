@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { useHistoryOverlay } from "@/src/hooks/useHistoryOverlay";
 import type { PublicSlot } from "@/src/types/PublicBooking";
 import { fmtTime } from "@/src/utils/TimeUtils";
-import { fmtDayParts, fmtShortDayTime, lastDayOfMonth, monthOf } from "@/src/utils/publicBooking";
+import { fmtDayParts, lastDayOfMonth, monthOf } from "@/src/utils/publicBooking";
 import { MonthCalendar } from "./MonthCalendar";
 import { ErrorState } from "./PublicStates";
 import { PublicSheet } from "./PublicSheet";
@@ -14,9 +14,9 @@ import styles from "./SlotChooser.module.css";
 
 const SKELETON_TIMES = 4;
 
-/** First-available shortcut, then a strip of open days on phones or a month calendar on desktop, then the day's times. */
+/** A strip of open days on phones or a month calendar on desktop, then the day's times. */
 export function SlotChooser({ picker }: { picker: SlotChooserState }) {
-    const { today, lastDate, openDays, day, slot, firstSlot, loading, error, retry, notice, timezone } = picker;
+    const { today, lastDate, openDays, day, slot, loading, error, retry, notice, timezone } = picker;
     const calendarSheet = useHistoryOverlay("calendar");
     const [ monthChoice, setMonthChoice ] = useState<string | null>(null);
     const noticeRef = useRef<HTMLParagraphElement>(null);
@@ -49,19 +49,10 @@ export function SlotChooser({ picker }: { picker: SlotChooserState }) {
             )}
             {!nothingYet && (
                 <>
-                    {firstSlot && (
-                        <button type="button" className={styles.first} aria-pressed={slot?.startUtc === firstSlot.startUtc} onClick={picker.chooseFirst}>
-                            <span>
-                                <span className={styles.firstLabel}>Primer horario disponible</span>
-                                <span className={styles.firstTime}>{fmtShortDayTime(firstSlot.startUtc, timezone)}</span>
-                            </span>
-                            <ArrowRight size={18} aria-hidden="true" />
-                        </button>
-                    )}
                     <div className={styles.pickDay}>
                         <div className={styles.phoneDays}>
                             <div className={styles.stripHead}>
-                                <p className={styles.label}>O elige otro día</p>
+                                <p className={styles.label}>Elige un día</p>
                                 <button type="button" className={styles.calendarLink} onClick={calendarSheet.show}>
                                     <CalendarDays size={16} aria-hidden="true" />Ver calendario
                                 </button>

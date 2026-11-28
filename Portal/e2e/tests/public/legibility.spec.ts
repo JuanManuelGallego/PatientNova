@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { faintText, fillDetails, goToTimes, latestLink, patientEmail, stripVercelBypass, submitDetails } from '../../support/portal';
+import { dayTimes, faintText, fillDetails, goToTimes, latestLink, patientEmail, stripVercelBypass, submitDetails } from '../../support/portal';
 
 const SLUG = 'e2e-publica';
 
@@ -38,7 +38,7 @@ test('every label reads clearly in a browser with a dark theme saved', async ({ 
         await page.keyboard.press('Escape');
     }
 
-    await page.getByRole('button', { name: /Primer horario/ }).click();
+    await dayTimes(page).first().click();
     await check('times, time chosen');
 
     await page.getByRole('button', { name: 'Continuar' }).click();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dayPicker, goToTimes } from '../../support/portal';
+import { dayPicker, dayTimes, goToTimes } from '../../support/portal';
 import { Env } from '../../utils/env';
 
 const SLUG = 'e2e-publica';
@@ -33,7 +33,7 @@ test.describe('public booking page', () => {
     await expect(page.getByRole('button', { name: 'Ver horarios' })).toBeDisabled();
 
     await goToTimes(page, SLUG);
-    await expect(page.getByRole('button', { name: /Primer horario disponible/ })).toBeVisible();
+    await expect(dayTimes(page).first()).toBeVisible();
 
     await page.waitForLoadState('networkidle');
     expect(authCalls).toEqual([]);
@@ -82,9 +82,9 @@ test.describe('public booking page', () => {
     await expect(page.getByRole('region', { name: '¿Cuándo te queda bien?' }).getByRole('button', { name: 'Atrás' })).toBeVisible();
   });
 
-  test('the shortcut chooses the first time, and the back button keeps the choice', async ({ page }) => {
+  test('the back button keeps the chosen time', async ({ page }) => {
     await goToTimes(page, SLUG);
-    await page.getByRole('button', { name: /Primer horario disponible/ }).click();
+    await dayTimes(page).first().click();
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled();
 
     await page.goBack();

@@ -6,7 +6,7 @@ import { SlotChooser } from "@/src/components/PublicBooking/SlotChooser";
 import { useSlotChooser } from "@/src/components/PublicBooking/useSlotChooser";
 import type { PublicProvider, PublicSlot } from "@/src/types/PublicBooking";
 import {
-    addCalendarDays, addMonths, fmtDayParts, fmtMonth, fmtShortDayTime, lastDayOfMonth, MAX_EMPTY_WINDOWS, monthOf, SLOT_WINDOW_DAYS,
+    addCalendarDays, addMonths, fmtDayParts, fmtMonth, lastDayOfMonth, MAX_EMPTY_WINDOWS, monthOf, SLOT_WINDOW_DAYS,
 } from "@/src/utils/publicBooking";
 
 const TZ = "America/Bogota";
@@ -54,6 +54,7 @@ const strip = () => screen.findByRole("group", { name: "Días disponibles" });
 const calendar = () => screen.getByRole("group", { name: "Calendario de horarios" });
 const chosen = () => screen.getByRole("status", { name: "elegido" }).textContent;
 const fullName = (day: string) => fmtDayParts(day).full;
+const firstTime = async () => within(await screen.findByRole("list", { name: "Mañana" })).getAllByRole("button")[ 0 ]!;
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: [ "Date" ], now: new Date(`${today}T12:00:00.000Z`) });
@@ -69,14 +70,13 @@ afterEach(() => {
 });
 
 describe("SlotChooser", () => {
-    it("opens on the first day with times and offers its first slot as a shortcut", async () => {
-        const first = at(addCalendarDays(today, 2));
-        serve([ first, at(addCalendarDays(today, 5)) ]);
+    it("opens on the first day with times, with none chosen", async () => {
+        serve([ at(addCalendarDays(today, 2)), at(addCalendarDays(today, 5)) ]);
         render(<Harness />);
 
         const days = await strip();
         expect(within(days).getByRole("button", { name: fullName(addCalendarDays(today, 2)) })).toHaveAttribute("aria-pressed", "true");
-        expect(screen.getByRole("button", { name: /Primer horario disponible/ })).toHaveTextContent(fmtShortDayTime(first.startUtc, TZ));
+        expect(chosen()).toBe("ninguno");
     });
 
     it("lists in the strip only the days that have times", async () => {
@@ -86,13 +86,13 @@ describe("SlotChooser", () => {
         expect(within(await strip()).getAllByRole("button")).toHaveLength(2);
     });
 
-    it("picking the shortcut selects that day and time", async () => {
+    it("picking a time selects it", async () => {
         const user = userEvent.setup();
         const first = at(addCalendarDays(today, 2));
         serve([ first ]);
         render(<Harness />);
 
-        await user.click(await screen.findByRole("button", { name: /Primer horario disponible/ }));
+        await user.click(await firstTime());
         expect(chosen()).toBe(first.startUtc);
     });
 
@@ -238,7 +238,7 @@ describe("SlotChooser", () => {
         const first = at(addCalendarDays(today, 1));
         serve([ first ]);
         render(<Harness />);
-        await user.click(await screen.findByRole("button", { name: /Primer horario disponible/ }));
+        await user.click(await firstTime());
         const calls = fetchMock.mock.calls.length;
 
         serve([]);
@@ -256,7 +256,7 @@ describe("SlotChooser", () => {
         const user = userEvent.setup();
         serve([ at(addCalendarDays(today, 1)) ]);
         render(<Harness />);
-        await user.click(await screen.findByRole("button", { name: /Primer horario disponible/ }));
+        await user.click(await firstTime());
 
         await user.click(screen.getByRole("button", { name: "Otro tipo" }));
 
