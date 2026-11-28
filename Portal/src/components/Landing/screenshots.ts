@@ -32,7 +32,7 @@ export const SCREENSHOTS = {
     bookingAvailability: {
         src: bookingAvailability,
         width: 1440,
-        height: 1520,
+        height: 1568,
         alt: "Disponibilidad semanal para reservas en línea: franjas horarias de lunes a sábado, con el domingo sin atención.",
         caption: "Tu horario de atención, por días y franjas.",
         bare: true,

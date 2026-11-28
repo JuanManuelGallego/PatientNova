@@ -122,23 +122,27 @@
   min-width: 0;
 }
 
-.select {
+.monthSelect {
+  flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 1.5px solid var(--c-gray-200);
-  border-radius: var(--r-md);
-  background: var(--c-input-bg);
-  color: var(--c-gray-900);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
+  max-width: 150px;
 }
 
-.select:focus-visible {
-  outline: none;
-  border-color: var(--c-brand);
-  box-shadow: 0 0 0 3px var(--c-brand-glow);
+.yearSelect {
+  flex-shrink: 0;
+  width: 84px;
+}
+
+.monthSelect :global(.custom-select__trigger),
+.yearSelect :global(.custom-select__trigger) {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 16px;
+}
+
+.monthSelect :global(.custom-select__chevron),
+.yearSelect :global(.custom-select__chevron) {
+  margin-left: 2px;
 }
 
 .iconButton {

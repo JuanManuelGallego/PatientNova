@@ -46,7 +46,7 @@ export function TimeRangeField({
                 step={step} listStep={listStep} format={format} invalid={invalid} disabled={disabled} testId={startTestId} />
             <span className={styles.timeRangeDash} aria-hidden="true">–</span>
             <TimeField value={value.end} onChange={(end) => end !== null && onChange({ start: value.start, end })}
-                from={value.start} hint="duration" endOfDay={endOfDay} ariaLabel={endLabel}
+                from={value.start} endOfDay={endOfDay} ariaLabel={endLabel}
                 step={step} listStep={listStep} format={format} invalid={invalid} disabled={disabled} testId={endTestId} />
         </div>
     );

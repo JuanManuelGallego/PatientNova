@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CustomSelect } from "@/src/components/CustomSelect";
 import { MONTH_NAMES_ES } from "@/src/utils/TimeUtils";
 import { addCalendarDays, addMonths, fmtMonth, lastDayOfMonth, monthGrid } from "@/src/utils/publicBooking";
 import styles from "./Pickers.module.css";
@@ -114,18 +115,16 @@ export function MonthGrid({ month, selected, today, isDisabled, minMonth, maxMon
                 </button>
                 {years ? (
                     <div className={styles.monthSelects}>
-                        <select className={styles.select} aria-label="Mes" value={monthIndex - 1}
-                            onChange={(e) => onMonth(clamp(`${year}-${pad(Number(e.target.value) + 1)}`))}>
-                            {MONTH_NAMES_ES.map((name, i) => {
+                        <CustomSelect className={styles.monthSelect} aria-label="Mes" value={String(monthIndex)}
+                            options={MONTH_NAMES_ES.map((name, i) => {
                                 const value = `${year}-${pad(i + 1)}`;
                                 const outside = (!!minMonth && value < minMonth) || (!!maxMonth && value > maxMonth);
-                                return <option key={name} value={i} disabled={outside}>{name}</option>;
+                                return { value: String(i + 1), label: name, disabled: outside };
                             })}
-                        </select>
-                        <select className={styles.select} aria-label="Año" value={year}
-                            onChange={(e) => onMonth(clamp(`${e.target.value}-${pad(monthIndex)}`))}>
-                            {yearOptions.map((y) => <option key={y} value={y}>{y}</option>)}
-                        </select>
+                            onChange={(next) => onMonth(clamp(`${year}-${pad(Number(next))}`))} />
+                        <CustomSelect className={styles.yearSelect} aria-label="Año" value={String(year)}
+                            options={yearOptions.map((y) => ({ value: String(y), label: String(y) }))}
+                            onChange={(next) => onMonth(clamp(`${next}-${pad(monthIndex)}`))} />
                     </div>
                 ) : (
                     <span className={styles.monthName} aria-live="polite">{fmtMonth(month)}</span>

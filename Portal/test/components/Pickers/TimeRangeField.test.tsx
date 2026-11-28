@@ -28,11 +28,11 @@ const typeIn = (input: HTMLInputElement, text: string) => {
 };
 
 describe("TimeRangeField", () => {
-    it("names both boxes and says how long the range lasts", () => {
+    it("names both boxes, with no duration note under the end", () => {
         render(<Harness initial={{ start: "09:00", end: "12:00" }} />);
         expect(screen.getByRole("combobox", { name: "Lunes: hora de inicio" })).toBe(start());
         expect(screen.getByRole("combobox", { name: "Lunes: hora de fin" })).toBe(end());
-        expect(end()).toHaveAccessibleDescription("3 h");
+        expect(end()).toHaveAccessibleDescription("");
     });
 
     it("keeps the length when the start moves", () => {
