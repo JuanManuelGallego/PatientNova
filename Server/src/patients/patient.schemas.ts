@@ -6,9 +6,12 @@ import { includeDeletedQuery } from '../utils/validation/schemas.js';
 // Trim + lower-case BEFORE validating so " Ana@X.com " is stored as "ana@x.com".
 const patientEmail = z.string().trim().toLowerCase().pipe(z.email('Must be a valid email address')).nullish();
 
+/** Below the 45 characters of the shortest ciphertext the app can open. */
+export const PATIENT_NAME_MAX = 40;
+
 export const createPatientSchema = z.object({
-  name: z.string().min(1, 'name is required').max(100),
-  lastName: z.string().min(1, 'lastName is required').max(100),
+  name: z.string().min(1, 'name is required').max(PATIENT_NAME_MAX),
+  lastName: z.string().min(1, 'lastName is required').max(PATIENT_NAME_MAX),
   whatsappNumber: e164OrEmpty,
   smsNumber: e164OrEmpty,
   email: patientEmail,
@@ -20,8 +23,8 @@ export const createPatientSchema = z.object({
 });
 
 export const updatePatientSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
-  lastName: z.string().min(1).max(100).optional(),
+  name: z.string().min(1).max(PATIENT_NAME_MAX).optional(),
+  lastName: z.string().min(1).max(PATIENT_NAME_MAX).optional(),
   whatsappNumber: e164OrEmpty,
   smsNumber: e164OrEmpty,
   email: patientEmail,

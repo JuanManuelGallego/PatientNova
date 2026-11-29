@@ -3,6 +3,7 @@ import { useUpdatePatient } from "@/src/api/patients/useUpdatePatient";
 import {
   Patient,
   PatientStatus,
+  PATIENT_NAME_MAX,
   PATIENT_STATUS_CONFIG,
   getPatientContact,
 } from "@/src/types/Patient";
@@ -193,6 +194,7 @@ export function PatientModal({
               <input
                 className="form-input"
                 value={form.name}
+                maxLength={PATIENT_NAME_MAX}
                 onChange={set("name")}
                 data-testid="patient-name-input"
               />
@@ -203,6 +205,7 @@ export function PatientModal({
                 autoComplete="family-name"
                 className="form-input"
                 value={form.lastName}
+                maxLength={PATIENT_NAME_MAX}
                 onChange={set("lastName")}
                 data-testid="patient-lastname-input"
               />
