@@ -97,12 +97,11 @@ export interface FormValues {
     // Relations
     familyMembers?: FamilyMember[];
     evolutionNotes?: EvolutionNote[];
-    documents: MedicalDocument[];
     subsystemRelations: SubsystemRelation[];
 }
 
 export type RecordPatch = Partial<Pick<FormValues,
-    "name" | "nationalId" | "sex" | "birthDate" | "birthPlace" | "familyMembers" | "evolutionNotes" | "documents" | "subsystemRelations">>
+    "name" | "nationalId" | "sex" | "birthDate" | "birthPlace" | "familyMembers" | "evolutionNotes" | "subsystemRelations">>
     & { data?: RecordData };
 
 export interface FetchMedicalRecordFilters {
@@ -174,12 +173,12 @@ export const RELATIONSHIP_CFG: Record<Relationship, { label: string }> = {
 
 // ─── Medical document ─────────────────────────────────────────────────────────
 
+/** An attachment's metadata; its bytes are only fetched to download it. */
 export interface MedicalDocument {
-    id: string;   // crypto.randomUUID()
+    id: string;
     name: string;   // display name, user-editable
-    mimeType: string;   // original MIME type
-    sizeBytes: number;   // original file size for display
-    data: string;   // base64 data-URL
+    mimeType: string;
+    sizeBytes: number;
     uploadedAt: string;   // ISO string
 }
 
@@ -194,7 +193,6 @@ export const createEmptyForm = (): FormValues => ({
     data: {},
     familyMembers: [],
     evolutionNotes: [],
-    documents: [],
     subsystemRelations: [],
 });
 

@@ -9,7 +9,9 @@ import {
   STATUS_ICONS,
 } from "@/src/config/icons";
 import { Download, RefreshCw, FolderOpen } from "lucide-react";
-import { dataUrlToBlob, saveFile } from "@/src/utils/saveFile";
+import { useSaveFile } from "@/src/hooks/useSaveFile";
+import { documentsApi } from "@/src/api/medical-records/documentsApi";
+import { mutationErrorMessage } from "@/src/api/base/useApiMutation";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB per file
 
@@ -42,107 +44,140 @@ function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
+const sizeProblem = (file: File) => {
+  if (file.size > MAX_FILE_BYTES) return `"${file.name}" supera el límite de 5 MB.`;
+  return file.size === 0 ? `"${file.name}" está vacío.` : null;
+};
+
 interface Props {
+  recordId: string;
+  /** As the record was loaded. Later changes are saved here, one attachment at a time. */
   documents: MedicalDocument[];
-  onChange: (docs: MedicalDocument[]) => void;
 }
 
-export function DocumentsSection({ documents, onChange }: Props) {
+export function DocumentsSection({ recordId, documents: loaded }: Props) {
   const timezone = useDisplayTimezone();
+  const { save, retryDialog } = useSaveFile();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [documents, setDocuments] = useState(loaded);
+  const [source, setSource] = useState(loaded);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editingRef = useRef<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [replacingId, setReplacingId] = useState<string | null>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
 
+  if (loaded !== source) {
+    setSource(loaded);
+    setDocuments(loaded);
+  }
+
+  /** One change at a time, so a slow request is never overtaken by the next one. */
+  async function run(action: () => Promise<void>, fallback: string) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(mutationErrorMessage(err, fallback));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  const update = (saved: MedicalDocument) =>
+    setDocuments((current) => current.map((d) => (d.id === saved.id ? saved : d)));
+
   // ── Upload ────────────────────────────────────────────────────────────────
 
   async function handleFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
-    setError(null);
-    setUploading(true);
-    const newDocs: MedicalDocument[] = [];
-    for (const file of Array.from(files)) {
-      if (file.size > MAX_FILE_BYTES) {
-        setError(`"${file.name}" supera el límite de 5 MB.`);
-        continue;
-      }
-      try {
-        const data = await readFileAsBase64(file);
-        newDocs.push({
-          id: crypto.randomUUID(),
-          name: file.name,
-          mimeType: file.type,
-          sizeBytes: file.size,
-          data,
-          uploadedAt: new Date().toISOString(),
-        });
-      } catch {
-        setError(`No se pudo leer "${file.name}".`);
-      }
-    }
-    onChange([...documents, ...newDocs]);
-    setUploading(false);
+    const chosen = Array.from(files ?? []);
     if (fileRef.current) fileRef.current.value = "";
+    if (chosen.length === 0) return;
+    await run(async () => {
+      setUploading(true);
+      try {
+        for (const file of chosen) {
+          const problem = sizeProblem(file);
+          if (problem) {
+            setError(problem);
+            continue;
+          }
+          const created = await documentsApi.upload(recordId, { name: file.name, data: await readFileAsBase64(file) });
+          setDocuments((current) => [created, ...current]);
+        }
+      } finally {
+        setUploading(false);
+      }
+    }, "No se pudo subir el archivo.");
   }
 
   // ── Replace file ──────────────────────────────────────────────────────────
 
   async function handleReplace(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !replacingId) return;
-    if (file.size > MAX_FILE_BYTES) {
-      setError(`"${file.name}" supera el límite de 5 MB.`);
+    const id = replacingId;
+    if (replaceRef.current) replaceRef.current.value = "";
+    if (!file || !id) return;
+    setReplacingId(null);
+    const problem = sizeProblem(file);
+    if (problem) {
+      setError(problem);
       return;
     }
-    try {
-      const data = await readFileAsBase64(file);
-      onChange(
-        documents.map((d) =>
-          d.id === replacingId
-            ? {
-                ...d,
-                name: file.name,
-                mimeType: file.type,
-                sizeBytes: file.size,
-                data,
-                uploadedAt: new Date().toISOString(),
-              }
-            : d,
-        ),
-      );
-    } catch {
-      setError("No se pudo leer el archivo.");
-    }
-    setReplacingId(null);
-    if (replaceRef.current) replaceRef.current.value = "";
+    await run(async () => {
+      update(await documentsApi.replace(recordId, id, { name: file.name, data: await readFileAsBase64(file) }));
+    }, "No se pudo reemplazar el archivo.");
   }
 
   // ── Download ──────────────────────────────────────────────────────────────
 
-  function handleDownload(doc: MedicalDocument) {
-    void saveFile(dataUrlToBlob(doc.data), doc.name);
+  async function handleDownload(doc: MedicalDocument) {
+    await run(async () => {
+      await save(await documentsApi.download(recordId, doc.id), doc.name);
+    }, "No se pudo descargar el archivo.");
   }
 
   // ── Rename ────────────────────────────────────────────────────────────────
 
-  function commitRename(id: string) {
-    const trimmed = editingName.trim();
-    if (trimmed)
-      onChange(
-        documents.map((d) => (d.id === id ? { ...d, name: trimmed } : d)),
-      );
+  function startRename(doc: MedicalDocument) {
+    editingRef.current = doc.id;
+    setEditingId(doc.id);
+    setEditingName(doc.name);
+  }
+
+  function endRename() {
+    editingRef.current = null;
     setEditingId(null);
+  }
+
+  /** Enter and the blur it causes both land here: only the first one saves. */
+  async function commitRename(doc: MedicalDocument) {
+    if (editingRef.current !== doc.id) return;
+    endRename();
+    const name = editingName.trim();
+    if (!name || name === doc.name) return;
+    await run(async () => {
+      update(await documentsApi.rename(recordId, doc.id, name));
+    }, "No se pudo renombrar el archivo.");
   }
 
   // ── Delete ────────────────────────────────────────────────────────────────
 
-  function handleDelete(id: string) {
-    onChange(documents.filter((d) => d.id !== id));
+  async function handleDelete(id: string) {
     setConfirmDeleteId(null);
+    await run(async () => {
+      await documentsApi.remove(recordId, id);
+      setDocuments((current) => current.filter((d) => d.id !== id));
+    }, "No se pudo eliminar el archivo.");
   }
 
   // ── Drag-and-drop ─────────────────────────────────────────────────────────
@@ -221,7 +256,7 @@ export function DocumentsSection({ documents, onChange }: Props) {
       />
 
       {error && (
-        <div className="error-inline" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <div className="error-inline" role="alert" style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <STATUS_ICONS.warning size={14} /> {error}
         </div>
       )}
@@ -256,10 +291,10 @@ export function DocumentsSection({ documents, onChange }: Props) {
                     className="form-input form-input--compact"
                     value={editingName}
                     onChange={(e) => setEditingName(e.target.value)}
-                    onBlur={() => commitRename(doc.id)}
+                    onBlur={() => void commitRename(doc)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") commitRename(doc.id);
-                      if (e.key === "Escape") setEditingId(null);
+                      if (e.key === "Enter") void commitRename(doc);
+                      if (e.key === "Escape") endRename();
                     }}
                   />
                 ) : (
@@ -324,23 +359,23 @@ export function DocumentsSection({ documents, onChange }: Props) {
                 <div style={{ display: "flex", gap: 4 }}>
                   <ActionBtn
                     title="Descargar"
-                    onClick={() => handleDownload(doc)}
+                    disabled={busy}
+                    onClick={() => void handleDownload(doc)}
                     testId={`medical-document-download-${doc.id}`}
                   >
                     <Download size={14} />
                   </ActionBtn>
                   <ActionBtn
                     title="Renombrar"
-                    onClick={() => {
-                      setEditingId(doc.id);
-                      setEditingName(doc.name);
-                    }}
+                    disabled={busy}
+                    onClick={() => startRename(doc)}
                     testId={`medical-document-rename-${doc.id}`}
                   >
                     <ACTION_ICONS.edit size={14} />
                   </ActionBtn>
                   <ActionBtn
                     title="Reemplazar archivo"
+                    disabled={busy}
                     onClick={() => {
                       setReplacingId(doc.id);
                       replaceRef.current?.click();
@@ -351,6 +386,7 @@ export function DocumentsSection({ documents, onChange }: Props) {
                   </ActionBtn>
                   <ActionBtn
                     title="Eliminar"
+                    disabled={busy}
                     onClick={() => setConfirmDeleteId(doc.id)}
                     testId={`medical-document-delete-${doc.id}`}
                   >
@@ -362,6 +398,8 @@ export function DocumentsSection({ documents, onChange }: Props) {
           ))}
         </div>
       )}
+
+      {retryDialog}
 
       {documents.length === 0 && !uploading && (
         <p
@@ -385,7 +423,9 @@ function ActionBtn({
   title,
   children,
   testId,
+  disabled,
 }: {
+  disabled?: boolean;
   onClick: () => void;
   title: string;
   children: React.ReactNode;
@@ -396,6 +436,7 @@ function ActionBtn({
       type="button"
       title={title}
       onClick={onClick}
+      disabled={disabled}
       data-testid={testId}
       style={{
         background: "none",

@@ -60,14 +60,6 @@ export const medicalRecordRepository = {
             create: dto.evolutionNotes.map(({ date, text }) => ({ date, text: text ?? null })),
           },
         }),
-        ...(dto.documents?.length && {
-          documents: {
-            create: dto.documents.map(({ id, name, mimeType, sizeBytes, data, uploadedAt }) => ({
-              id, name, mimeType, sizeBytes, data,
-              uploadedAt: new Date(uploadedAt),
-            })),
-          },
-        }),
         ...(dto.subsystemRelations?.length && {
           subsystemRelations: {
             create: dto.subsystemRelations.map(({ subsystem, status, observation }) => ({
@@ -143,20 +135,6 @@ export const medicalRecordRepository = {
             medicalRecordId: id,
             date,
             text: text ?? null,
-          })),
-        });
-      }
-    }
-
-    if (dto.documents !== undefined) {
-      await tx.medicalDocument.deleteMany({ where: { medicalRecordId: id } });
-      if (dto.documents.length > 0) {
-        await tx.medicalDocument.createMany({
-          data: dto.documents.map(({ id: docId, name, mimeType, sizeBytes, data, uploadedAt }) => ({
-            id: docId,
-            medicalRecordId: id,
-            name, mimeType, sizeBytes, data,
-            uploadedAt: new Date(uploadedAt),
           })),
         });
       }

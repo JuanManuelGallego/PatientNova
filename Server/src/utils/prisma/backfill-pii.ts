@@ -1,7 +1,7 @@
 import { prisma } from './prisma-client.js';
 import { activeKeyring } from '../encryption/keyring.js';
 import { logger } from '../api/logger.js';
-import { decrypt, encrypt, isEncrypted } from '../encryption/field-encryption.js';
+import { decrypt, encrypt, isEncrypted, type Keyring } from '../encryption/field-encryption.js';
 import { BLIND_INDEXES, ENCRYPTED_FIELDS } from '../encryption/encrypted-fields.js';
 import { PII_VERSION } from '../encryption/blind-index.js';
 
@@ -10,6 +10,8 @@ const TABLES = [
   { model: 'Reminder', table: 'reminders' },
   { model: 'MedicalRecord', table: 'medical_records' },
 ] as const;
+
+const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
 
 export interface BackfillResult {
   model: string;
@@ -20,6 +22,49 @@ export interface BackfillResult {
 
 export const quote = (identifier: string) => `"${identifier.replace(/"/g, '""')}"`;
 
+const CIPHERTEXT = `'^enc:v(1:|2:[0-9a-f]{8}:)'`;
+/** A row holds a whole file, so its batches stay small. */
+const DOCUMENT_BATCH = 5;
+
+/**
+ * `medical_documents` has no `piiVersion` or `updatedAt`: the rows still to do are the ones holding plaintext. The
+ * UPDATE lands only while the row is as read.
+ */
+async function backfillDocuments(keyring: Keyring | null, batchSize: number): Promise<BackfillResult> {
+  const result: BackfillResult = { model: 'MedicalDocument', scanned: 0, updated: 0, skipped: 0 };
+  if (!keyring) return result;
+  const seal = (value: string) => (isEncrypted(value) ? value : encrypt(value, keyring));
+  let lastId = ZERO_UUID;
+
+  for (;;) {
+    const rows = await prisma.$queryRawUnsafe<{ id: string; name: string; data: string; dataHash: string }[]>(
+      `SELECT "id"::text AS "id", "name", "data", md5("data") AS "dataHash"
+       FROM "medical_documents"
+       WHERE ("name" !~ ${CIPHERTEXT} OR "data" !~ ${CIPHERTEXT}) AND "id" > CAST($1 AS uuid)
+       ORDER BY "id"
+       LIMIT ${Number(batchSize)}`,
+      lastId,
+    );
+    if (rows.length === 0) return result;
+    lastId = rows[ rows.length - 1 ]!.id;
+    result.scanned += rows.length;
+
+    for (const row of rows) {
+      const changed = await prisma.$executeRawUnsafe(
+        `UPDATE "medical_documents" SET "name" = $1, "data" = $2
+         WHERE "id" = CAST($3 AS uuid) AND "name" = $4 AND md5("data") = $5`,
+        seal(row.name),
+        seal(row.data),
+        row.id,
+        row.name,
+        row.dataHash,
+      );
+      if (changed === 1) result.updated++;
+      else result.skipped++;
+    }
+  }
+}
+
 export async function backfillPii(opts: { batchSize?: number } = {}): Promise<BackfillResult[]> {
   const batchSize = opts.batchSize ?? 500;
   const keyring = activeKeyring();
@@ -29,7 +74,7 @@ export async function backfillPii(opts: { batchSize?: number } = {}): Promise<Ba
     const fields = [ ...(ENCRYPTED_FIELDS[ model ] ?? []) ];
     const indexes = Object.entries(BLIND_INDEXES[ model ] ?? {});
     const result: BackfillResult = { model, scanned: 0, updated: 0, skipped: 0 };
-    let lastId = '00000000-0000-0000-0000-000000000000';
+    let lastId = ZERO_UUID;
 
     for (;;) {
       const rows = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(
@@ -90,6 +135,10 @@ export async function backfillPii(opts: { batchSize?: number } = {}): Promise<Ba
     results.push(result);
     logger.info(result, 'PII backfill finished for model');
   }
+
+  const documents = await backfillDocuments(keyring, opts.batchSize ?? DOCUMENT_BATCH);
+  results.push(documents);
+  logger.info(documents, 'PII backfill finished for model');
 
   return results;
 }

@@ -1,0 +1,15 @@
+meta {
+  name: Download Medical Document
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/medical-records/{{medicalRecordId}}/documents/{{documentId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Answers the file itself as an attachment, not the JSON envelope.
+}

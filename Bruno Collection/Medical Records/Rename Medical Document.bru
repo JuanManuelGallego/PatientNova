@@ -1,0 +1,21 @@
+meta {
+  name: Rename Medical Document
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/medical-records/{{medicalRecordId}}/documents/{{documentId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "informe-final.pdf"
+  }
+}

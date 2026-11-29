@@ -67,6 +67,7 @@ const PASSTHROUGH: RegExp[] = [
     /^El formulario de consentimiento debe (ser un archivo PDF|pesar menos de \d+ MB)$/,
     /el mensaje de bienvenida$/,
     /^La plantilla no es válida: /,
+    /^El archivo (supera el límite de 5 MB|no se pudo leer)$/,
 ];
 
 /** `statusMessages` replaces the status fallback (not a matched server message) where context differs. */

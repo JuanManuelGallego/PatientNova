@@ -321,6 +321,7 @@ const RELATION_TO_MODEL: Record<string, string> = {
   evolutionNotes: "EvolutionNote",
   medicalRecord: "MedicalRecord",
   snapshots: "MedicalRecordSnapshot",
+  documents: "MedicalDocument",
   patient: "Patient",
   patients: "Patient",
   appointments: "Appointment",

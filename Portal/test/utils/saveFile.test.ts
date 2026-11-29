@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dataUrlToBlob, saveFile } from "@/src/utils/saveFile";
+import { saveFile } from "@/src/utils/saveFile";
 
 const blob = new Blob([ "hola" ], { type: "text/plain" });
 let click: ReturnType<typeof vi.spyOn>;
@@ -65,13 +65,5 @@ describe("saveFile", () => {
     canShare.mockReturnValue(false);
     expect(await saveFile(blob, "a.txt")).toBe("downloaded");
     expect(share).not.toHaveBeenCalled();
-  });
-});
-
-describe("dataUrlToBlob", () => {
-  it("decodes a base64 data URL into a blob with its type and bytes", async () => {
-    const b = dataUrlToBlob("data:text/plain;base64,aG9sYQ==");
-    expect(b.type).toBe("text/plain");
-    expect(await b.text()).toBe("hola");
   });
 });

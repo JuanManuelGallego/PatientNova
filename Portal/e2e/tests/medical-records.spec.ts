@@ -14,6 +14,15 @@ function recordPatchPromise(page: import('@playwright/test').Page, recordId: str
   );
 }
 
+function documentResponsePromise(page: import('@playwright/test').Page, recordId: string, method: string) {
+  return page.waitForResponse(
+    (response) =>
+      response.request().method() === method &&
+      response.url().includes(`/v1/medical-records/${recordId}/documents`) &&
+      response.ok(),
+  );
+}
+
 test.describe('Medical Records', () => {
   test('Show empty state when no patient selected', async ({ page }) => {
     await page.goto(Routes.MEDICAL_RECORDS);
@@ -314,7 +323,7 @@ test.describe('Medical Records', () => {
     await medicalRecordsPage.selectPatient(patient.name);
     await medicalRecordsPage.expectRecordFormVisible();
 
-    const uploadPromise = recordPatchPromise(page, recordId);
+    const uploadPromise = documentResponsePromise(page, recordId, HttpMethods.POST);
     await medicalRecordsPage.uploadDocument({ name: 'clinical.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test content') });
     await uploadPromise;
 
@@ -331,7 +340,7 @@ test.describe('Medical Records', () => {
     await medicalRecordsPage.expectRecordFormVisible();
     await medicalRecordsPage.expectDocumentVisible(docId);
 
-    const renamePromise = recordPatchPromise(page, recordId);
+    const renamePromise = documentResponsePromise(page, recordId, HttpMethods.PATCH);
     await medicalRecordsPage.renameDocument(docId, 'renamed.pdf');
     await renamePromise;
     await medicalRecordsPage.expectDocumentName(docId, 'renamed.pdf');
@@ -344,14 +353,14 @@ test.describe('Medical Records', () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('renamed.pdf');
     const dlBuf = readFileSync(await download.path());
-    expect(dlBuf.length).toBeGreaterThan(0);
+    expect(dlBuf.toString()).toBe('%PDF-1.4 test content');
 
-    const replacePromise = recordPatchPromise(page, recordId);
+    const replacePromise = documentResponsePromise(page, recordId, HttpMethods.PUT);
     await medicalRecordsPage.replaceDocument(docId, { name: 'replacement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 replaced') });
     await replacePromise;
     await medicalRecordsPage.expectDocumentName(docId, 'replacement.pdf');
 
-    const deletePromise = recordPatchPromise(page, recordId);
+    const deletePromise = documentResponsePromise(page, recordId, HttpMethods.DELETE);
     await medicalRecordsPage.deleteDocument(docId);
     await deletePromise;
     await medicalRecordsPage.expectDocumentsEmpty();

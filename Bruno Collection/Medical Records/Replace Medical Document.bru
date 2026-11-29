@@ -1,0 +1,26 @@
+meta {
+  name: Replace Medical Document
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/medical-records/{{medicalRecordId}}/documents/{{documentId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "informe-v2.pdf",
+    "data": "data:application/pdf;base64,JVBERi0xLjc="
+  }
+}
+
+docs {
+  Same rules as upload. The id stays; the old bytes are gone for good.
+}

@@ -34,15 +34,3 @@ export async function saveFile(blob: Blob, filename: string): Promise<SaveFileRe
     return "downloaded";
   }
 }
-
-export function dataUrlToBlob(dataUrl: string): Blob {
-  const comma = dataUrl.indexOf(",");
-  const meta = dataUrl.slice(5, comma);
-  const type = meta.split(";")[0] || "application/octet-stream";
-  const payload = dataUrl.slice(comma + 1);
-  if (!meta.includes(";base64")) return new Blob([ decodeURIComponent(payload) ], { type });
-  const bin = atob(payload);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([ bytes ], { type });
-}

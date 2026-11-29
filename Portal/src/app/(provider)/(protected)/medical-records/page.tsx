@@ -36,7 +36,7 @@ import { missingRequired, previousFields, recordLayout } from "@/src/utils/recor
 
 const MEDICAL_RECORD_AUTOSAVE_MS = 1500;
 
-type RecordSection = number | "evolution" | "documents";
+type RecordSection = number | "evolution";
 
 function MedicalRecordsPageContent() {
   const timezone = useDisplayTimezone();
@@ -74,7 +74,6 @@ function MedicalRecordsPageContent() {
       data: medicalRecord.data ?? {},
       familyMembers: medicalRecord.familyMembers?.length ? medicalRecord.familyMembers : [],
       evolutionNotes: medicalRecord.evolutionNotes?.length ? medicalRecord.evolutionNotes : [],
-      documents: medicalRecord.documents || [],
       subsystemRelations: medicalRecord.subsystemRelations?.length ? medicalRecord.subsystemRelations : [],
     } : createEmptyForm();
     formRef.current = loaded;
@@ -204,12 +203,8 @@ function MedicalRecordsPageContent() {
               />
               {saveError("evolution")}
             </MedicalRecordCard>
-            <MedicalRecordCard title="Documentos relacionados" actions={saveIndicator("documents")}>
-              <DocumentsSection
-                documents={form.documents ?? []}
-                onChange={(documents) => applyChange("documents", { documents })}
-              />
-              {saveError("documents")}
+            <MedicalRecordCard title="Documentos relacionados">
+              <DocumentsSection key={medicalRecord.id} recordId={medicalRecord.id} documents={medicalRecord.documents} />
             </MedicalRecordCard>
             <RecordSnapshots snapshots={medicalRecord.snapshots ?? []} />
           </>
