@@ -25,7 +25,7 @@ export interface StorageReport {
 }
 
 /**
- * Bytes per asset class (ADR 0001, "measure"). Read-only aggregates with no values, ids or names. It reads every
+ * Bytes per asset class. Read-only aggregates with no values, ids or names. It reads every
  * stored value, so run it outside busy hours. Growth counts only rows that still exist.
  */
 export async function storageReport(): Promise<StorageReport> {

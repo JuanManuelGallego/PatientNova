@@ -89,7 +89,7 @@ own endpoints (`/v1/medical-records/:id/documents`).
 Audit rows written before this release keep their attachment copies; `patient:erase` clears them. Backups taken
 earlier keep the plaintext until they expire.
 
-### Measuring storage (ADR 0001)
+### Measuring storage
 Take these after the release above, and again before reconsidering object storage.
 
 | Measurement | How |
