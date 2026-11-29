@@ -208,8 +208,10 @@ describe('authService.logout', () => {
 });
 
 describe('authService.refreshToken', () => {
+  const refreshPayload = { id: 'user-1', type: 'refresh', version: 1, sid: 'session-1', exp: 2_000_000_000 };
+
   it('returns new access token on valid refresh token', async () => {
-    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1, sid: 'session-1', exp: 2_000_000_000 } as any);
+    mockJwt.verify.mockReturnValue(refreshPayload as any);
     mockRepo.findByIdForAuth.mockResolvedValue(fakeUser as any);
     mockJwt.sign.mockReturnValue('new-access-token' as any);
 
@@ -222,10 +224,11 @@ describe('authService.refreshToken', () => {
     });
     expect(mockRepo.findByIdForAuth).toHaveBeenCalledWith('user-1');
     expect(result.accessToken).toBe('new-access-token');
+    expect(result.sessionExpiresAt).toEqual(new Date(refreshPayload.exp * 1000));
   });
 
   it('keeps the login session id so the CSRF token survives a refresh', async () => {
-    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1, sid: 'session-1', exp: 2_000_000_000 } as any);
+    mockJwt.verify.mockReturnValue(refreshPayload as any);
     mockRepo.findByIdForAuth.mockResolvedValue(fakeUser as any);
     mockJwt.sign.mockReturnValue('new-access-token' as any);
 
@@ -259,25 +262,36 @@ describe('authService.refreshToken', () => {
     await expect(authService.refreshToken('token')).rejects.toThrow('Refresh token has been revoked');
   });
 
+  it('rejects a refresh token without an expiry', async () => {
+    const { exp: _exp, ...withoutExp } = refreshPayload;
+    mockJwt.verify.mockReturnValue(withoutExp as any);
+
+    await expect(authService.refreshToken('token')).rejects.toThrow('Refresh token has been revoked');
+    expect(mockRepo.findByIdForAuth).not.toHaveBeenCalled();
+  });
+
   it('throws AuthRefreshTokenRevokedError when user not found', async () => {
-    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1 } as any);
+    mockJwt.verify.mockReturnValue(refreshPayload as any);
     mockRepo.findByIdForAuth.mockResolvedValue(null);
 
     await expect(authService.refreshToken('token')).rejects.toThrow('Refresh token has been revoked');
+    expect(mockRepo.findByIdForAuth).toHaveBeenCalledWith('user-1');
   });
 
   it('throws AuthRefreshTokenRevokedError when user is inactive', async () => {
-    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1 } as any);
+    mockJwt.verify.mockReturnValue(refreshPayload as any);
     mockRepo.findByIdForAuth.mockResolvedValue({ ...fakeUser, status: 'INACTIVE' } as any);
 
     await expect(authService.refreshToken('token')).rejects.toThrow('Refresh token has been revoked');
+    expect(mockRepo.findByIdForAuth).toHaveBeenCalledWith('user-1');
   });
 
   it('throws AuthRefreshTokenRevokedError when token version mismatch', async () => {
-    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1 } as any);
+    mockJwt.verify.mockReturnValue(refreshPayload as any);
     mockRepo.findByIdForAuth.mockResolvedValue({ ...fakeUser, refreshTokenVersion: 2 } as any);
 
     await expect(authService.refreshToken('token')).rejects.toThrow('Refresh token has been revoked');
+    expect(mockRepo.findByIdForAuth).toHaveBeenCalledWith('user-1');
   });
 });
 
