@@ -42,6 +42,7 @@ export const userListInclude = {
   bankingKey: false,
   defaultPatientTypeId: false,
   isDeleted: true,
+  lockedUntil: true,
 } as const;
 
 export type UserListItemResponse = Prisma.UserGetPayload<{ select: typeof userListInclude }>;

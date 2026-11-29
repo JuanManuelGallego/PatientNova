@@ -8,6 +8,7 @@ import { FocusTrapProvider } from "@/src/hooks/useFocusTrap";
 const refetch = vi.fn();
 const deleteUser = vi.fn();
 const restoreUser = vi.fn();
+const updateUser = vi.fn();
 const fetchArgs: unknown[] = [];
 let users: unknown[] = [];
 
@@ -19,6 +20,7 @@ const me = { ...base, id: "u-me", email: "me@example.com", firstName: "Mía", la
 const ana = { ...base, id: "u-ana", email: "ana@example.com", firstName: "Ana", lastName: "Pérez", role: "ADMIN", status: "INACTIVE", lastLoginAt: null };
 
 let restoring = false;
+let unlocking = false;
 vi.mock("@/src/api/users/useFetchUsers", () => ({
     useFetchUsers: (arg: unknown) => {
         fetchArgs.push(arg);
@@ -28,6 +30,7 @@ vi.mock("@/src/api/users/useFetchUsers", () => ({
 vi.mock("@/src/api/users/useManageUser", () => ({
     useDeleteUser: () => ({ deleteUser, loading: false, error: null }),
     useRestoreUser: () => ({ restoreUser, loading: restoring, error: null }),
+    useUpdateUser: () => ({ updateUser, loading: unlocking, error: null }),
 }));
 vi.mock("@/src/providers/AuthContext", () => ({ useAuthContext: () => ({ user: { id: "u-me", role: "SUPER_ADMIN" } }) }));
 vi.mock("@/src/components/Admin/UserModal", () => ({ UserModal: () => null }));
@@ -39,7 +42,12 @@ beforeEach(() => {
     restoreUser.mockReset().mockResolvedValue({});
     users = [ me, ana ];
     restoring = false;
+    unlocking = false;
+    updateUser.mockReset().mockResolvedValue({});
 });
+
+const locked = { ...ana, status: "ACTIVE", lockedUntil: "2026-11-29T23:00:00.000Z" };
+const unlockButton = () => within(screen.getByTestId("user-row-u-ana")).queryByRole("button", { name: "Desbloquear" });
 
 describe("UsersView", () => {
     it("lists accounts with role and status labels", () => {
@@ -147,5 +155,43 @@ describe("UsersView", () => {
         await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Eliminar" }));
         expect(await screen.findByText("No puedes eliminar esta cuenta")).toBeInTheDocument();
         expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    });
+
+    it("marks a locked account and unlocks it", async () => {
+        users = [ me, locked ];
+        render(<FocusTrapProvider><UsersView /></FocusTrapProvider>);
+        expect(within(screen.getByTestId("user-row-u-ana")).getByText("Bloqueado")).toBeInTheDocument();
+        await userEvent.click(unlockButton()!);
+        await waitFor(() => expect(refetch).toHaveBeenCalled());
+        expect(updateUser).toHaveBeenCalledWith("u-ana", { status: "ACTIVE" });
+    });
+
+    it("offers no unlock on an account without a lock", () => {
+        users = [ me, { ...locked, lockedUntil: null } ];
+        render(<FocusTrapProvider><UsersView /></FocusTrapProvider>);
+        expect(unlockButton()).toBeNull();
+        expect(screen.queryByText("Bloqueado")).toBeNull();
+    });
+
+    it("offers no unlock on an inactive account, which unlocking would reactivate", () => {
+        users = [ me, { ...locked, status: "INACTIVE" } ];
+        render(<FocusTrapProvider><UsersView /></FocusTrapProvider>);
+        expect(unlockButton()).toBeNull();
+    });
+
+    it("disables Desbloquear while an unlock is in flight", () => {
+        users = [ me, locked ];
+        unlocking = true;
+        render(<FocusTrapProvider><UsersView /></FocusTrapProvider>);
+        expect(unlockButton()).toBeDisabled();
+    });
+
+    it("shows the error when unlock fails", async () => {
+        users = [ me, locked ];
+        updateUser.mockRejectedValue(new ApiClientError("No pudimos desbloquear", 409));
+        render(<FocusTrapProvider><UsersView /></FocusTrapProvider>);
+        await userEvent.click(unlockButton()!);
+        expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos desbloquear");
+        expect(refetch).not.toHaveBeenCalled();
     });
 });

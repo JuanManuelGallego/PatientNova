@@ -51,11 +51,13 @@ export const userRepository = {
 
     async findMany(query?: ListUsersQuery) {
         const includeDeleted = query?.includeDeleted ?? false;
-        return prisma.user.findMany({
+        const users = await prisma.user.findMany({
             where: { ...(includeDeleted ? {} : { isDeleted: false }) },
             select: userListInclude,
             orderBy: { createdAt: 'desc' },
         });
+        const now = new Date();
+        return users.map((u) => ({ ...u, lockedUntil: u.lockedUntil && u.lockedUntil > now ? u.lockedUntil : null }));
     },
 
     async findById(id: string) {

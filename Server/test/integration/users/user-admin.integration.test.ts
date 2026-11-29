@@ -33,6 +33,19 @@ describe('super-admin user endpoints (integration)', () => {
     expect(after.refreshTokenVersion).toBe(before.refreshTokenVersion + 1);
   });
 
+  it('lists lockedUntil only while a lock is still in force', async () => {
+    const lockedUntil = new Date(Date.now() + 60_000);
+    const expired = await createTestUser({ role: 'ADMIN', email: `expired-${Date.now()}@test.local` });
+    await prisma.user.update({ where: { id: target.id }, data: { lockedUntil } });
+    await prisma.user.update({ where: { id: expired.id }, data: { lockedUntil: new Date(Date.now() - 1000) } });
+
+    const res = await request(app).get('/v1/users').set(bearer(superAdmin));
+
+    expect(res.status).toBe(200);
+    const listed = Object.fromEntries(res.body.data.map((u: { id: string; lockedUntil: string | null }) => [u.id, u.lockedUntil]));
+    expect(listed).toMatchObject({ [target.id]: lockedUntil.toISOString(), [expired.id]: null, [superAdmin.id]: null });
+  });
+
   it('does not bump the token version for a profile-only edit', async () => {
     const before = await row(target.id);
     const res = await request(app)
