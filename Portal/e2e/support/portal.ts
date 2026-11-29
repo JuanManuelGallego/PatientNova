@@ -64,6 +64,9 @@ export const dayTimes = (page: Page) => page.getByRole('list', { name: /Mañana|
 
 /** The second open day: today can run out of times, which would shift the indexes between calls. */
 export async function pickSecondDay(page: Page): Promise<string> {
+    // The month calendar shows one month, which near its end can have a single open day.
+    const nextMonth = dayPicker(page).getByRole('button', { name: 'Mes siguiente' });
+    if (await openDays(page).count() < 2 && await nextMonth.count() > 0) await nextMonth.click();
     const day = openDays(page).nth(1);
     await day.click();
     await expect(day).toHaveAttribute('aria-pressed', 'true');

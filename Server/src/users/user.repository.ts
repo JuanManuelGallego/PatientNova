@@ -51,11 +51,13 @@ export const userRepository = {
 
     async findMany(query?: ListUsersQuery) {
         const includeDeleted = query?.includeDeleted ?? false;
-        return prisma.user.findMany({
+        const users = await prisma.user.findMany({
             where: { ...(includeDeleted ? {} : { isDeleted: false }) },
             select: userListInclude,
             orderBy: { createdAt: 'desc' },
         });
+        const now = new Date();
+        return users.map((u) => ({ ...u, lockedUntil: u.lockedUntil && u.lockedUntil > now ? u.lockedUntil : null }));
     },
 
     async findById(id: string) {
@@ -106,6 +108,7 @@ export const userRepository = {
             (dto.role !== undefined && dto.role !== current.role) ||
             (dto.status !== undefined && dto.status !== current.status);
         if (credentialsChanged) data.refreshTokenVersion = { increment: 1 };
+        if (dto.status === 'ACTIVE') Object.assign(data, { failedLoginAttempts: 0, lockedUntil: null });
 
         return prisma.user.update({ where: { id }, data, select: userInclude });
     },

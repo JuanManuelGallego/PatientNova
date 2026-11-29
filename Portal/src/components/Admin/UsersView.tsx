@@ -3,18 +3,18 @@
 import { useState } from "react";
 import { UserCog } from "lucide-react";
 import { useFetchUsers } from "@/src/api/users/useFetchUsers";
-import { useDeleteUser, useRestoreUser } from "@/src/api/users/useManageUser";
+import { useDeleteUser, useRestoreUser, useUpdateUser } from "@/src/api/users/useManageUser";
 import { mutationErrorMessage } from "@/src/api/base/useApiMutation";
 import { InlineError } from "@/src/components/Info/InlineError";
 import { ConfirmDialog } from "@/src/components/Modals/ConfirmDialog";
 import { SettingsList } from "@/src/components/Settings/SettingsList";
 import { PageHeader } from "@/src/components/PageHeader";
 import { TabNav } from "@/src/components/TabNav";
-import { ACTION_ICONS } from "@/src/config/icons";
+import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { fmtDateTime } from "@/src/utils/TimeUtils";
-import type { ManagedUser } from "@/src/types/User";
+import { AdminStatus, type ManagedUser } from "@/src/types/User";
 import { UserModal } from "./UserModal";
 import { ROLE_LABELS, userDisplayName } from "./userLabels";
 import { UserStatusPill } from "./UserStatusPill";
@@ -40,6 +40,7 @@ export function UsersView() {
     const shown = users?.filter((u) => u.isDeleted === (tab === UsersTab.Deleted));
     const { deleteUser, loading: deleting } = useDeleteUser();
     const { restoreUser, loading: restoring } = useRestoreUser();
+    const { updateUser, loading: unlocking } = useUpdateUser();
 
     const [ modalUser, setModalUser ] = useState<ManagedUser | null | undefined>(undefined);
     const [ deleteTarget, setDeleteTarget ] = useState<ManagedUser | null>(null);
@@ -68,8 +69,19 @@ export function UsersView() {
         }
     }
 
+    async function handleUnlock(u: ManagedUser) {
+        setRowError(null);
+        try {
+            await updateUser(u.id, { status: AdminStatus.ACTIVE });
+            refetch();
+        } catch (err) {
+            setRowError(mutationErrorMessage(err, "No pudimos desbloquear la cuenta."));
+        }
+    }
+
     function renderRow(u: ManagedUser) {
         const isMe = u.id === me?.id;
+        const isLocked = !u.isDeleted && !!u.lockedUntil;
         return (
             <div
                 key={u.id}
@@ -84,17 +96,26 @@ export function UsersView() {
                             {isMe && <span className="pill" style={BRAND_PILL}>Tú</span>}
                             <span className="pill" style={BRAND_PILL}>{ROLE_LABELS[u.role]}</span>
                             <UserStatusPill status={u.status} isDeleted={u.isDeleted} />
+                            {isLocked && (
+                                <span className="pill status-icon-pill">
+                                    <STATUS_ICONS.warning size={15} style={{ color: "var(--c-warning)" }} aria-hidden="true" />
+                                    Bloqueado
+                                </span>
+                            )}
                         </div>
                         <div style={{ ...SUBTEXT, overflowWrap: "anywhere" }}>{u.email}</div>
                         <div style={SUBTEXT}>
                             {u.lastLoginAt ? `Último acceso: ${fmtDateTime(u.lastLoginAt, timezone)}` : "Nunca ha iniciado sesión"}
                         </div>
                     </div>
-                    <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         {u.isDeleted ? (
                             <button type="button" className="btn-secondary" disabled={restoring} onClick={() => handleRestore(u)}>Restaurar</button>
                         ) : (
                             <>
+                                {isLocked && u.status === AdminStatus.ACTIVE && (
+                                    <button type="button" className="btn-secondary" disabled={unlocking} onClick={() => handleUnlock(u)}>Desbloquear</button>
+                                )}
                                 <button type="button" className="btn-secondary" onClick={() => { setRowError(null); setModalUser(u); }}>Editar</button>
                                 {!isMe && (
                                     <button type="button" className="btn-secondary" onClick={() => { setRowError(null); setDeleteError(null); setDeleteTarget(u); }}>Eliminar</button>

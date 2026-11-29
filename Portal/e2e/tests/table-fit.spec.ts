@@ -14,7 +14,7 @@ test.describe('List tables fit at 1280px', () => {
 
   for (const { name, path, hasActions, settleReminder } of PAGES) {
     test(`${name} table fits without sideways scrolling`, async ({ page, api, trackedPatients, trackedAppointments, trackedReminders }) => {
-      const longName = 'Patient With A Remarkably Long Full Name For Table Fit';
+      const longName = 'Patient With A Remarkably Long Full Name';
       const patient = await createTestPatient(api, {
         name: longName,
         lastName: 'Apellido Extremadamente Largo Para Medir',

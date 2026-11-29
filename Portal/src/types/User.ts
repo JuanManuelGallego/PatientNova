@@ -29,6 +29,7 @@ export interface User {
 export type ManagedUser = Omit<User, "avatar" | "logo" | "altLogo" | "defaultPatientTypeId" | "bankName" | "accountNumber" | "nationalId" | "bankingKey" | "selfServeEnabled"> & {
     isDeleted: boolean
     lastLoginAt: string | null
+    lockedUntil?: string | null
     createdAt: string
 }
 

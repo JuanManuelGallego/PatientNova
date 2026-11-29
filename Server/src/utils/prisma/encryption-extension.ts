@@ -70,7 +70,7 @@ function encryptField(value: unknown, model: string, field: string): unknown {
     return plaintext;
   }
 
-  if (isEncrypted(plaintext)) return plaintext; // idempotent
+  // Never skip ciphertext-shaped input: stored as sent, it would be decrypted back to whoever sent it.
   return encrypt(plaintext, keyring);
 }
 
@@ -134,7 +134,7 @@ function encryptData(
       if (!(field in result)) continue;
       const value = result[field];
       if (value === null) result[column] = derive(null);
-      else if (typeof value === "string" && !isEncrypted(value)) result[column] = derive(value);
+      else if (typeof value === "string") result[column] = derive(value);
     }
   }
   if (isCreate && PII_VERSIONED_MODELS.has(model) && !("piiVersion" in result) && getKeyring()) {

@@ -6,6 +6,7 @@ import { useStartBooking } from "@/src/api/portal/useBookingConfirmation";
 import { TurnstileWidget, type TurnstileHandle } from "@/src/components/TurnstileWidget";
 import { accessNotice } from "@/src/config/consentText";
 import type { BookingPending, StartBookingRequest } from "@/src/types/PortalBooking";
+import { PATIENT_NAME_MAX } from "@/src/types/Patient";
 import type { PublicAppointmentType, PublicLocation, PublicProvider, PublicSlot } from "@/src/types/PublicBooking";
 import { APPROVAL_FOLLOW_UP, fmtBookingPolicy, isE164 } from "@/src/utils/publicBooking";
 import { ConsentDisclosure, ConsentLabel, consentDescribedBy } from "./ConsentNotice";
@@ -141,7 +142,7 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
                 <div>
                     <label className="form-label">
                         Nombre
-                        <input ref={nameRef} className="form-input" name="name" autoComplete="given-name" required maxLength={100}
+                        <input ref={nameRef} className="form-input" name="name" autoComplete="given-name" required maxLength={PATIENT_NAME_MAX}
                             aria-invalid={shown.name || undefined} aria-describedby={shown.name ? errorId("name") : undefined}
                             value={name} onChange={(e) => onForm({ name: e.target.value })} />
                     </label>
@@ -150,7 +151,7 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
                 <div>
                     <label className="form-label">
                         Apellidos
-                        <input ref={lastNameRef} className="form-input" name="lastName" autoComplete="family-name" required maxLength={100}
+                        <input ref={lastNameRef} className="form-input" name="lastName" autoComplete="family-name" required maxLength={PATIENT_NAME_MAX}
                             aria-invalid={shown.lastName || undefined} aria-describedby={shown.lastName ? errorId("lastName") : undefined}
                             value={lastName} onChange={(e) => onForm({ lastName: e.target.value })} />
                     </label>

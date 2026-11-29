@@ -2,6 +2,9 @@ import { Appointment, AppointmentType } from "./Appointment";
 import { MedicalRecord } from "./MedicalRecord";
 import { Channel, Reminder } from "./Reminder";
 
+/** Mirrors the Server's limit. */
+export const PATIENT_NAME_MAX = 40;
+
 export enum PatientStatus {
   ACTIVE = "ACTIVE",
   INACTIVE = "INACTIVE",

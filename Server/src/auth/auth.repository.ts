@@ -55,6 +55,10 @@ export const authRepository = {
   },
 
   async recordFailedAttempt(id: string, maxAttempts: number, lockoutDurationMs: number): Promise<{ failedAttempts: number; locked: boolean }> {
+    await prisma.user.updateMany({
+      where: { id, lockedUntil: { lte: new Date() } },
+      data: { failedLoginAttempts: 0, lockedUntil: null },
+    });
     const { failedLoginAttempts } = await prisma.user.update({
       where: { id },
       data: { failedLoginAttempts: { increment: 1 } },

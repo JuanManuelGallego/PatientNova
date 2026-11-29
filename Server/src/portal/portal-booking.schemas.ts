@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { e164Regex } from '../utils/validation/middleware.js';
 import { isValidIANATimezone } from '../utils/time/time-utils.js';
+import { PATIENT_NAME_MAX } from '../patients/patient.schemas.js';
 
 export const createPortalBookingSchema = z.strictObject({
   typeId: z.uuid('Invalid typeId'),
@@ -9,8 +10,8 @@ export const createPortalBookingSchema = z.strictObject({
   patientTimezone: z.string().max(50).refine(isValidIANATimezone, { message: 'Invalid IANA timezone identifier' }),
   consentAccepted: z.literal(true),
   patient: z.strictObject({
-    name: z.string().trim().min(1, 'name is required').max(100),
-    lastName: z.string().trim().min(1, 'lastName is required').max(100),
+    name: z.string().trim().min(1, 'name is required').max(PATIENT_NAME_MAX),
+    lastName: z.string().trim().min(1, 'lastName is required').max(PATIENT_NAME_MAX),
   }).optional(),
 });
 
@@ -32,8 +33,8 @@ export const startBookingSchema = z.strictObject({
   consentAccepted: z.literal(true),
   captchaToken: z.string().max(2048),
   patient: z.strictObject({
-    name: z.string().trim().min(1, 'name is required').max(100),
-    lastName: z.string().trim().min(1, 'lastName is required').max(100),
+    name: z.string().trim().min(1, 'name is required').max(PATIENT_NAME_MAX),
+    lastName: z.string().trim().min(1, 'lastName is required').max(PATIENT_NAME_MAX),
   }),
   contact: z.discriminatedUnion('channel', [
     z.strictObject({ channel: z.literal('EMAIL'), email: startEmail }),
