@@ -66,7 +66,6 @@ function LoginForm() {
               className="form-input"
               type="email"
               name="email"
-              placeholder="correo@ejemplo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
@@ -82,7 +81,6 @@ function LoginForm() {
                 className="form-input"
                 type={showPassword ? "text" : "password"}
                 name="password"
-                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"

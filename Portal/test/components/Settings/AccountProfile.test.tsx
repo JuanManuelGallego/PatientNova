@@ -28,6 +28,18 @@ describe("AccountProfile", () => {
         expect(payload.firstName).toBe("AnaX");
     });
 
+    it("fills and saves the suggested Nombre en pantalla on Tab", async () => {
+        render(<AccountProfile />);
+        const displayName = screen.getByLabelText(/Nombre en pantalla/);
+        expect(displayName).toHaveAttribute("placeholder", "Ana Ruiz");
+
+        await userEvent.click(displayName);
+        await userEvent.tab();
+
+        expect(displayName).toHaveValue("Ana Ruiz");
+        expect(autosave.schedule.mock.calls.at(-1)?.[ 0 ].displayName).toBe("Ana Ruiz");
+    });
+
     it("shows the account email read-only", () => {
         render(<AccountProfile />);
         const email = screen.getByTestId("profile-email");

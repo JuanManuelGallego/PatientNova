@@ -133,28 +133,25 @@ export function AccountProfile() {
               label="Nombre"
               value={fields.firstName}
               onChange={(v) => setField("firstName", v)}
-              placeholder="Juan"
             />
             <TextField
               testId="profile-last-name-input"
               label="Apellido"
               value={fields.lastName}
               onChange={(v) => setField("lastName", v)}
-              placeholder="García"
             />
           </div>
           <TextField
             label="Nombre en pantalla"
             value={fields.displayName}
             onChange={(v) => setField("displayName", v)}
-            placeholder="Dr. Juan García"
+            placeholder={`${fields.firstName.trim()} ${fields.lastName.trim()}`.trim() || undefined}
             hint="Aparece en la barra lateral y en la vista general."
           />
           <TextField
             label="Cargo"
             value={fields.jobTitle}
             onChange={(v) => setField("jobTitle", v)}
-            placeholder="Médico general"
           />
           <label className="form-label">
             Correo electrónico

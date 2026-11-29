@@ -194,7 +194,6 @@ export function PatientModal({
                 className="form-input"
                 value={form.name}
                 onChange={set("name")}
-                placeholder="ej. María"
                 data-testid="patient-name-input"
               />
             </label>
@@ -205,7 +204,6 @@ export function PatientModal({
                 className="form-input"
                 value={form.lastName}
                 onChange={set("lastName")}
-                placeholder="ej. García"
                 data-testid="patient-lastname-input"
               />
             </label>
@@ -226,7 +224,6 @@ export function PatientModal({
               type="email"
               value={form.email || undefined}
               onChange={set("email")}
-              placeholder="paciente@ejemplo.com"
               data-testid="patient-email-input"
             />
           </label>
@@ -353,7 +350,6 @@ export function PatientModal({
               onChange={(e) =>
                 setForm((f) => ({ ...f, notes: e.target.value }))
               }
-              placeholder="Notas adicionales sobre el paciente..."
               data-testid="patient-notes-input"
             />
           </label>

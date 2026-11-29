@@ -1,3 +1,5 @@
+import { fillOnTab } from "@/src/utils/fillOnTab";
+
 interface TextFieldProps {
   label: string;
   value: string;
@@ -17,6 +19,7 @@ export function TextField({ label, value, onChange, placeholder, hint, testId }:
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={fillOnTab(placeholder, onChange)}
         data-testid={testId}
       />
       {hint && <span className="form-input-hint">{hint}</span>}

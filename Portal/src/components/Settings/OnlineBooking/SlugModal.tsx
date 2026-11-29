@@ -92,7 +92,6 @@ export function SlugModal({ settings, suggestion, save, onSaved, onClose }: {
                                 style={{ flex: 1, minWidth: 160 }}
                                 value={slug}
                                 onChange={(e) => { setError(null); setSlug(e.target.value); }}
-                                placeholder="dra-maria-perez"
                                 maxLength={40}
                                 autoComplete="off"
                                 spellCheck={false}

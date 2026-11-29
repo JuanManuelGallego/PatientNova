@@ -152,7 +152,7 @@ describe("PatientDetailsStep", () => {
         expect(screen.getByTestId("consent-controller")).toBeVisible();
 
         await user.click(within(channels).getByRole("button", { name: "WhatsApp" }));
-        expect(screen.getByLabelText("Número de WhatsApp")).toHaveAccessibleDescription(accessHint);
+        expect(screen.getByLabelText("Número de WhatsApp")).toHaveAccessibleDescription(`Por ejemplo: 300 123 4567. ${accessHint}`);
         expect(screen.queryByLabelText("Correo electrónico")).not.toBeInTheDocument();
     });
 

@@ -120,7 +120,6 @@ export function AppointmentTypeModal({
                 className="form-input"
                 value={form.name}
                 onChange={setField("name")}
-                placeholder="Individual"
                 required
                 data-testid="appointment-type-name-input"
               />
@@ -149,7 +148,6 @@ export function AppointmentTypeModal({
               className="form-input"
               value={form.description}
               onChange={setField("description")}
-              placeholder="Sesión individual de terapia"
               data-testid="appointment-type-description-input"
             />
           </label>

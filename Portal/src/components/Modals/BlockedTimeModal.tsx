@@ -208,7 +208,6 @@ export function BlockedTimeModal({
               type="text"
               value={form.description}
               onChange={setField("description")}
-              placeholder="Ej: Almuerzo, Reunión, etc."
               maxLength={255}
               data-testid="blocked-time-description-input"
             />

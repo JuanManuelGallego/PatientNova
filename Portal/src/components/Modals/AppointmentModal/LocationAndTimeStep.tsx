@@ -191,10 +191,9 @@ export function LocationAndTimeStep({
                 style={{ flex: 1 }}
                 value={form.meetingUrl ?? ""}
                 onChange={set("meetingUrl")}
-                placeholder="Ingrese la URL de la videollamada (Google Meet, Zoom, etc.)"
                 data-testid="appointment-meeting-url-input"
                 aria-invalid={meetingUrlInvalid}
-                aria-describedby={meetingUrlInvalid ? "appointment-meeting-url-error" : undefined}
+                aria-describedby={meetingUrlInvalid ? "appointment-meeting-url-hint appointment-meeting-url-error" : "appointment-meeting-url-hint"}
               />
               <button
                 type="button"
@@ -210,6 +209,9 @@ export function LocationAndTimeStep({
                 {isGoogleBusy ? <span className="spinner" style={{ width: 16, height: 16 }} /> : <ACTION_ICONS.link size={16} />}
               </button>
             </div>
+            <p id="appointment-meeting-url-hint" className="form-input-hint" style={{ marginTop: 4 }}>
+              Enlace de Google Meet, Zoom u otro servicio.
+            </p>
             {installedNeedsConnect && !loadingConnection && (
               <p className="form-input-hint" style={{ marginTop: 4 }} data-testid="google-installed-hint">
                 Para generar enlaces de Meet desde la app instalada,{" "}

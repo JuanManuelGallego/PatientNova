@@ -74,7 +74,6 @@ export function VariablesAndPreviewStep({
                       },
                     }))
                   }
-                  placeholder={v.label}
                 />
               </label>
             ))}

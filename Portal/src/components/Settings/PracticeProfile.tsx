@@ -116,25 +116,21 @@ export function PracticeProfile() {
             label="Nombre del banco"
             value={fields.bankName}
             onChange={(v) => setField("bankName", v)}
-            placeholder="Bancolombia"
           />
           <TextField
             label="Número de cuenta"
             value={fields.accountNumber}
             onChange={(v) => setField("accountNumber", v)}
-            placeholder="123465789"
           />
           <TextField
             label="Cédula"
             value={fields.nationalId}
             onChange={(v) => setField("nationalId", v)}
-            placeholder="123456789"
           />
           <TextField
             label="Llave"
             value={fields.bankingKey}
             onChange={(v) => setField("bankingKey", v)}
-            placeholder="@llaveBancolombia"
           />
         </div>
         {sectionError("banking")}

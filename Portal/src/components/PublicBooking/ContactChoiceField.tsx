@@ -29,6 +29,7 @@ export function ContactChoiceField({ channels, channel, email, whatsapp, invalid
     const ids = useId();
     const errorId = `${ids}-contact-error`;
     const hintId = `${ids}-contact-hint`;
+    const formatId = `${ids}-whatsapp-format`;
     const describedBy = [ hint && hintId, invalid && errorId ].filter(Boolean).join(" ") || undefined;
     const hintText = hint && <span id={hintId} className={styles.fieldHint}>{hint}</span>;
     return (
@@ -64,10 +65,11 @@ export function ContactChoiceField({ channels, channel, email, whatsapp, invalid
                 <div>
                     <div className="form-label">
                         <label htmlFor={`${ids}-whatsapp`}>Número de WhatsApp</label>
-                        <CountryCodeInput ref={inputRef} id={`${ids}-whatsapp`} name="whatsapp" autoComplete="tel" placeholder="300 123 4567"
-                            aria-invalid={invalid || undefined} aria-describedby={describedBy}
+                        <CountryCodeInput ref={inputRef} id={`${ids}-whatsapp`} name="whatsapp" autoComplete="tel"
+                            aria-invalid={invalid || undefined} aria-describedby={[ formatId, describedBy ].filter(Boolean).join(" ")}
                             value={whatsapp} onChange={onWhatsapp} onBlur={onTouched} />
                     </div>
+                    <span id={formatId} className={styles.fieldHint}>Por ejemplo: 300 123 4567.</span>
                     {invalid && <span id={errorId} className={styles.fieldError}>{PHONE_FORMAT_HINT}</span>}
                     {hintText}
                 </div>

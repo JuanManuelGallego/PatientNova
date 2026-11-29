@@ -107,7 +107,6 @@ export const StepTemplate = memo(function StepTemplate({
                               [v.key]: e.target.value,
                             })
                           }
-                          placeholder={v.label}
                         />
                       </label>
                     ))}
