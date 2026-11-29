@@ -113,7 +113,6 @@ export function LocationModal({
               className="form-input"
               value={form.name}
               onChange={setField("name")}
-              placeholder="Consultorio Centro"
               data-testid="location-name-input"
               required
             />
@@ -190,7 +189,6 @@ export function LocationModal({
                   className="form-input"
                   value={form.address}
                   onChange={setField("address")}
-                  placeholder="Calle 50 #30-20"
                   disabled={form.isVirtual}
                   data-testid="location-address-input"
                 />
@@ -201,7 +199,6 @@ export function LocationModal({
                   className="form-input"
                   value={form.instructions}
                   onChange={setField("instructions")}
-                  placeholder="Preguntar en recepcion por el local 5"
                   disabled={form.isVirtual}
                   data-testid="location-instructions-input"
                 />

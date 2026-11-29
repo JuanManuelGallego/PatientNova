@@ -13,6 +13,7 @@ import { ROLE_LABELS, STATUS_LABELS } from "@/src/components/Admin/userLabels";
 import { ACTION_ICONS } from "@/src/config/icons";
 import { LBL_CANCEL, LBL_SAVING, ERR_SAVE } from "@/src/constants/ui";
 import { AdminRole, AdminStatus, type ManagedUser, type User } from "@/src/types/User";
+import { fillOnTab } from "@/src/utils/fillOnTab";
 
 interface UserModalProps {
     user: ManagedUser | null;
@@ -171,6 +172,7 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
                             value={form.displayName}
                             onChange={set("displayName")}
                             placeholder={fullName || undefined}
+                            onKeyDown={fillOnTab(fullName, (displayName) => setForm((f) => ({ ...f, displayName })))}
                             maxLength={MAX_LENGTH.displayName}
                             data-testid="user-display-name-input"
                         />

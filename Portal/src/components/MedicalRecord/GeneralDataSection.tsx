@@ -22,7 +22,6 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
           type="text"
           value={form.name}
           onChange={(e) => onChange("name", e.target.value)}
-          placeholder="Nombre del paciente"
           data-testid="general-data-name-input"
         />
       </label>
@@ -33,7 +32,6 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
           type="text"
           value={form.nationalId}
           onChange={(e) => onChange("nationalId", e.target.value)}
-          placeholder="Número de identificación"
           data-testid="general-data-national-id-input"
         />
       </label>
@@ -64,7 +62,6 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
           value={form.birthDate ? (getAge(form.birthDate, timezone) ?? "—") : "—"}
           readOnly
           disabled
-          placeholder="Edad"
           data-testid="general-data-birth-age-display"
         />
       </label>
@@ -75,9 +72,9 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
           type="text"
           value={form.birthPlace}
           onChange={(e) => onChange("birthPlace", e.target.value)}
-          placeholder="Ciudad, departamento"
           data-testid="general-data-birth-place-input"
         />
+        <span className="form-input-hint">Ciudad y departamento.</span>
       </label>
     </>
   );

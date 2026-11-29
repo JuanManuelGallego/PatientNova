@@ -216,6 +216,34 @@ describe("UserModal", () => {
         expect(screen.getByLabelText(/Nombre visible/)).toHaveAttribute("placeholder", "Ana Pérez");
     });
 
+    it("fills the empty Nombre visible with the full name on Tab and moves on", async () => {
+        const u = userEvent.setup();
+        open(ana);
+        const displayName = screen.getByLabelText(/Nombre visible/);
+        await u.click(displayName);
+        await u.tab();
+        expect(displayName).toHaveValue("Ana Pérez");
+        expect(screen.getByLabelText(/Cargo/)).toHaveFocus();
+    });
+
+    it("leaves Nombre visible empty on Shift+Tab", async () => {
+        const u = userEvent.setup();
+        open(ana);
+        const displayName = screen.getByLabelText(/Nombre visible/);
+        await u.click(displayName);
+        await u.tab({ shift: true });
+        expect(displayName).toHaveValue("");
+    });
+
+    it("keeps a typed Nombre visible on Tab", async () => {
+        const u = userEvent.setup();
+        open(ana);
+        const displayName = screen.getByLabelText(/Nombre visible/);
+        await u.type(displayName, "Anita");
+        await u.tab();
+        expect(displayName).toHaveValue("Anita");
+    });
+
     it("links the self-lock hint to the role and status selects", () => {
         open(me);
         const hint = "No puedes cambiar tu propio rol ni estado.";

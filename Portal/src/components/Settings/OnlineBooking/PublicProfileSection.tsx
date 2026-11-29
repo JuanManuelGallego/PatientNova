@@ -141,14 +141,14 @@ export function PublicProfileSection({ settings, save, onSaved }: { settings: Bo
                 <SearchVisibilityToggle settings={settings} save={save} onSaved={onSaved} />
                 <label className="form-label">
                     Especialidad
-                    <input className="form-input" maxLength={MAX_SPECIALTY_LENGTH} placeholder="Psicología clínica"
+                    <input className="form-input" maxLength={MAX_SPECIALTY_LENGTH}
                         value={form.specialty} onChange={(e) => change({ specialty: e.target.value })} data-testid="online-booking-specialty" />
                 </label>
                 <label className="form-label">
                     Presentación
                     <textarea className="form-input form-input--textarea" rows={4} maxLength={MAX_BIO_LENGTH}
-                        placeholder="Cuéntales a tus pacientes a quién atiendes y cómo trabajas."
                         value={form.bio} onChange={(e) => change({ bio: e.target.value })} data-testid="online-booking-bio" />
+                    <span className="form-input-hint">Cuéntales a tus pacientes a quién atiendes y cómo trabajas.</span>
                     <span className="form-input-hint">{form.bio.length} de {MAX_BIO_LENGTH} caracteres</span>
                 </label>
                 <div className="form-grid-2">
@@ -160,18 +160,21 @@ export function PublicProfileSection({ settings, save, onSaved }: { settings: Bo
                 </span>
                 <label className="form-label">
                     Nombre legal del responsable
-                    <input className="form-input" maxLength={MAX_LEGAL_TEXT_LENGTH} placeholder="Tu nombre completo o el de tu consultorio"
+                    <input className="form-input" maxLength={MAX_LEGAL_TEXT_LENGTH}
                         value={form.legalName} onChange={(e) => change({ legalName: e.target.value })} data-testid="online-booking-legal-name" />
+                    <span className="form-input-hint">Tu nombre completo o el de tu consultorio.</span>
                 </label>
                 <label className="form-label">
                     Contacto de privacidad
-                    <input className="form-input" maxLength={MAX_LEGAL_TEXT_LENGTH} placeholder="Correo o teléfono para solicitudes sobre datos"
+                    <input className="form-input" maxLength={MAX_LEGAL_TEXT_LENGTH}
                         value={form.privacyContact} onChange={(e) => change({ privacyContact: e.target.value })} data-testid="online-booking-privacy-contact" />
+                    <span className="form-input-hint">Correo o teléfono para solicitudes sobre datos.</span>
                 </label>
                 <label className="form-label">
                     Horario de atención directa
-                    <input className="form-input" maxLength={MAX_CONTACT_HOURS_LENGTH} placeholder="Lunes a viernes, 8:00 a 17:00"
+                    <input className="form-input" maxLength={MAX_CONTACT_HOURS_LENGTH}
                         value={form.contactHours} onChange={(e) => change({ contactHours: e.target.value })} data-testid="online-booking-contact-hours" />
+                    <span className="form-input-hint">Por ejemplo: lunes a viernes, 8:00 a 17:00.</span>
                 </label>
                 {autosave.error && <InlineError message={autosave.error} />}
             </div>

@@ -76,7 +76,6 @@ export function PatientTypeNameModal({
                 value={name}
                 maxLength={80}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="ej. Familia, Nutrición, Pareja"
                 data-autofocus
                 data-testid="patient-type-name-input"
               />

@@ -89,7 +89,6 @@ export function PaymentAndStatusStep({
               className="form-input"
               value={form.price}
               onChange={setPrice}
-              placeholder="150.00"
               data-testid="appointment-price-input"
             />
           </div>

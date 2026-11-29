@@ -57,7 +57,6 @@ export function FamilyTable({
                   type="text"
                   value={member.name}
                   onChange={(e) => updateMember(index, "name", e.target.value)}
-                  placeholder="Nombre"
                   data-testid={`family-member-name-${index}`}
                 />
               </label>
@@ -78,7 +77,6 @@ export function FamilyTable({
                   type="text"
                   value={member.age}
                   onChange={(e) => updateMember(index, "age", e.target.value)}
-                  placeholder="Edad"
                   data-testid={`family-member-age-${index}`}
                 />
               </label>
@@ -99,7 +97,6 @@ export function FamilyTable({
                   type="text"
                   value={member.relation}
                   onChange={(e) => updateMember(index, "relation", e.target.value)}
-                  placeholder="Descripción de la relación"
                 />
               </label>
             </div>

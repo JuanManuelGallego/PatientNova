@@ -53,7 +53,6 @@ function parsePhone(value: string | undefined): { iso: string; local: string } {
 export function CountryCodeInput({
     value,
     onChange,
-    placeholder = "5551234567",
     id,
     name,
     autoComplete,
@@ -65,7 +64,6 @@ export function CountryCodeInput({
 }: {
     value: string | undefined;
     onChange: (fullNumber: string) => void;
-    placeholder?: string;
     id?: string;
     name?: string;
     autoComplete?: string;
@@ -142,7 +140,6 @@ export function CountryCodeInput({
                 value={plusTyped && !value ? "+" : local}
                 onChange={handleLocalChange}
                 onBlur={onBlur}
-                placeholder={placeholder}
                 inputMode="tel"
                 aria-invalid={ariaInvalid}
                 aria-describedby={ariaDescribedBy}
