@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { prisma } from '../../../src/utils/prisma/prisma-client.js';
 import { authService } from '../../../src/auth/auth.service.js';
 import { createTestUser } from '../helpers.js';
+import { userService } from '../../../src/users/user.service.js';
 import {
   AuthInvalidCredentialsError,
   AuthAccountLockedError,
@@ -68,6 +69,59 @@ describe('authService (integration)', () => {
 
     await expect(authService.login(user.email, PASSWORD))
       .rejects.toThrow(AuthAccountLockedError);
+  });
+
+  async function lockAccount() {
+    for (let i = 0; i < config.lockout.maxFailedAttempts; i++) {
+      await authService.login(user.email, 'wrong-password').catch(() => {});
+    }
+  }
+
+  const expireLock = () => prisma.user.update({ where: { id: user.id }, data: { lockedUntil: new Date(Date.now() - 1000) } });
+
+  const lockoutState = () => prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { failedLoginAttempts: true, lockedUntil: true },
+  });
+
+  it('starts a fresh failure window once a lock has expired', async () => {
+    await lockAccount();
+    await expireLock();
+
+    await expect(authService.login(user.email, 'wrong-password')).rejects.toThrow(AuthInvalidCredentialsError);
+
+    expect(await lockoutState()).toEqual({ failedLoginAttempts: 1, lockedUntil: null });
+    await expect(authService.login(user.email, PASSWORD)).resolves.toMatchObject({ user: { id: user.id } });
+  });
+
+  it('counts concurrent guesses after an expired lock individually and locks again', async () => {
+    await lockAccount();
+    await expireLock();
+
+    await Promise.allSettled(Array.from({ length: config.lockout.maxFailedAttempts }, () => authService.login(user.email, 'wrong-password')));
+
+    const state = await lockoutState();
+    expect(state.failedLoginAttempts).toBe(config.lockout.maxFailedAttempts);
+    expect(state.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('lets a super admin clear a lock by setting the account ACTIVE', async () => {
+    const admin = await createTestUser({ role: 'SUPER_ADMIN', status: 'ACTIVE' });
+    await lockAccount();
+
+    await userService.adminUpdate(user.id, { status: 'ACTIVE' }, admin.id);
+
+    expect(await lockoutState()).toEqual({ failedLoginAttempts: 0, lockedUntil: null });
+    await expect(authService.login(user.email, PASSWORD)).resolves.toMatchObject({ user: { id: user.id } });
+  });
+
+  it('keeps a lock through an admin edit that does not set the status', async () => {
+    const admin = await createTestUser({ role: 'SUPER_ADMIN', status: 'ACTIVE' });
+    await lockAccount();
+
+    await userService.adminUpdate(user.id, { jobTitle: 'Psicóloga' }, admin.id);
+
+    await expect(authService.login(user.email, PASSWORD)).rejects.toThrow(AuthAccountLockedError);
   });
 
   it('refreshes the access token with a valid refresh token', async () => {

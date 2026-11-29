@@ -27,7 +27,7 @@ export const updateUserSchema = z.object({
 });
 
 export const superAdminUpdateUserSchema = z.object({
-    email: z.string().email().optional(),
+    email: z.email().optional(),
     role: z.enum(AdminRole).optional(),
     status: z.enum(AdminStatus).optional(),
     firstName: z.string().min(1).max(100).optional(),

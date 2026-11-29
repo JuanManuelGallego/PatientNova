@@ -106,6 +106,7 @@ export const userRepository = {
             (dto.role !== undefined && dto.role !== current.role) ||
             (dto.status !== undefined && dto.status !== current.status);
         if (credentialsChanged) data.refreshTokenVersion = { increment: 1 };
+        if (dto.status === 'ACTIVE') Object.assign(data, { failedLoginAttempts: 0, lockedUntil: null });
 
         return prisma.user.update({ where: { id }, data, select: userInclude });
     },
