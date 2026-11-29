@@ -23,6 +23,7 @@ interface RefreshTokenPayload {
   id: string;
   version: number;
   sid: string;
+  exp: number;
 }
 
 function isRefreshTokenPayload(payload: unknown): payload is RefreshTokenPayload {
@@ -34,7 +35,8 @@ function isRefreshTokenPayload(payload: unknown): payload is RefreshTokenPayload
     'version' in payload &&
     (payload as RefreshTokenPayload).type === 'refresh' &&
     typeof (payload as RefreshTokenPayload).sid === 'string' &&
-    (payload as RefreshTokenPayload).sid !== ''
+    (payload as RefreshTokenPayload).sid !== '' &&
+    typeof (payload as RefreshTokenPayload).exp === 'number'
   );
 }
 
@@ -117,7 +119,7 @@ export const authService = {
     logger.info({ userId }, 'User logged out');
   },
 
-  async refreshToken(refreshToken: string): Promise<{ accessToken: string }> {
+  async refreshToken(refreshToken: string): Promise<{ accessToken: string; sessionExpiresAt: Date }> {
     let payload: unknown;
     try {
       payload = verifyRefreshToken(refreshToken);
@@ -150,7 +152,7 @@ export const authService = {
 
     const accessToken = signAccessToken({ id: user.id, email: user.email, role: user.role, timezone: user.timezone, sid: payload.sid });
 
-    return { accessToken };
+    return { accessToken, sessionExpiresAt: new Date(payload.exp * 1000) };
   },
 
   async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {

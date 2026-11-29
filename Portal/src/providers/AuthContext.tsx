@@ -21,6 +21,7 @@ interface AuthContextValue {
     logout: () => Promise<void>;
     updateUser: (user: User) => void;
     refreshUser: () => Promise<void>;
+    verifySession: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -38,27 +39,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [ loading, setLoading ] = useState(false);
     const [ error, setError ] = useState<string | null>(null);
 
+    const verifySession = useCallback(async () => {
+        try {
+            const res = await fetchWithAuth(
+                `${API_BASE}/users/me`,
+                { credentials: "include" },
+                { redirectOnUnauthorized: false },
+            );
+            if (res.ok) {
+                const json: ApiResponse = await res.json();
+                if (json.success) {
+                    setUser(json.data as User);
+                    return true;
+                }
+            }
+        } catch {
+            // Connection failure: treated as no session.
+        }
+        setUser(null);
+        return false;
+    }, [ setUser ]);
+
     useEffect(() => {
         async function checkSession() {
-            try {
-                const res = await fetchWithAuth(
-                    `${API_BASE}/users/me`,
-                    { credentials: "include" },
-                    { redirectOnUnauthorized: false },
-                );
-                if (res.ok) {
-                    const json: ApiResponse = await res.json();
-                    if (json.success) setUser(json.data as User);
-                }
-            } catch {
-                // No active session — leave user as null
-            } finally {
-                setInitializing(false);
-            }
+            await verifySession();
+            setInitializing(false);
         }
-
-        checkSession();
-    }, [ setUser ]);
+        void checkSession();
+    }, [ verifySession ]);
 
     const login = useCallback(async (email: string, password: string) => {
         setLoading(true); setError(null);
@@ -118,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [ setUser ]);
 
     return (
-        <AuthContext.Provider value={{ user, isAuthenticated: user !== null, initializing, loading, error, login, logout, updateUser, refreshUser }}>
+        <AuthContext.Provider value={{ user, isAuthenticated: user !== null, initializing, loading, error, login, logout, updateUser, refreshUser, verifySession }}>
             {children}
         </AuthContext.Provider>
     );
