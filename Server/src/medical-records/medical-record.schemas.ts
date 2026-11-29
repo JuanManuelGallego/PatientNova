@@ -15,15 +15,6 @@ const evolutionNoteSchema = z.object({
   text: z.string().optional(),
 });
 
-const medicalDocumentSchema = z.object({
-  id: z.uuid(),
-  name: z.string().min(1),
-  mimeType: z.string().min(1),
-  sizeBytes: z.coerce.number().int().nonnegative(),
-  data: z.string().min(1),
-  uploadedAt: z.iso.datetime().catch(() => new Date().toISOString()),
-});
-
 const subsystemRelationSchema = z.object({
   subsystem: z.enum(SubsystemType),
   status: z.enum(RelationshipStatus),
@@ -43,7 +34,6 @@ const medicalRecordBaseSchema = z.object({
   // Relations
   familyMembers: z.array(familyMemberSchema).optional(),
   evolutionNotes: z.array(evolutionNoteSchema).optional(),
-  documents: z.array(medicalDocumentSchema).optional(),
   subsystemRelations: z.array(subsystemRelationSchema).optional(),
 });
 

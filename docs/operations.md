@@ -72,6 +72,37 @@ back without it. The migration raises before dropping anything while a record st
 `pnpm exec prisma migrate resolve --rolled-back 20261129000000_drop_record_columns`, and copy those rows before
 trying C again.
 
+### Medical document encryption (#148)
+One release, no migration: `MedicalDocument.name` and `data` join `ENCRYPTED_FIELDS`, and attachments move to their
+own endpoints (`/v1/medical-records/:id/documents`).
+
+1. Take a `pg_dump` (below). Older code cannot read the encrypted attachments, so rolling back means restoring it;
+   prefer rolling forward.
+2. Deploy the API, then the Portal, outside clinic hours. `pii:backfill` encrypts the existing files and prints
+   `PII backfill MedicalDocument: scanned / updated / skipped`; on later deploys it scans 0. While the previous
+   instance still serves, it cannot read the rows already encrypted. Open Portal tabs need a reload before
+   attachments work again.
+3. Verify with `pnpm run documents:verify` (read-only; it prints ids only and exits 1 for any row in plain text or
+   that no key opens). A file the previous instance saved during the deploy stays in plain text: run
+   `pnpm run pii:backfill`, then verify again.
+
+Audit rows written before this release keep their attachment copies; `patient:erase` clears them. Backups taken
+earlier keep the plaintext until they expire.
+
+### Measuring storage
+Take these after the release above, and again before reconsidering object storage.
+
+| Measurement | How |
+| --- | --- |
+| Bytes and monthly growth per asset class, `audit_logs` included | `pnpm run storage:report` (read-only; it reads every stored value, so not at busy hours) |
+| Backup duration and size | The `db-backup` cron's log for one nightly run |
+| Restore duration | Time the `pg_restore` step of "Restore rehearsal" below |
+| Record response sizes | Browser network panel for `GET /v1/medical-records?patientId=` on the largest record |
+| Peak memory of uploads | Railway memory graph while uploading several 5 MiB files at once, on staging |
+| Peak memory of the clinic export | `/usr/bin/time -v pnpm --silent run clinic:export <clinicUserId> > /dev/null` (maximum resident set size), alone and while those uploads run |
+
+Record the results here with their date. None have been taken yet.
+
 ### Forced re-login
 Token audience/issuer enforcement (`src/auth/tokens.ts`) invalidates every existing provider
 session on first deploy. Announce it and deploy outside clinic hours.

@@ -1,0 +1,28 @@
+meta {
+  name: Upload Medical Document
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/medical-records/{{medicalRecordId}}/documents
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "informe.pdf",
+    "data": "data:application/pdf;base64,JVBERi0xLjQ="
+  }
+}
+
+docs {
+  One file per request, as a base64 data URL. The server takes the type and size from it and refuses an empty or
+  unreadable file, or one over 5 MiB once decoded (400). Answers 201 with `id`, `name`, `mimeType`, `sizeBytes` and
+  `uploadedAt`, which is also all that record reads carry. Set `documentId` to the returned `id` for the other requests.
+}

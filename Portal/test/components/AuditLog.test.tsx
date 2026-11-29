@@ -187,6 +187,20 @@ describe("AuditDrawer", () => {
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
     expect(screen.queryByText(/Recordatorio · User/)).not.toBeInTheDocument();
   });
+
+  it("names the attachments, so a rename or a replacement can be told apart", () => {
+    const attachment = (name: string) => [ { id: "d1", name, mimeType: "application/pdf", sizeBytes: 2048 } ];
+    renderDrawer(makeLog({
+      entityType: EntityType.MEDICAL_RECORD,
+      affectedFields: [ "documents" ],
+      fieldsBefore: { documents: attachment("informe.pdf") },
+      fieldsAfter: { documents: attachment("final.pdf") },
+    }));
+    expect(screen.getByText("Documentos")).toBeInTheDocument();
+    expect(screen.getByText("informe.pdf")).toBeInTheDocument();
+    expect(screen.getByText("final.pdf")).toBeInTheDocument();
+    expect(screen.queryByText("1 elemento")).not.toBeInTheDocument();
+  });
 });
 
 describe("buildAuditLogQueryString", () => {

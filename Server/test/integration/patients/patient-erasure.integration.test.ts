@@ -43,6 +43,9 @@ async function seed() {
   });
   const record = await prisma.medicalRecord.create({ data: { patientId: patient.id, name: 'Anabel Quintero' } as never });
   await prisma.evolutionNote.create({ data: { medicalRecordId: record.id, text: 'Nota', date: new Date() } as never });
+  await prisma.medicalDocument.create({
+    data: { medicalRecordId: record.id, name: 'informe.pdf', mimeType: 'application/pdf', sizeBytes: 5, data: 'data:application/pdf;base64,JVBERi0=' },
+  });
   await prisma.medicalRecordSnapshot.create({
     data: { medicalRecordId: record.id, patientTypeId: patient.patientTypeId, patientTypeName: 'Individual', template: { sections: [] }, data: '{"objective":"Anabel"}' },
   });
@@ -75,6 +78,7 @@ describe('erasePatient', () => {
     expect(await prisma.patientConsent.count({ where: { id: consent.id } })).toBe(0);
     expect(await prisma.medicalRecord.count({ where: { id: record.id } })).toBe(0);
     expect(await prisma.evolutionNote.count({ where: { medicalRecordId: record.id } })).toBe(0);
+    expect(await prisma.medicalDocument.count({ where: { medicalRecordId: record.id } })).toBe(0);
     expect(await prisma.medicalRecordSnapshot.count({ where: { medicalRecordId: record.id } })).toBe(0);
   });
 

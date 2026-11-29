@@ -130,6 +130,12 @@ async function seedEveryModel() {
   });
   track(expected, 'EvolutionNote', note.id, notePii);
 
+  const documentPii = { name: 'informe.pdf', data: 'data:application/pdf;base64,JVBERi0=' };
+  const document = await prisma.medicalDocument.create({
+    data: { ...documentPii, mimeType: 'application/pdf', sizeBytes: 5, medicalRecordId: record.id },
+  });
+  track(expected, 'MedicalDocument', document.id, documentPii);
+
   const snapshotPii = { data: '{"objective":"historia archivada"}' };
   const snapshot = await prisma.medicalRecordSnapshot.create({
     data: { ...snapshotPii, medicalRecordId: record.id, patientTypeId: patient.patientTypeId, patientTypeName: 'Individual', template: { sections: [] } },

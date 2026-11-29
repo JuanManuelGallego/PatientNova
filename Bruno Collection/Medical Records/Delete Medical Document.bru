@@ -1,0 +1,15 @@
+meta {
+  name: Delete Medical Document
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{baseUrl}}/medical-records/{{medicalRecordId}}/documents/{{documentId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Permanent: attachments have no soft delete. The audit row keeps id, name, type and size only.
+}

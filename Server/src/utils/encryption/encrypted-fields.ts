@@ -8,6 +8,7 @@ export const ENCRYPTED_FIELDS: Record<string, Set<string>> = {
   User: new Set([ "accountNumber", "nationalId", "bankingKey", "bankName" ]),
   MedicalRecord: new Set([ "name", "nationalId", "birthPlace", "data" ]),
   MedicalRecordSnapshot: new Set([ "data" ]),
+  MedicalDocument: new Set([ "name", "data" ]),
   FamilyMember: new Set([ "name", "relation" ]),
   EvolutionNote: new Set([ "text" ]),
   Patient: new Set([ "name", "lastName", "email", "whatsappNumber", "smsNumber", "notes" ]),

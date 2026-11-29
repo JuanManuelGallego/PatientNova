@@ -13,7 +13,7 @@ for the service.
 
 | Data | At rest |
 |---|---|
-| Clinical content (medical records, family members, evolution notes) | Encrypted (AES-256-GCM, app level) |
+| Clinical content (medical records, family members, evolution notes, attached files and their names) | Encrypted (AES-256-GCM, app level) |
 | Patient / appointment notes, reminder bodies, audit descriptions and diffs | Encrypted |
 | Provider banking and national id | Encrypted |
 | Patient name, last name, email, whatsapp, sms numbers | Encrypted, searchable through blind indexes (section 3) |

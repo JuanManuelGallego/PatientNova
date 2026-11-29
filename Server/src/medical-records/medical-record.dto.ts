@@ -10,10 +10,21 @@ export const recordTypeSelect = {
   subsystemRelationsEnabled: true,
 } as const;
 
+/** Everything about an attachment except its bytes, which only the download reads. */
+export const documentMetadataSelect = {
+  id: true,
+  name: true,
+  mimeType: true,
+  sizeBytes: true,
+  uploadedAt: true,
+} as const;
+
+export type MedicalDocumentDto = Prisma.MedicalDocumentGetPayload<{ select: typeof documentMetadataSelect }>;
+
 export const recordInclude = {
   familyMembers: true,
   evolutionNotes: { orderBy: { date: 'desc' } },
-  documents: { orderBy: { uploadedAt: 'desc' } },
+  documents: { select: documentMetadataSelect, orderBy: { uploadedAt: 'desc' } },
   subsystemRelations: { orderBy: { subsystem: 'asc' } },
   snapshots: { orderBy: { createdAt: 'desc' } },
   patient: { select: { patientType: { select: recordTypeSelect } } },

@@ -76,6 +76,9 @@ function formatValue(value: unknown, timezone: string, field?: string): string {
   if (typeof value === "boolean") return value ? "Sí" : "No";
   if (typeof value === "number") return String(value);
   if (typeof value === "string") return formatString(value, timezone, field);
+  if (field === "documents" && Array.isArray(value)) {
+    return value.map((entry) => (isRecord(entry) && typeof entry.name === "string" ? entry.name : "—")).join(", ") || "—";
+  }
   if (Array.isArray(value)) return `${value.length} elemento${value.length !== 1 ? "s" : ""}`;
   if (isRecord(value)) {
     const entries = Object.entries(value).filter(([key, entry]) => !isHiddenNestedKey(key) && entry !== null && entry !== undefined);
@@ -110,6 +113,7 @@ function expandChange(field: string, before: unknown, after: unknown, recordLabe
 
 const FIELD_LABELS: Record<string, string> = {
   name: "Nombre",
+  documents: "Documentos",
   lastName: "Apellido",
   email: "Correo",
   whatsappNumber: "WhatsApp",
