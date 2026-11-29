@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { authService } from './auth.service.js';
 import { loginSchema, changePasswordSchema } from './auth.schemas.js';
 import { apiError, ok } from '../utils/api/api-utils.js';
-import { FIFTEEN_MINUTES_MS, SEVEN_DAYS_MS } from '../utils/config/constants.js';
+import { SEVEN_DAYS_MS } from '../utils/config/constants.js';
 import { authenticate } from '../middlewares/authenticate.js';
 import { validateBody } from '../middlewares/validate.js';
 import { asyncHandler } from '../utils/api/async-handler.js';
@@ -30,10 +30,12 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     const result = await authService.login(dto.email, dto.password);
     const cookieDefaults = authService.getCookieDefaults();
 
+    // The Portal proxy redirects to /login when this cookie is missing, so it lasts as long as the
+    // session; the access token inside still expires after 15 minutes and is refreshed on a 401.
     res.cookie('token', result.accessToken, {
       ...cookieDefaults,
       path: '/',
-      maxAge: FIFTEEN_MINUTES_MS,
+      maxAge: SEVEN_DAYS_MS,
     });
 
     res.cookie('refreshToken', result.refreshToken, {
@@ -80,21 +82,25 @@ authRouter.post('/logout', authenticate, async (req: Request, res: Response) => 
  * Public endpoint. Uses the refresh token cookie to issue a new access token.
  */
 authRouter.post('/refresh', async (req: Request, res: Response) => {
+  const cookieDefaults = authService.getCookieDefaults();
   try {
     const token = req.cookies?.refreshToken;
-    if (!token) return apiError(res, 'No refresh token', 401);
+    if (!token) {
+      res.clearCookie('token', { ...cookieDefaults, path: '/' });
+      return apiError(res, 'No refresh token', 401);
+    }
 
     const result = await authService.refreshToken(token);
-    const cookieDefaults = authService.getCookieDefaults();
 
     res.cookie('token', result.accessToken, {
       ...cookieDefaults,
       path: '/',
-      maxAge: FIFTEEN_MINUTES_MS,
+      maxAge: Math.max(0, result.sessionExpiresAt.getTime() - Date.now()),
     });
 
     ok(res, { message: 'Token refreshed' });
   } catch (err) {
+    res.clearCookie('token', { ...cookieDefaults, path: '/' });
     if (err instanceof AuthRefreshTokenExpiredError) {
       return apiError(res, err.message, err.errorCode);
     }

@@ -209,7 +209,7 @@ describe('authService.logout', () => {
 
 describe('authService.refreshToken', () => {
   it('returns new access token on valid refresh token', async () => {
-    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1, sid: 'session-1' } as any);
+    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1, sid: 'session-1', exp: 2_000_000_000 } as any);
     mockRepo.findByIdForAuth.mockResolvedValue(fakeUser as any);
     mockJwt.sign.mockReturnValue('new-access-token' as any);
 
@@ -225,7 +225,7 @@ describe('authService.refreshToken', () => {
   });
 
   it('keeps the login session id so the CSRF token survives a refresh', async () => {
-    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1, sid: 'session-1' } as any);
+    mockJwt.verify.mockReturnValue({ id: 'user-1', type: 'refresh', version: 1, sid: 'session-1', exp: 2_000_000_000 } as any);
     mockRepo.findByIdForAuth.mockResolvedValue(fakeUser as any);
     mockJwt.sign.mockReturnValue('new-access-token' as any);
 

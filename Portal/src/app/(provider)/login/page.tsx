@@ -10,7 +10,7 @@ import Image from "next/image";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, loading, error, isAuthenticated, initializing } =
+  const { login, loading, error, isAuthenticated, initializing, verifySession } =
     useAuthContext();
 
   const [ email, setEmail ] = useState("");
@@ -23,12 +23,16 @@ function LoginForm() {
       ? fromParam
       : "/dashboard";
 
-  // Redirect already-authenticated users away from login
+  // The remembered user may outlive the session (the layout survives a proxy redirect here), and
+  // trusting it would send the user straight back into that redirect, so confirm the session first.
   useEffect(() => {
-    if (!initializing && isAuthenticated) {
-      router.replace(redirectTo);
-    }
-  }, [ initializing, isAuthenticated, router, redirectTo ]);
+    if (initializing || !isAuthenticated) return;
+    let cancelled = false;
+    void verifySession().then((valid) => {
+      if (valid && !cancelled) router.replace(redirectTo);
+    });
+    return () => { cancelled = true; };
+  }, [ initializing, isAuthenticated, router, redirectTo, verifySession ]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

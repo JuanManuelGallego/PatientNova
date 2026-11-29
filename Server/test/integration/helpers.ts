@@ -146,7 +146,16 @@ export function makeRes() {
   const res: any = {
     statusCode: 0,
     headers: {} as Record<string, unknown>,
+    cookies: {} as Record<string, { value: string; options: Record<string, unknown>; cleared?: true }>,
     body: undefined as unknown,
+    cookie(name: string, value: string, options: Record<string, unknown> = {}) {
+      this.cookies[name] = { value, options };
+      return this;
+    },
+    clearCookie(name: string, options: Record<string, unknown> = {}) {
+      this.cookies[name] = { value: '', options, cleared: true };
+      return this;
+    },
     status(code: number) {
       this.statusCode = code;
       return this;
