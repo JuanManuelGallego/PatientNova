@@ -6,6 +6,12 @@ export class ReminderNotFoundError extends ApiError {
   }
 }
 
+export class ReminderAppointmentLinkedError extends ApiError {
+  constructor(appointmentId: string) {
+    super(`Appointment "${appointmentId}" already has a reminder`, 409)
+  }
+}
+
 export class ReminderSendAtInPastError extends ApiError {
   constructor() {
     super('Scheduled reminders must have a sendAt time in the future', 422)

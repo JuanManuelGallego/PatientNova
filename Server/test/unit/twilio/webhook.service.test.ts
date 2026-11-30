@@ -141,7 +141,7 @@ describe('TwilioWebhookService.determineUserIntent', () => {
 });
 
 describe('TwilioWebhookService.findActiveReminder', () => {
-  it('finds the most recent active reminder for a phone number', async () => {
+  it('finds the sent reminder whose message the patient replied to', async () => {
     const fakeReminder = {
       id: 'rem-1',
       to: '+15551234567',
@@ -151,28 +151,37 @@ describe('TwilioWebhookService.findActiveReminder', () => {
     };
     mockPrisma.reminder.findFirst.mockResolvedValue(fakeReminder);
 
-    const result = await service.findActiveReminder('+15551234567');
+    const result = await service.findActiveReminder('+15551234567', 'SMreplied');
 
     expect(result).toEqual(fakeReminder);
-    expect(mockPrisma.reminder.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({
+    expect(mockPrisma.reminder.findFirst).toHaveBeenCalledWith({
+      where: {
+        messageId: 'SMreplied',
         // `to` is encrypted: the lookup goes through the blind index, never the raw number.
         toHash: expect.stringMatching(/^[0-9a-f]{64}$/),
         channel: 'WHATSAPP',
-      }),
-      orderBy: { sendAt: 'desc' },
+        status: { in: [ 'QUEUED', 'SENT' ] },
+        isDeleted: false,
+        appointmentId: { not: null },
+      },
       include: { appointment: true },
-    }));
+    });
   });
 
   it('returns null when no reminder found', async () => {
     mockPrisma.reminder.findFirst.mockResolvedValue(null);
-    const result = await service.findActiveReminder('+15551234567');
+    const result = await service.findActiveReminder('+15551234567', 'SMreplied');
     expect(result).toBeNull();
   });
 
+  it('does not query without a replied-to message SID', async () => {
+    const result = await service.findActiveReminder('+15551234567', undefined);
+    expect(result).toBeNull();
+    expect(mockPrisma.reminder.findFirst).not.toHaveBeenCalled();
+  });
+
   it('does not query when the sender has no digits (null hash would match unbackfilled rows)', async () => {
-    const result = await service.findActiveReminder('not-a-number');
+    const result = await service.findActiveReminder('not-a-number', 'SMreplied');
     expect(result).toBeNull();
     expect(mockPrisma.reminder.findFirst).not.toHaveBeenCalled();
   });
@@ -468,6 +477,7 @@ describe('TwilioWebhookService.processWhatsAppReply', () => {
     const result = await service.processWhatsAppReply({
       from: 'whatsapp:+15551234567',
       buttonPayload: 'confirm',
+      repliedToSid: 'SMreplied',
     });
 
     expect(result.success).toBe(true);
@@ -481,7 +491,7 @@ describe('TwilioWebhookService.processWhatsAppReply', () => {
     mockPrisma.$transaction.mockResolvedValue(false);
     mockSendWhatsAppFreeForm.mockResolvedValue({} as never);
 
-    const result = await service.processWhatsAppReply({ from: 'whatsapp:+15551234567', buttonPayload: 'confirm' });
+    const result = await service.processWhatsAppReply({ from: 'whatsapp:+15551234567', buttonPayload: 'confirm', repliedToSid: 'SMreplied' });
 
     expect(result).toEqual({ success: false, message: 'Appointment not modifiable' });
     expect(mockSendWhatsAppFreeForm).toHaveBeenCalledWith('+15551234567', expect.stringContaining('ya no se puede modificar'));
@@ -509,6 +519,7 @@ describe('TwilioWebhookService.processWhatsAppReply', () => {
     const result = await service.processWhatsAppReply({
       from: 'whatsapp:+15551234567',
       buttonPayload: 'confirm',
+      repliedToSid: 'SMreplied',
     });
     expect(result.success).toBe(false);
     expect(result.message).toBe('No active reminder found');
@@ -534,6 +545,7 @@ describe('TwilioWebhookService.processWhatsAppReply', () => {
     const result = await service.processWhatsAppReply({
       from: 'whatsapp:+15551234567',
       buttonPayload: 'confirm',
+      repliedToSid: 'SMreplied',
     });
 
     expect(result.success).toBe(false);
@@ -552,6 +564,7 @@ describe('TwilioWebhookService.processWhatsAppReply', () => {
     const result = await service.processWhatsAppReply({
       from: 'whatsapp:+15551234567',
       buttonPayload: 'cancel',
+      repliedToSid: 'SMreplied',
     });
 
     expect(result.success).toBe(false);
@@ -570,6 +583,7 @@ describe('TwilioWebhookService.processWhatsAppReply', () => {
     const result = await service.processWhatsAppReply({
       from: 'whatsapp:+15551234567',
       buttonPayload: 'confirm',
+      repliedToSid: 'SMreplied',
     });
 
     expect(result.success).toBe(true);
@@ -587,6 +601,7 @@ describe('TwilioWebhookService.processWhatsAppReply', () => {
     const result = await service.processWhatsAppReply({
       from: 'whatsapp:+15551234567',
       buttonPayload: 'cancel',
+      repliedToSid: 'SMreplied',
     });
 
     expect(result.success).toBe(true);

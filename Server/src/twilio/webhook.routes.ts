@@ -21,6 +21,7 @@ twilioWebhookRouter.post(
         from: req.body.From,
         buttonPayload: req.body.ButtonPayload,
         body: req.body.Body,
+        repliedToSid: typeof req.body.OriginalRepliedMessageSid === 'string' ? req.body.OriginalRepliedMessageSid : undefined,
       });
     } catch (err) {
       logger.error({ err, from: maskedFrom, buttonPayload: req.body.ButtonPayload }, 'Twilio webhook failed');

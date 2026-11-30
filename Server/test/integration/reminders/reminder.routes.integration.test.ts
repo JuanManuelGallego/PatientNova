@@ -21,8 +21,17 @@ vi.mock('../../../src/scheduler/reminder-job-manager.js', () => ({
 
 import { prisma } from '../../../src/utils/prisma/prisma-client.js';
 import { reminderRouter } from '../../../src/reminders/reminder.routes.js';
-import { createTestUser, createTestPatient, futureDate, invokeRoute } from '../helpers.js';
-import { Channel, ReminderMode, ReminderStatus } from '../../../generated/prisma/client.ts';
+import { appointmentService } from '../../../src/appointments/appointment.service.js';
+import {
+  appointmentTimeRange,
+  createTestAppointmentType,
+  createTestLocation,
+  createTestPatient,
+  createTestUser,
+  futureDate,
+  invokeRoute,
+} from '../helpers.js';
+import { AppointmentStatus, Channel, ReminderMode, ReminderStatus } from '../../../generated/prisma/client.ts';
 
 let userId: string;
 let patientId: string;
@@ -119,6 +128,58 @@ describe('reminder routes (integration)', () => {
     expect((res.body as any).data.body).toBe('Updated text');
   });
 
+  describe('delivery state is not provider-writable', () => {
+    it.each([ ReminderStatus.SENT, ReminderStatus.QUEUED, ReminderStatus.FAILED ])('PATCH /:id refuses status %s', async (status) => {
+      const created = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
+      const id = (created.body as any).data.id;
+
+      const res = await invokeRoute(reminderRouter, 'patch', `/${id}`, baseReq({ params: { id }, body: { status } }));
+
+      expect(res.statusCode).toBe(400);
+      const stored = await prisma.reminder.findUniqueOrThrow({ where: { id } });
+      expect(stored.status).toBe(ReminderStatus.PENDING);
+      expect(stored.sentAt).toBeNull();
+    });
+
+    it('PATCH /:id ignores messageId and error', async () => {
+      const created = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
+      const id = (created.body as any).data.id;
+
+      const res = await invokeRoute(
+        reminderRouter, 'patch', `/${id}`,
+        baseReq({ params: { id }, body: { body: 'Updated text', messageId: 'SMforged', error: 'forged' } }),
+      );
+
+      expect(res.statusCode).toBe(200);
+      const stored = await prisma.reminder.findUniqueOrThrow({ where: { id } });
+      expect(stored.messageId).toBeNull();
+      expect(stored.error).toBeNull();
+    });
+
+    it('POST / ignores status and messageId', async () => {
+      const res = await invokeRoute(
+        reminderRouter, 'post', '/',
+        baseReq({ body: createBody({ status: ReminderStatus.SENT, messageId: 'SMforged' }) }),
+      );
+
+      expect(res.statusCode).toBe(201);
+      const stored = await prisma.reminder.findUniqueOrThrow({ where: { id: (res.body as any).data.id } });
+      expect(stored.status).toBe(ReminderStatus.PENDING);
+      expect(stored.messageId).toBeNull();
+      expect(stored.sentAt).toBeNull();
+    });
+
+    it.each([ ReminderStatus.PENDING, ReminderStatus.CANCELLED ])('PATCH /:id still accepts status %s', async (status) => {
+      const created = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
+      const id = (created.body as any).data.id;
+
+      const res = await invokeRoute(reminderRouter, 'patch', `/${id}`, baseReq({ params: { id }, body: { status } }));
+
+      expect(res.statusCode).toBe(200);
+      expect((res.body as any).data.status).toBe(status);
+    });
+  });
+
   it('POST /:id/cancel cancels a PENDING reminder', async () => {
     const created = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
     const id = (created.body as any).data.id;
@@ -209,5 +270,69 @@ describe('reminder routes (integration)', () => {
       baseReq({ params: { id: reminder.id } }),
     );
     expect(res.statusCode).toBe(404);
+  });
+
+  describe('POST / with appointmentId', () => {
+    async function createAppointment(ownerId: string, ownerPatientId: string) {
+      const location = await createTestLocation(ownerId);
+      const type = await createTestAppointmentType(ownerId);
+      const { start, end } = appointmentTimeRange(3 * 24 * 60, 30);
+      return appointmentService.create({
+        startAt: start.toISOString(),
+        endAt: end.toISOString(),
+        price: 0,
+        paid: false,
+        status: AppointmentStatus.SCHEDULED,
+        patientId: ownerPatientId,
+        locationId: location.id,
+        typeId: type.id,
+      }, ownerId);
+    }
+
+    async function expectNotLinked(appointmentId: string, res: { statusCode: number }, status: number) {
+      expect(res.statusCode).toBe(status);
+      expect(await prisma.reminder.count({ where: { userId } })).toBe(0);
+      expect(await prisma.reminder.count({ where: { appointmentId } })).toBe(0);
+    }
+
+    it('links an appointment of the same patient', async () => {
+      const appt = await createAppointment(userId, patientId);
+      const res = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody({ appointmentId: appt.id }) }));
+      expect(res.statusCode).toBe(201);
+      expect((await prisma.reminder.findUniqueOrThrow({ where: { id: (res.body as any).data.id } })).appointmentId).toBe(appt.id);
+    });
+
+    it("refuses another provider's appointment with 404 and links nothing", async () => {
+      const other = await createTestUser();
+      const otherPatient = await createTestPatient(other.id);
+      const appt = await createAppointment(other.id, otherPatient.id);
+      const res = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody({ appointmentId: appt.id }) }));
+      await expectNotLinked(appt.id, res, 404);
+      expect(JSON.stringify(res.body)).not.toContain(appt.appointmentLocation!.name);
+    });
+
+    it("refuses an appointment of another of the provider's patients with 404", async () => {
+      const otherPatient = await createTestPatient(userId);
+      const appt = await createAppointment(userId, otherPatient.id);
+      const res = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody({ appointmentId: appt.id }) }));
+      await expectNotLinked(appt.id, res, 404);
+    });
+
+    it('refuses a deleted appointment with 404', async () => {
+      const appt = await createAppointment(userId, patientId);
+      await prisma.appointment.update({ where: { id: appt.id }, data: { isDeleted: true, deletedAt: new Date() } });
+      const res = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody({ appointmentId: appt.id }) }));
+      await expectNotLinked(appt.id, res, 404);
+    });
+
+    it('refuses an appointment that already has a reminder with 409', async () => {
+      const appt = await createAppointment(userId, patientId);
+      const first = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody({ appointmentId: appt.id }) }));
+      expect(first.statusCode).toBe(201);
+
+      const res = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody({ appointmentId: appt.id }) }));
+      expect(res.statusCode).toBe(409);
+      expect(await prisma.reminder.count({ where: { userId } })).toBe(1);
+    });
   });
 });

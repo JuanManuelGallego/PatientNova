@@ -1,4 +1,4 @@
-import { AppointmentStatus, CancelledBy, Channel, type Reminder } from '../../generated/prisma/client.ts';
+import { AppointmentStatus, CancelledBy, Channel, ReminderStatus, type Reminder } from '../../generated/prisma/client.ts';
 import { sendSms, sendWhatsApp, sendWhatsAppFreeForm } from './client.js';
 import { sendEmail } from '../brevo/email-client.js';
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
@@ -17,6 +17,7 @@ interface WebhookPayload {
     from?: string;
     buttonPayload?: string;
     body?: string;
+    repliedToSid?: string | undefined;
 }
 
 const PATIENT_MODIFIABLE_STATUSES: ReadonlySet<AppointmentStatus> = new Set([
@@ -87,24 +88,30 @@ export class TwilioWebhookService {
     }
 
     /**
-     * Find the most recent active reminder for a phone number
+     * Find the sent reminder whose WhatsApp message the patient answered.
+     * Every provider sends from one platform number, so the phone alone cannot tell which
+     * reminder a reply is for: only the replied-to message SID binds it, and without one nothing matches.
      */
-    async findActiveReminder(phoneNumber: string): Promise<(Reminder) | null> {
+    async findActiveReminder(phoneNumber: string, repliedToSid: string | undefined): Promise<(Reminder) | null> {
         // A null hash would match reminders not yet backfilled (`toHash IS NULL`).
         const toHash = contactHash(phoneNumber);
-        const reminder = toHash ? await prisma.reminder.findFirst({
+        const reminder = toHash && repliedToSid ? await prisma.reminder.findFirst({
             where: {
+                messageId: repliedToSid,
                 toHash,
                 channel: Channel.WHATSAPP,
-                sentAt: { lte: new Date() },
+                status: { in: [ ReminderStatus.QUEUED, ReminderStatus.SENT ] },
+                isDeleted: false,
                 appointmentId: { not: null },
             },
-            orderBy: { sendAt: 'desc' },
             include: { appointment: true },
         }) : null;
 
         if (!reminder) {
-            logger.warn({ phoneLast4: maskPhone(phoneNumber) }, 'No active appointment reminder found for this phone number — ignoring webhook');
+            logger.warn(
+                { phoneLast4: maskPhone(phoneNumber), hasRepliedToSid: Boolean(repliedToSid) },
+                'No sent appointment reminder matches the replied-to message — ignoring webhook',
+            );
         }
 
         return reminder;
@@ -377,7 +384,7 @@ export class TwilioWebhookService {
         }
 
         // Find active reminder
-        const reminder = await this.findActiveReminder(phoneNumber!);
+        const reminder = await this.findActiveReminder(phoneNumber!, payload.repliedToSid);
         if (!reminder) {
             await this.sendErrorMessage(phoneNumber!);
             return { success: false, message: 'No active reminder found' };

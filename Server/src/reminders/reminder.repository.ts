@@ -2,7 +2,8 @@ import { Prisma, ReminderStatus, type Reminder, Channel } from '../../generated/
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
 import type { CreateReminderDto, UpdateReminderDto, ListRemindersQuery, ReminderStatsQuery } from './reminder.schemas.js';
 import { PatientNotFoundError } from '../utils/errors/errors.js';
-import { ReminderNotFoundError } from './reminder.errors.js';
+import { ReminderAppointmentLinkedError, ReminderNotFoundError } from './reminder.errors.js';
+import { AppointmentNotFoundError } from '../appointments/appointment.errors.js';
 import { paginate, type Paginated } from '../utils/api/pagination.js';
 import { reminderInclude, type ReminderWithRelations, type ReminderStats } from './reminder.types.js';
 import { buildUpdateData } from '../utils/prisma/build-update-data.js';
@@ -15,6 +16,14 @@ export const reminderRepository = {
   async create(dto: CreateReminderDto, userId: string, tx: TransactionClient = prisma): Promise<ReminderWithRelations> {
     const patient = await tx.patient.findFirst({ where: { id: dto.patientId, userId } });
     if (!patient) throw new PatientNotFoundError(dto.patientId);
+    if (dto.appointmentId) {
+      const appointment = await tx.appointment.findFirst({
+        where: { id: dto.appointmentId, userId, patientId: dto.patientId, isDeleted: false },
+        select: { reminder: { select: { id: true } } },
+      });
+      if (!appointment) throw new AppointmentNotFoundError(dto.appointmentId);
+      if (appointment.reminder) throw new ReminderAppointmentLinkedError(dto.appointmentId);
+    }
     return tx.reminder.create({
       data: {
         channel: dto.channel,

@@ -48,8 +48,8 @@ function signedBody(body: Record<string, string>) {
 }
 
 describe('twilio webhook route (integration, auth middleware)', () => {
-  it('accepts a valid signature and processes the reply', async () => {
-    const body = { From: FROM, ButtonPayload: 'confirm' };
+  it('accepts a valid signature and processes the reply with the replied-to message SID', async () => {
+    const body = { From: FROM, ButtonPayload: 'confirm', OriginalRepliedMessageSid: 'SMreplied' };
     const res = await invokeRoute(
       twilioWebhookRouter,
       'post',
@@ -59,7 +59,7 @@ describe('twilio webhook route (integration, auth middleware)', () => {
 
     expect(res.statusCode).toBe(200);
     expect(processMock).toHaveBeenCalledWith(
-      expect.objectContaining({ from: FROM, buttonPayload: 'confirm' }),
+      expect.objectContaining({ from: FROM, buttonPayload: 'confirm', repliedToSid: 'SMreplied' }),
     );
   });
 
