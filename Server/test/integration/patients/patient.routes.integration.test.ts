@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { prisma } from '../../../src/utils/prisma/prisma-client.js';
 import { patientRouter } from '../../../src/patients/patient.routes.js';
-import { createTestUser, createTestPatient, invokeRoute } from '../helpers.js';
+import { createTestUser, createTestPatient, createTestAppointmentType, invokeRoute } from '../helpers.js';
 import { patientTypeService } from '../../../src/patient-types/patient-type.service.js';
 import { Channel, PatientStatus } from '../../../generated/prisma/client.ts';
 
@@ -67,6 +67,43 @@ describe('patient routes (integration)', () => {
     const res = await invokeRoute(patientRouter, 'post', '/', baseReq({ body: createBody({ patientTypeId: other.defaultPatientTypeId }) }));
     expect(res.statusCode).toBe(404);
     expect(await prisma.patient.count({ where: { userId } })).toBe(0);
+  });
+
+  it("POST / and PATCH /:id refuse another provider's appointment type (404)", async () => {
+    const foreignType = await createTestAppointmentType((await createTestUser()).id);
+    const create = await invokeRoute(patientRouter, 'post', '/', baseReq({ body: createBody({ appointmentTypeId: foreignType.id }) }));
+    expect(create.statusCode).toBe(404);
+    expect(await prisma.patient.count({ where: { userId } })).toBe(0);
+
+    const patient = await createTestPatient(userId);
+    const patch = await invokeRoute(patientRouter, 'patch', `/${patient.id}`, baseReq({ params: { id: patient.id }, body: { appointmentTypeId: foreignType.id } }));
+    expect(patch.statusCode).toBe(404);
+    expect((await prisma.patient.findUniqueOrThrow({ where: { id: patient.id } })).appointmentTypeId).toBeNull();
+  });
+
+  it('keeps an own appointment type deleted later through other edits, but refuses choosing a deleted one', async () => {
+    const own = await createTestAppointmentType(userId);
+    const created = await invokeRoute(patientRouter, 'post', '/', baseReq({ body: createBody({ appointmentTypeId: own.id }) }));
+    expect(created.statusCode).toBe(201);
+    const id = (created.body as any).data.id;
+    await prisma.appointmentType.update({ where: { id: own.id }, data: { isDeleted: true } });
+
+    const sameType = await invokeRoute(patientRouter, 'patch', `/${id}`, baseReq({ params: { id }, body: { lastName: 'Ruiz', appointmentTypeId: own.id } }));
+    expect(sameType.statusCode).toBe(200);
+
+    const other = await createTestPatient(userId);
+    const chooseDeleted = await invokeRoute(patientRouter, 'patch', `/${other.id}`, baseReq({ params: { id: other.id }, body: { appointmentTypeId: own.id } }));
+    expect(chooseDeleted.statusCode).toBe(404);
+  });
+
+  it("GET /:id hides another provider's appointment type stored before the check", async () => {
+    const foreignType = await createTestAppointmentType((await createTestUser()).id);
+    const patient = await createTestPatient(userId);
+    await prisma.patient.update({ where: { id: patient.id }, data: { appointmentTypeId: foreignType.id } });
+
+    const res = await invokeRoute(patientRouter, 'get', `/${patient.id}`, baseReq({ params: { id: patient.id } }));
+    expect(res.statusCode).toBe(200);
+    expect((res.body as any).data.appointmentType).toBeNull();
   });
 
   it('GET /:id returns the patient with relations', async () => {
