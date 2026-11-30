@@ -16,3 +16,5 @@ onlyBuiltDependencies:
 overrides:
   mysql2: ^3.24.5
   source-map-js: ^1.2.2
+  # Prisma config pins effect 3.20.0 exactly.
+  effect: ^3.22.1
