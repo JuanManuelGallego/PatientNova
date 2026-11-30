@@ -517,8 +517,9 @@ creates nothing and tells the patient WhatsApp is unavailable and to use email (
 a patient retrying. Many `paid-daily-cap` or `provider-paid-cap` events mean number-rotating pumping or a
 limit set too low: check Twilio usage before raising anything. The shared caps count numbers, not
 messages, because that is what rotating numbers inflates: each number can still receive 3 requests an
-hour, and an unused link also sends one "not confirmed" notice, so the most that can be sent is about six
-messages per number per hour. They can also overshoot slightly under concurrency.
+hour, counted across all providers, and an unused link also sends one "not confirmed" notice, so the most
+that can be sent is about six messages per number per hour. They can also overshoot slightly under
+concurrency, because each start holds only its own provider's lock.
 
 Other limits on the same flow: 10 booking starts per IP per 15 minutes, 20 link views, confirmations and
 releases per IP per 15 minutes, 3 unconfirmed holds per contact, 5 booking starts per email address per

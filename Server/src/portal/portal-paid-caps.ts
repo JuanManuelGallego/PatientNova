@@ -27,8 +27,9 @@ export async function checkPaidCaps(
   now: Date,
 ): Promise<PaidCapReason | null> {
   const hourAgo = new Date(now.getTime() - ONE_HOUR_MS);
+  // Across providers: the recipient number is what the cap bounds, not the provider it was typed at.
   const perPhone = await tx.bookingRequest.count({
-    where: { userId, contactChannel: Channel.WHATSAPP, verifiedPhoneHash: phoneHash, createdAt: { gte: hourAgo } },
+    where: { contactChannel: Channel.WHATSAPP, verifiedPhoneHash: phoneHash, createdAt: { gte: hourAgo } },
   });
   if (perPhone >= PAID_CAP_LIMITS.perPhonePerHour) return 'phone-cap';
 

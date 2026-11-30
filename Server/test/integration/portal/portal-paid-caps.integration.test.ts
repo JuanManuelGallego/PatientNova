@@ -52,6 +52,14 @@ describe('checkPaidCaps', () => {
     expect(await check(p, n)).toBe('phone-cap');
   });
 
+  it('shares the 3 requests per number per hour across providers', async () => {
+    const a = await createLiveProvider();
+    const b = await createLiveProvider();
+    const n = number();
+    for (let i = 0; i < 3; i++) await row(a, n);
+    expect(await check(b, n)).toBe('phone-cap');
+  });
+
   it('counts distinct numbers per provider: the 31st new number in an hour is provider-paid-cap', async () => {
     const p = await createLiveProvider();
     for (let i = 0; i < 30; i++) await row(p, number());
