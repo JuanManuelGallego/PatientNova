@@ -110,11 +110,13 @@ export const googleConnectionRepository = {
 
 };
 
+export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
 export const googleOAuthStateRepository = {
   async create(userId: string, returnPath: string, client: TransactionClient = prisma) {
     const state = generateState();
     const stateHash = hashState(state);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + OAUTH_STATE_TTL_MS);
 
     await client.googleOAuthState.create({
       data: {

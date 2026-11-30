@@ -1,7 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { prisma } from '../../../src/utils/prisma/prisma-client.js';
-import { googleRouter } from '../../../src/google/google.routes.js';
-import { googleConnectionRepository, REQUIRED_SCOPE } from '../../../src/google/google-connection.repository.js';
+import { googleRouter, OAUTH_BINDING_COOKIE } from '../../../src/google/google.routes.js';
+import {
+  googleConnectionRepository,
+  googleOAuthStateRepository,
+  hashState,
+  OAUTH_STATE_TTL_MS,
+  REQUIRED_SCOPE,
+} from '../../../src/google/google-connection.repository.js';
 import { createTestUser, authReq, csrfHeaders, invokeRoute } from '../helpers.js';
 import { EntityType, ActionType } from '../../../generated/prisma/enums.ts';
 import { OAuth2Client } from 'google-auth-library';
@@ -186,17 +192,74 @@ describe('google routes (integration)', () => {
     });
 
     it('consumes valid state on provider denial and returns only a sanitized outcome', async () => {
-      const { state } = await (await import('../../../src/google/google-connection.repository.js')).googleOAuthStateRepository.create(userId, '/appointments');
-      const res = await invokeRoute(googleRouter, 'get', '/oauth/callback', baseReq({
-        query: { error: 'raw_provider_error', error_description: 'secret', state },
-      }));
+      const { state } = await googleOAuthStateRepository.create(userId, '/appointments');
+      const cookies = { [ OAUTH_BINDING_COOKIE ]: hashState(state) };
+      const res = await invokeRoute(googleRouter, 'get', '/oauth/callback', {
+        query: { error: 'raw_provider_error', error_description: 'secret', state }, cookies,
+      });
       const location = String(res.headers?.location ?? '');
       expect(location).toContain('error=authorization_denied');
       expect(location).not.toContain('raw_provider_error');
       expect(location).not.toContain('secret');
 
-      const replay = await invokeRoute(googleRouter, 'get', '/oauth/callback', baseReq({ query: { code: 'unused', state } }));
+      const replay = await invokeRoute(googleRouter, 'get', '/oauth/callback', { query: { code: 'unused', state }, cookies });
       expect(String(replay.headers?.location ?? '')).toContain('error=state_consumed');
+    });
+
+    describe('browser binding', () => {
+      let restore: () => void;
+      beforeEach(() => {
+        const proto = OAuth2Client.prototype as unknown as Record<string, unknown>;
+        const original = { getToken: proto.getToken, getTokenInfo: proto.getTokenInfo };
+        proto.getToken = vi.fn().mockResolvedValue({ tokens: { access_token: 'access', refresh_token: 'rt-consented' } });
+        proto.getTokenInfo = vi.fn().mockResolvedValue({ scopes: [ REQUIRED_SCOPE ] });
+        restore = () => Object.assign(proto, original);
+      });
+      afterEach(() => restore());
+
+      async function start() {
+        const res = await invokeRoute(googleRouter, 'post', '/oauth/start', baseReq({ body: { returnPath: '/appointments', isReconnect: true } }));
+        expect(res.statusCode).toBe(200);
+        const state = new URL((res.body as any).data.authUrl).searchParams.get('state')!;
+        return { state, binding: (res as any).cookies[ OAUTH_BINDING_COOKIE ] as { value: string; options: Record<string, unknown> } };
+      }
+
+      it('start sets an HttpOnly cookie scoped to the OAuth paths that expires with the state', async () => {
+        const { state, binding } = await start();
+        expect(binding.value).toBe(hashState(state));
+        expect(binding.options).toMatchObject({ httpOnly: true, secure: true, path: '/v1/google/oauth', maxAge: OAUTH_STATE_TTL_MS });
+      });
+
+      it('links the account when the starting browser completes consent, and clears the cookie', async () => {
+        const { state, binding } = await start();
+        const res = await invokeRoute(googleRouter, 'get', '/oauth/callback', {
+          query: { code: 'code', state }, cookies: { [ OAUTH_BINDING_COOKIE ]: binding.value },
+        });
+        expect(String(res.headers?.location ?? '')).toContain('success=true');
+        expect((res as any).cookies[ OAUTH_BINDING_COOKIE ].cleared).toBe(true);
+        expect((await googleConnectionRepository.findByUserId(userId))?.refreshToken).toBe('rt-consented');
+      });
+
+      it.each([
+        [ 'no cookie', () => ({}) ],
+        [ "another flow's cookie", () => ({ [ OAUTH_BINDING_COOKIE ]: hashState('another-state') }) ],
+        [ "another provider's session", async () => {
+          const other = await createTestUser({ role: 'ADMIN' });
+          return authReq({ id: other.id, email: other.email, role: 'ADMIN' }).cookies;
+        } ],
+      ])('refuses a callback with %s: no connection is written and the state is not consumed', async (_label, cookiesOf) => {
+        const { state, binding } = await start();
+        const res = await invokeRoute(googleRouter, 'get', '/oauth/callback', { query: { code: 'code', state }, cookies: await cookiesOf() });
+        const location = String(res.headers?.location ?? '');
+        expect(location).toContain('success=false');
+        expect(location).toContain('error=invalid_state');
+        expect(await googleConnectionRepository.findByUserId(userId)).toBeNull();
+
+        const own = await invokeRoute(googleRouter, 'get', '/oauth/callback', {
+          query: { code: 'code', state }, cookies: { [ OAUTH_BINDING_COOKIE ]: binding.value },
+        });
+        expect(String(own.headers?.location ?? '')).toContain('success=true');
+      });
     });
   });
 

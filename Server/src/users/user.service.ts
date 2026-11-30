@@ -10,6 +10,24 @@ import { schemaKeys } from '../utils/validation/schema-keys.js';
 const USER_DIFF_FIELDS = schemaKeys(updateUserSchema);
 const ADMIN_USER_DIFF_FIELDS = schemaKeys(superAdminUpdateUserSchema);
 
+/** Images are base64 data URLs: the audit row records that one is set, never its bytes. */
+const IMAGE_FIELDS = [ 'avatar', 'logo', 'altLogo' ] as const;
+const IMAGE_SET = 'Imagen';
+
+function withoutImages(values: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!values) return values;
+  const result = { ...values };
+  for (const field of IMAGE_FIELDS) {
+    if (field in result) result[ field ] = result[ field ] ? IMAGE_SET : null;
+  }
+  return result;
+}
+
+function auditDiff(before: unknown, after: unknown, fields: string[]) {
+  const diff = computeDiff(before as Record<string, unknown>, after as Record<string, unknown>, fields);
+  return { ...diff, fieldsBefore: withoutImages(diff.fieldsBefore), fieldsAfter: withoutImages(diff.fieldsAfter) };
+}
+
 export const userService = {
   findById: userRepository.findById.bind(userRepository),
   findMany: userRepository.findMany.bind(userRepository),
@@ -30,9 +48,7 @@ export const userService = {
         displayName: user.displayName,
         role: user.role,
         status: user.status,
-        avatar: user.avatar,
-        logo: user.logo,
-        altLogo: user.altLogo,
+        ...withoutImages({ avatar: user.avatar, logo: user.logo, altLogo: user.altLogo }),
         jobTitle: user.jobTitle,
         phoneNumber: user.phoneNumber,
         whatsappNumber: user.whatsappNumber,
@@ -52,7 +68,7 @@ export const userService = {
   async update(id: string, dto: UpdateUserDto, auditUserId: string) {
     const before = await userRepository.findById(id);
     const user = await userRepository.update(id, dto);
-    const diff = computeDiff(before as unknown as Record<string, unknown>, user as unknown as Record<string, unknown>, USER_DIFF_FIELDS);
+    const diff = auditDiff(before, user, USER_DIFF_FIELDS);
     await logAudit({
       entityType: EntityType.USER,
       entityId: id,
@@ -71,7 +87,7 @@ export const userService = {
     }
     const before = await userRepository.findById(id);
     const user = await userRepository.adminUpdate(id, dto);
-    const diff = computeDiff(before as unknown as Record<string, unknown>, user as unknown as Record<string, unknown>, ADMIN_USER_DIFF_FIELDS);
+    const diff = auditDiff(before, user, ADMIN_USER_DIFF_FIELDS);
     await logAudit({
       entityType: EntityType.USER,
       entityId: id,
@@ -139,9 +155,7 @@ export const userService = {
         displayName: user.displayName,
         role: user.role,
         status: user.status,
-        avatar: user.avatar,
-        logo: user.logo,
-        altLogo: user.altLogo,
+        ...withoutImages({ avatar: user.avatar, logo: user.logo, altLogo: user.altLogo }),
         jobTitle: user.jobTitle,
         phoneNumber: user.phoneNumber,
         whatsappNumber: user.whatsappNumber,

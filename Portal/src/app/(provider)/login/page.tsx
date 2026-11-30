@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { STATUS_ICONS } from "@/src/config/icons";
+import { sameOriginPath } from "@/src/utils/sameOriginPath";
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 
@@ -17,11 +18,7 @@ function LoginForm() {
   const [ password, setPassword ] = useState("");
   const [ showPassword, setShowPassword ] = useState(false);
 
-  const fromParam = searchParams.get("from");
-  const redirectTo =
-    fromParam && fromParam.startsWith("/") && !fromParam.startsWith("//")
-      ? fromParam
-      : "/dashboard";
+  const redirectTo = sameOriginPath(searchParams.get("from")) ?? "/dashboard";
 
   // The remembered user may outlive the session (the layout survives a proxy redirect here), and
   // trusting it would send the user straight back into that redirect, so confirm the session first.

@@ -149,7 +149,7 @@ async function seedEveryModel() {
   });
   track(expected, 'Appointment', appointment.id, appointmentPii);
 
-  const reminderPii = { to: 'ana@test.local', subject: 'Recordatorio', body: 'Su cita es mañana' };
+  const reminderPii = { to: 'ana@test.local', subject: 'Recordatorio', body: 'Su cita es mañana', contentVariables: { '1': 'Ana' } };
   const reminder = await prisma.reminder.create({
     data: {
       ...reminderPii,

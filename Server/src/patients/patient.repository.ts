@@ -2,6 +2,7 @@ import { Channel, type Patient, type Prisma, type RecordSource } from '../../gen
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
 import { PatientNotFoundError } from '../utils/errors/errors.js';
 import { PatientEmailConflictError } from './patient.errors.js';
+import { AppointmentTypeNotFoundError } from '../appointment-types/appointment-type.errors.js';
 import { buildPaginatedResult, paginate, type Paginated } from '../utils/api/pagination.js';
 import { emailHash } from '../utils/encryption/blind-index.js';
 import { MATCH_NOTHING, patientSearchWhere } from '../utils/encryption/pii-search.js';
@@ -19,6 +20,11 @@ type PatientWithRelations = Patient & {
   appointmentType: { id: string; name: string; defaultPrice: number | null } | null;
   patientType: { id: string; name: string };
 };
+
+async function requireOwnAppointmentType(db: TransactionClient, id: string, userId: string): Promise<void> {
+  const type = await db.appointmentType.findFirst({ where: { id, userId, isDeleted: false }, select: { id: true } });
+  if (!type) throw new AppointmentTypeNotFoundError(id);
+}
 
 const ENCRYPTED_SORT_FIELDS = new Set([ 'name', 'lastName', 'email' ]);
 type EncryptedSortField = 'name' | 'lastName' | 'email';
@@ -70,6 +76,7 @@ export interface CreatePatientOptions {
 
 export const patientRepository = {
   async create(dto: CreatePatientDto, userId: string, tx?: TransactionClient, opts: CreatePatientOptions = {}): Promise<Patient> {
+    if (dto.appointmentTypeId) await requireOwnAppointmentType(tx ?? prisma, dto.appointmentTypeId, userId);
     try {
       return await (tx ?? prisma).patient.create({
         data: {
@@ -167,12 +174,17 @@ export const patientRepository = {
         appointments: { take, orderBy: { startAt: 'desc' } },
         reminders: { take, orderBy: { sendAt: 'desc' } },
         medicalRecord: { select: { id: true } },
-        appointmentType: { select: { id: true, name: true, defaultPrice: true } },
+        appointmentType: { select: { id: true, name: true, defaultPrice: true, userId: true } },
         patientType: { select: { id: true, name: true } },
       },
     });
     if (!patient) throw new PatientNotFoundError(id);
-    return patient;
+    // Rows written before the ownership check may reference another provider's type.
+    const { appointmentType, ...rest } = patient;
+    const ownType = appointmentType?.userId === userId
+      ? { id: appointmentType.id, name: appointmentType.name, defaultPrice: appointmentType.defaultPrice }
+      : null;
+    return { ...rest, appointmentType: ownType };
   },
 
   async findMany(query: ListPatientsQuery, userId: string): Promise<Paginated<Patient>> {
@@ -214,7 +226,11 @@ export const patientRepository = {
     tx?: TransactionClient,
     extra: Pick<Prisma.PatientUpdateInput, 'whatsappUnverified'> = {},
   ): Promise<Patient> {
-    await patientRepository.findById(id, userId, tx);
+    const existing = await patientRepository.findById(id, userId, tx);
+    // Only a new value is checked: a type the provider deleted later stays on the patient through other edits.
+    if (dto.appointmentTypeId && dto.appointmentTypeId !== existing.appointmentTypeId) {
+      await requireOwnAppointmentType(tx ?? prisma, dto.appointmentTypeId, userId);
+    }
 
     try {
       const data = buildUpdateData(
