@@ -4,9 +4,10 @@ import { AuthProvider } from "@/src/providers/AuthContext";
 import LoginPage from "@/src/app/(provider)/login/page";
 
 const replace = vi.fn();
+let params = new URLSearchParams("from=/patients");
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams("from=/patients"),
+  useSearchParams: () => params,
 }));
 
 const fetchWithAuth = vi.fn();
@@ -24,6 +25,7 @@ function renderLogin() {
 }
 
 beforeEach(() => {
+  params = new URLSearchParams("from=/patients");
   replace.mockReset();
   fetchWithAuth.mockReset();
 });
@@ -46,5 +48,14 @@ describe("login page", () => {
     renderLogin();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/patients"));
+  });
+
+  it.each([ "/\\evil.example", "/\t/evil.example", "/.//evil.example" ])("sends %j to the dashboard, never off-site", async (from) => {
+    params = new URLSearchParams({ from });
+    fetchWithAuth.mockImplementation(async () => signedIn());
+
+    renderLogin();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
   });
 });
