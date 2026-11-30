@@ -98,6 +98,18 @@ describe('patient PII at rest', () => {
     expect(r!.subject).toMatch(ENC);
     expect(r!.toHash).toBe(emailHash('ana@test.local'));
 
+    const variables = { '1': 'María José', '2': 'Dra. Ruiz' };
+    const templated = await prisma.reminder.create({
+      data: {
+        channel: Channel.WHATSAPP, to: 'whatsapp:+573001234567', contentSid: 'HX123', contentVariables: variables, sendMode: 'SCHEDULED',
+        sendAt: new Date(Date.now() + 3_600_000), status: ReminderStatus.PENDING, patientId: p.id, userId,
+      },
+    });
+    const [ t ] = await prisma.$queryRaw<{ variables: string }[]>`SELECT "contentVariables" #>> '{}' AS "variables" FROM "reminders" WHERE "id" = ${templated.id}::uuid`;
+    expect(t!.variables).toMatch(ENC);
+    expect(templated.contentVariables).toEqual(variables);
+    expect((await prisma.reminder.findUniqueOrThrow({ where: { id: templated.id } })).contentVariables).toEqual(variables);
+
     const [ m ] = await prisma.$queryRaw<Record<string, unknown>[]>`SELECT "name", "birthPlace", "nameTokens" FROM "medical_records" WHERE "id" = ${record.id}::uuid`;
     expect(m!.name).toMatch(ENC);
     expect(m!.birthPlace).toMatch(ENC);
@@ -258,6 +270,27 @@ describe('pii backfill', () => {
 
     const second = await backfillPii();
     expect(second.every((r) => r.scanned === 0 && r.updated === 0)).toBe(true);
+  });
+
+  it('encrypts plaintext reminder contentVariables on rows already at the current PII_VERSION, idempotently', async () => {
+    const p = await newPatient();
+    const [ row ] = await prisma.$queryRaw<{ id: string; updatedAt: Date }[]>`
+      INSERT INTO "reminders" ("id", "channel", "to", "sendMode", "sendAt", "status", "patientId", "userId", "contentVariables", "piiVersion", "updatedAt")
+      VALUES (gen_random_uuid(), 'WHATSAPP', 'whatsapp:+573110001111', 'SCHEDULED', now(), 'SENT', ${p.id}::uuid, ${userId},
+        '{"1": "María José", "2": "Dra. Ruiz"}'::jsonb, ${PII_VERSION}::smallint, '2020-01-01T00:00:00Z')
+      RETURNING "id"::text AS "id", "updatedAt"`;
+
+    const first = await backfillPii();
+    expect(first.find((r) => r.model === 'Reminder.contentVariables')!.updated).toBe(1);
+
+    const [ raw ] = await prisma.$queryRaw<{ variables: string; updatedAt: Date }[]>`
+      SELECT "contentVariables" #>> '{}' AS "variables", "updatedAt" FROM "reminders" WHERE "id" = ${row!.id}::uuid`;
+    expect(raw!.variables).toMatch(ENC);
+    expect(raw!.updatedAt).toEqual(row!.updatedAt);
+    expect((await prisma.reminder.findUniqueOrThrow({ where: { id: row!.id } })).contentVariables).toEqual({ '1': 'María José', '2': 'Dra. Ruiz' });
+
+    const second = await backfillPii();
+    expect(second.find((r) => r.model === 'Reminder.contentVariables')).toMatchObject({ scanned: 0, updated: 0 });
   });
 
   it('rehashes rows written under an older PII_VERSION (prefix tokens added in v2)', async () => {

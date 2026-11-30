@@ -47,7 +47,8 @@ checklist items in section 5.
 
 1. **What is encrypted** (AES-256-GCM, `ENCRYPTION_KEY`, random IV): `Patient.name`, `lastName`,
    `email`, `whatsappNumber`, `smsNumber`; `Reminder.to`, `subject` (it can carry the patient's
-   name); `MedicalRecord.name`, `birthPlace` (the record's own copy of the patient's identity);
+   name), `body` and `contentVariables` (the template variables, which carry the patient's name;
+   rows written before it was encrypted are sealed by `pii:backfill`); `MedicalRecord.name`, `birthPlace` (the record's own copy of the patient's identity);
    `BookingRequest.email`, `verifiedPhone`, `name`, `lastName`, `phone`.
    The columns became `TEXT`; length limits live in the zod schemas.
 2. **Keys.** `BLIND_INDEX_KEY` (32 bytes hex, distinct from `ENCRYPTION_KEY`, required in production)

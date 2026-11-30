@@ -13,7 +13,7 @@ export const ENCRYPTED_FIELDS: Record<string, Set<string>> = {
   EvolutionNote: new Set([ "text" ]),
   Patient: new Set([ "name", "lastName", "email", "whatsappNumber", "smsNumber", "notes" ]),
   Appointment: new Set([ "notes" ]),
-  Reminder: new Set([ "to", "subject", "body" ]),
+  Reminder: new Set([ "to", "subject", "body", "contentVariables" ]),
   AuditLog: new Set([ "actorDisplayName", "description", "ipAddress", "fieldsBefore", "fieldsAfter" ]),
   GoogleConnection: new Set([ "refreshToken" ]),
   BookingRequest: new Set([ "email", "verifiedPhone", "name", "lastName" ]),
@@ -25,6 +25,7 @@ export const ENCRYPTED_FIELDS: Record<string, Set<string>> = {
  */
 export const ENCRYPTED_JSON_FIELDS: Record<string, Set<string>> = {
   AuditLog: new Set([ "fieldsBefore", "fieldsAfter" ]),
+  Reminder: new Set([ "contentVariables" ]),
 };
 
 export const BLIND_INDEXES: Record<string, Record<string, { column: string; derive: (value: string | null) => string | string[] | null }>> = {

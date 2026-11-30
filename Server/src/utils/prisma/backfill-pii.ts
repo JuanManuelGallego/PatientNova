@@ -65,6 +65,43 @@ async function backfillDocuments(keyring: Keyring | null, batchSize: number): Pr
   }
 }
 
+/**
+ * `reminders.contentVariables` became encrypted after rows were already at the current `piiVersion`, so the rows
+ * to do are the ones still holding a JSON object. The UPDATE lands only while the column is as read.
+ */
+async function backfillReminderVariables(keyring: Keyring | null, batchSize: number): Promise<BackfillResult> {
+  const result: BackfillResult = { model: 'Reminder.contentVariables', scanned: 0, updated: 0, skipped: 0 };
+  if (!keyring) return result;
+  let lastId = ZERO_UUID;
+
+  for (;;) {
+    const rows = await prisma.$queryRawUnsafe<{ id: string; variables: string }[]>(
+      `SELECT "id"::text AS "id", "contentVariables"::text AS "variables"
+       FROM "reminders"
+       WHERE jsonb_typeof("contentVariables") = 'object' AND "id" > CAST($1 AS uuid)
+       ORDER BY "id"
+       LIMIT ${Number(batchSize)}`,
+      lastId,
+    );
+    if (rows.length === 0) return result;
+    lastId = rows[ rows.length - 1 ]!.id;
+    result.scanned += rows.length;
+
+    for (const row of rows) {
+      const plaintext = JSON.stringify(JSON.parse(row.variables));
+      const changed = await prisma.$executeRawUnsafe(
+        `UPDATE "reminders" SET "contentVariables" = to_jsonb($1::text)
+         WHERE "id" = CAST($2 AS uuid) AND "contentVariables" = CAST($3 AS jsonb)`,
+        encrypt(plaintext, keyring),
+        row.id,
+        row.variables,
+      );
+      if (changed === 1) result.updated++;
+      else result.skipped++;
+    }
+  }
+}
+
 export async function backfillPii(opts: { batchSize?: number } = {}): Promise<BackfillResult[]> {
   const batchSize = opts.batchSize ?? 500;
   const keyring = activeKeyring();
@@ -135,6 +172,10 @@ export async function backfillPii(opts: { batchSize?: number } = {}): Promise<Ba
     results.push(result);
     logger.info(result, 'PII backfill finished for model');
   }
+
+  const variables = await backfillReminderVariables(keyring, batchSize);
+  results.push(variables);
+  logger.info(variables, 'PII backfill finished for model');
 
   const documents = await backfillDocuments(keyring, opts.batchSize ?? DOCUMENT_BATCH);
   results.push(documents);
