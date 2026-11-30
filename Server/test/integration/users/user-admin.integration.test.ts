@@ -3,6 +3,7 @@ import request from 'supertest';
 import app from '../../../src/app.js';
 import { prisma } from '../../../src/utils/prisma/prisma-client.js';
 import { createTestToken, createTestUser } from '../helpers.js';
+import { userService } from '../../../src/users/user.service.js';
 
 type SeededUser = Awaited<ReturnType<typeof createTestUser>>;
 
@@ -167,6 +168,23 @@ describe('super-admin user endpoints (integration)', () => {
       orderBy: { eventTimeUtc: 'desc' },
     });
     expect(audit.affectedFields).toEqual(expect.arrayContaining(['role', 'status', 'email']));
+  });
+
+  it('audits an image change without copying the image', async () => {
+    const image = `data:image/png;base64,${'A'.repeat(300_000)}`;
+    await userService.update(target.id, { avatar: image, firstName: 'Lucía' }, target.id);
+    await userService.update(target.id, { avatar: null }, target.id);
+
+    const [ set, cleared ] = await prisma.auditLog.findMany({
+      where: { entityType: 'USER', actionType: 'UPDATE', entityId: target.id },
+      orderBy: { eventTimeUtc: 'asc' },
+    });
+    expect(set!.affectedFields).toEqual(expect.arrayContaining([ 'avatar', 'firstName' ]));
+    expect(set!.fieldsBefore).toMatchObject({ avatar: null });
+    expect(set!.fieldsAfter).toMatchObject({ avatar: 'Imagen', firstName: 'Lucía' });
+    expect(cleared!.fieldsBefore).toEqual({ avatar: 'Imagen' });
+    expect(cleared!.fieldsAfter).toEqual({ avatar: null });
+    expect(JSON.stringify(set!.fieldsAfter).length).toBeLessThan(1_000);
   });
 
   it('forbids ADMIN', async () => {
