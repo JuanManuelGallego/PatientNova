@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { STATUS_ICONS } from "@/src/config/icons";
 import { settingsHref } from "@/src/config/navigation";
 import { OAUTH_POPUP_CHANNEL_KEY, OAUTH_REDIRECT_KEY } from "@/src/hooks/useGoogleOAuthPopup";
-import type { OAuthCompletionResult } from "@/src/types/Google";
+import { OAUTH_RETURN_PATHS, type OAuthCompletionResult } from "@/src/types/Google";
 
 function notifyCompletion(message: OAuthCompletionResult & { type: string }) {
   let notified = false;
@@ -37,7 +37,8 @@ function GoogleOAuthCompleteContent() {
 
   const success = searchParams.get("success");
   const error = searchParams.get("error");
-  const rp = searchParams.get("returnPath");
+  const requestedPath = searchParams.get("returnPath");
+  const rp = requestedPath && OAUTH_RETURN_PATHS.includes(requestedPath) ? requestedPath : null;
 
   useEffect(() => {
     if (notifiedRef.current) return;

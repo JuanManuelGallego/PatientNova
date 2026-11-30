@@ -22,6 +22,9 @@ export interface GoogleDisconnectResponse {
   success: boolean;
 }
 
+/** Mirrors `ALLOWED_RETURN_PATHS` in `Server/src/google/google-oauth.service.ts`. */
+export const OAUTH_RETURN_PATHS: readonly string[] = [ "/appointments", "/settings", "/settings/integrations", "/" ];
+
 export interface OAuthCompletionResult {
   success: boolean;
   returnPath?: string;

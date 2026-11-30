@@ -94,4 +94,27 @@ describe("GoogleOAuthCompletePage", () => {
     act(() => back.click());
     expect(replace).toHaveBeenCalledWith("/settings/integrations");
   });
+
+  it.each([ "https://evil.example", "//evil.example", "/\\evil.example" ])("never navigates to the returnPath %j", async (returnPath) => {
+    params = new URLSearchParams({ success: "false", error: "callback_failed", returnPath });
+    Object.defineProperty(window, "opener", { configurable: true, value: null });
+    const close = vi.spyOn(window, "close").mockImplementation(() => undefined);
+    render(<GoogleOAuthCompletePage />);
+
+    const buttons = await screen.findAllByRole("button", { name: "Cerrar ventana" });
+    act(() => buttons[ 0 ]!.click());
+    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Volver a Patient Nova" })).toBeNull();
+  });
+
+  it("falls back to integrations after a redirect-flow success with a foreign returnPath", async () => {
+    params = new URLSearchParams({ success: "true", returnPath: "https://evil.example" });
+    Object.defineProperty(window, "opener", { configurable: true, value: null });
+    sessionStorage.setItem("patientnova-google-oauth-redirect", "1");
+    await act(async () => { render(<GoogleOAuthCompletePage />); });
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/settings/integrations");
+  });
 });
