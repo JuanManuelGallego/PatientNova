@@ -9,6 +9,9 @@ import { googleOAuthService } from './google-oauth.service.js';
 import { googleMeetService } from './google-meet.service.js';
 import { verifyConnection } from './google-connection.service.js';
 import { GoogleOAuthError } from './google-errors.js';
+import { hashState, OAUTH_STATE_TTL_MS } from './google-connection.repository.js';
+import { authService } from '../auth/auth.service.js';
+import { safeEqual } from '../utils/security/safe-equal.js';
 
 export const googleRouter = Router();
 
@@ -63,10 +66,16 @@ googleRouter.post('/connection/verify', authenticate, requireAdmin, verifyLimit,
   ok(res, await googleOAuthService.getConnectionStatus(req.user!.id));
 }));
 
+// The state alone would let whoever completes consent in any browser link their Google account to the
+// provider that started the flow; the callback also requires this cookie from the starting browser.
+export const OAUTH_BINDING_COOKIE = 'google_oauth_binding';
+const bindingCookieOptions = () => ({ ...authService.getCookieDefaults(), path: '/v1/google/oauth' });
+
 googleRouter.post('/oauth/start', authenticate, requireAdmin, asyncHandler(async (req: Request, res: Response) => {
   validateOrigin(req);
   const { returnPath = '/appointments', isReconnect = false } = req.body ?? {};
-  const { authUrl } = await googleOAuthService.generateAuthUrl(req.user!.id, returnPath, isReconnect);
+  const { authUrl, state } = await googleOAuthService.generateAuthUrl(req.user!.id, returnPath, isReconnect);
+  res.cookie(OAUTH_BINDING_COOKIE, hashState(state), { ...bindingCookieOptions(), maxAge: OAUTH_STATE_TTL_MS });
   ok(res, { authUrl });
 }));
 
@@ -85,6 +94,15 @@ googleRouter.get('/oauth/callback', oauthCallbackLimit, asyncHandler(async (req:
     logger.warn('OAuth callback missing state');
     completionUrl.searchParams.set('success', 'false');
     completionUrl.searchParams.set('error', 'missing_parameters');
+    return res.redirect(completionUrl.toString());
+  }
+
+  const binding: unknown = req.cookies?.[ OAUTH_BINDING_COOKIE ];
+  res.clearCookie(OAUTH_BINDING_COOKIE, bindingCookieOptions());
+  if (typeof binding !== 'string' || !safeEqual(binding, hashState(state))) {
+    logger.warn('OAuth callback not from the browser that started it');
+    completionUrl.searchParams.set('success', 'false');
+    completionUrl.searchParams.set('error', 'invalid_state');
     return res.redirect(completionUrl.toString());
   }
 
