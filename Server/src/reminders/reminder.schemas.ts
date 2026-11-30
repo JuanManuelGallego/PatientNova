@@ -19,8 +19,6 @@ export const createReminderSchema = z
     contentSid: z.string().optional(),
     contentVariables: contentVariablesSchema,
     sendAt: futureDate,
-    status: z.enum(ReminderStatus).optional().default(ReminderStatus.PENDING),
-    messageId: z.string().optional(),
     patientId: z.uuid(),
     appointmentId: z.uuid().optional(),
     body: z.string().max(1000).optional(),
@@ -46,11 +44,9 @@ export const updateReminderSchema = z
     channel: z.enum(Channel).optional(),
     contentVariables: contentVariablesSchema,
     contentSid: z.string().nullish().optional(),
-    status: z.enum(ReminderStatus).optional(),
-    error: z.string().max(1000).optional(),
+    status: z.enum([ ReminderStatus.PENDING, ReminderStatus.CANCELLED ]).optional(),
     sendMode: z.enum(ReminderMode).optional(),
     sendAt: futureDate.optional(),
-    messageId: z.string().optional(),
     body: z.string().max(1000).optional(),
     subject: z.string().max(255).optional(),
   })
@@ -80,7 +76,10 @@ export const reminderStatsSchema = z.object({
   dateTo: z.iso.datetime().optional(),
 }).extend(includeDeletedQuery.shape);
 
-export type CreateReminderDto = z.infer<typeof createReminderSchema>;
-export type UpdateReminderDto = z.infer<typeof updateReminderSchema>;
+// Delivery state (status past PENDING, messageId, error) comes only from the send path, never from the
+// provider API: a WhatsApp reply is bound to a reminder by its messageId.
+type DeliveryState = { status?: ReminderStatus | undefined; messageId?: string | undefined; error?: string | undefined };
+export type CreateReminderDto = z.infer<typeof createReminderSchema> & Omit<DeliveryState, 'error'>;
+export type UpdateReminderDto = Omit<z.infer<typeof updateReminderSchema>, 'status'> & DeliveryState;
 export type ListRemindersQuery = z.infer<typeof listRemindersSchema>;
 export type ReminderStatsQuery = z.infer<typeof reminderStatsSchema>;

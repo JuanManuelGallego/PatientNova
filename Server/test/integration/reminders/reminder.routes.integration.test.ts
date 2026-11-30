@@ -128,6 +128,58 @@ describe('reminder routes (integration)', () => {
     expect((res.body as any).data.body).toBe('Updated text');
   });
 
+  describe('delivery state is not provider-writable', () => {
+    it.each([ ReminderStatus.SENT, ReminderStatus.QUEUED, ReminderStatus.FAILED ])('PATCH /:id refuses status %s', async (status) => {
+      const created = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
+      const id = (created.body as any).data.id;
+
+      const res = await invokeRoute(reminderRouter, 'patch', `/${id}`, baseReq({ params: { id }, body: { status } }));
+
+      expect(res.statusCode).toBe(400);
+      const stored = await prisma.reminder.findUniqueOrThrow({ where: { id } });
+      expect(stored.status).toBe(ReminderStatus.PENDING);
+      expect(stored.sentAt).toBeNull();
+    });
+
+    it('PATCH /:id ignores messageId and error', async () => {
+      const created = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
+      const id = (created.body as any).data.id;
+
+      const res = await invokeRoute(
+        reminderRouter, 'patch', `/${id}`,
+        baseReq({ params: { id }, body: { body: 'Updated text', messageId: 'SMforged', error: 'forged' } }),
+      );
+
+      expect(res.statusCode).toBe(200);
+      const stored = await prisma.reminder.findUniqueOrThrow({ where: { id } });
+      expect(stored.messageId).toBeNull();
+      expect(stored.error).toBeNull();
+    });
+
+    it('POST / ignores status and messageId', async () => {
+      const res = await invokeRoute(
+        reminderRouter, 'post', '/',
+        baseReq({ body: createBody({ status: ReminderStatus.SENT, messageId: 'SMforged' }) }),
+      );
+
+      expect(res.statusCode).toBe(201);
+      const stored = await prisma.reminder.findUniqueOrThrow({ where: { id: (res.body as any).data.id } });
+      expect(stored.status).toBe(ReminderStatus.PENDING);
+      expect(stored.messageId).toBeNull();
+      expect(stored.sentAt).toBeNull();
+    });
+
+    it.each([ ReminderStatus.PENDING, ReminderStatus.CANCELLED ])('PATCH /:id still accepts status %s', async (status) => {
+      const created = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
+      const id = (created.body as any).data.id;
+
+      const res = await invokeRoute(reminderRouter, 'patch', `/${id}`, baseReq({ params: { id }, body: { status } }));
+
+      expect(res.statusCode).toBe(200);
+      expect((res.body as any).data.status).toBe(status);
+    });
+  });
+
   it('POST /:id/cancel cancels a PENDING reminder', async () => {
     const created = await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
     const id = (created.body as any).data.id;

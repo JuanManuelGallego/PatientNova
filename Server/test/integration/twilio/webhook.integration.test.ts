@@ -19,6 +19,7 @@ let userId: string;
 let patientId: string;
 let apptId: string;
 const PHONE = '+57300123456';
+const SID = 'SMreminder';
 
 beforeEach(async () => {
   const user = await createTestUser();
@@ -53,6 +54,7 @@ beforeEach(async () => {
       sendAt: new Date(Date.now() - 60_000),
       sentAt: new Date(Date.now() - 60_000),
       status: ReminderStatus.SENT,
+      messageId: SID,
       patientId,
       userId,
       appointmentId: apptId,
@@ -62,7 +64,7 @@ beforeEach(async () => {
 
 describe('twilioWebhookService (integration)', () => {
   it('confirms a scheduled appointment via a confirm button payload', async () => {
-    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'confirm' });
+    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'confirm', repliedToSid: SID });
     expect(result.success).toBe(true);
 
     const appt = await prisma.appointment.findUnique({ where: { id: apptId } });
@@ -71,7 +73,7 @@ describe('twilioWebhookService (integration)', () => {
   });
 
   it('cancels a scheduled appointment via a cancel button payload', async () => {
-    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'cancel' });
+    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'cancel', repliedToSid: SID });
     expect(result.success).toBe(true);
 
     const appt = await prisma.appointment.findUnique({ where: { id: apptId } });
@@ -80,7 +82,7 @@ describe('twilioWebhookService (integration)', () => {
   });
 
   it('records the patient as the canceller and audits in the same transaction', async () => {
-    await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'cancel' });
+    await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'cancel', repliedToSid: SID });
 
     const appt = await prisma.appointment.findUnique({ where: { id: apptId } });
     expect(appt!.cancelledBy).toBe(CancelledBy.PATIENT);
@@ -96,7 +98,7 @@ describe('twilioWebhookService (integration)', () => {
     await prisma.appointment.update({ where: { id: apptId }, data });
     const before = await prisma.appointment.findUnique({ where: { id: apptId } });
 
-    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'confirm' });
+    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'confirm', repliedToSid: SID });
 
     expect(result).toEqual({ success: false, message: 'Appointment not modifiable' });
     const after = await prisma.appointment.findUnique({ where: { id: apptId } });
@@ -107,7 +109,7 @@ describe('twilioWebhookService (integration)', () => {
   it('a stale cancel does not touch a completed, paid appointment', async () => {
     await prisma.appointment.update({ where: { id: apptId }, data: { status: AppointmentStatus.COMPLETED, paid: true } });
 
-    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'cancel' });
+    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'cancel', repliedToSid: SID });
 
     expect(result.success).toBe(false);
     const appt = await prisma.appointment.findUnique({ where: { id: apptId } });
@@ -131,7 +133,7 @@ describe('twilioWebhookService (integration)', () => {
       userId,
     );
 
-    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'confirm' });
+    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'confirm', repliedToSid: SID });
 
     expect(result.message).toBe('Appointment not modifiable');
     const appt = await prisma.appointment.findUnique({ where: { id: apptId } });
@@ -139,7 +141,7 @@ describe('twilioWebhookService (integration)', () => {
   });
 
   it('ignores an unknown intent', async () => {
-    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'hello' });
+    const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'hello', repliedToSid: SID });
     expect(result.success).toBe(false);
 
     const appt = await prisma.appointment.findUnique({ where: { id: apptId } });
@@ -147,7 +149,7 @@ describe('twilioWebhookService (integration)', () => {
   });
 
   it('ignores a payload with no matching active reminder', async () => {
-    const result = await twilioWebhookService.processWhatsAppReply({ from: 'whatsapp:+59999999999', buttonPayload: 'confirm' });
+    const result = await twilioWebhookService.processWhatsAppReply({ from: 'whatsapp:+59999999999', buttonPayload: 'confirm', repliedToSid: SID });
     expect(result.success).toBe(false);
 
     const appt = await prisma.appointment.findUnique({ where: { id: apptId } });
@@ -175,7 +177,7 @@ describe('twilioWebhookService (integration)', () => {
     }
 
     async function cancelAndReadReply(): Promise<string> {
-      const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'cancel' });
+      const result = await twilioWebhookService.processWhatsAppReply({ from: `whatsapp:${PHONE}`, buttonPayload: 'cancel', repliedToSid: SID });
       expect(result.success).toBe(true);
       const calls = vi.mocked(sendWhatsAppFreeForm).mock.calls;
       expect(calls).toHaveLength(1);
