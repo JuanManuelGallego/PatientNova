@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, CalendarX, Clock, Send } from "lucide-react";
+import { CalendarCheck, CalendarX, Clock, Send, type LucideIcon } from "lucide-react";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useConfirmBooking, useConfirmationView } from "@/src/api/portal/useBookingConfirmation";
 import type { BookingConfirmationView, PortalAppointment } from "@/src/types/PortalBooking";
@@ -10,7 +10,7 @@ import { downloadAppointmentIcs } from "@/src/utils/appointmentCalendar";
 import { fmtLongDayTime } from "@/src/utils/publicBooking";
 import { browserTimezone } from "@/src/utils/TimeUtils";
 import { ProviderContactNotice } from "./ProviderContactNotice";
-import { StateIcon } from "./PublicChrome";
+import { StateHeader } from "./PublicChrome";
 import { ErrorState, PublicPageShell, Unavailable } from "./PublicStates";
 import styles from "./Portal.module.css";
 
@@ -103,9 +103,10 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
             <p>{placeOf(view)}</p>
         </div>
     );
-    const title = (text: string) => (
-        <h1 id="confirmation-title" ref={heading} tabIndex={-1} className={styles.title}>{text}</h1>
-    );
+    const title = (text: string, icon?: LucideIcon) => {
+        const h1 = <h1 id="confirmation-title" ref={heading} tabIndex={-1} className={styles.title}>{text}</h1>;
+        return icon ? <StateHeader icon={icon}>{h1}</StateHeader> : h1;
+    };
     const card = (testId: string, children: React.ReactNode) => (
         <section className={`dash-card ${styles.card}`} aria-labelledby="confirmation-title" data-testid={testId}>{children}</section>
     );
@@ -126,8 +127,7 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "confirmed":
             return card("confirmation-confirmed", (
                 <>
-                    <StateIcon icon={CalendarCheck} />
-                    {title("Tu cita está confirmada")}
+                    {title("Tu cita está confirmada", CalendarCheck)}
                     {summary}
                     <button type="button" className="btn-secondary" onClick={() => downloadAppointmentIcs(calendarEntry(view), view.providerName, zone)}>
                         Agregar al calendario
@@ -138,9 +138,8 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "requested":
             return card("confirmation-requested", (
                 <>
-                    <StateIcon icon={Send} />
-                    {title("Solicitud enviada")}
-                    <p className={styles.lead}>Solicitud enviada. {view.providerName} te avisará cuando la confirme.</p>
+                    {title("Solicitud enviada", Send)}
+                    <p className={styles.lead}>{view.providerName} te avisará cuando la confirme.</p>
                     {summary}
                     <ProviderContactNotice provider={contact} />
                 </>
@@ -148,8 +147,7 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "expired":
             return card("confirmation-expired", (
                 <>
-                    <StateIcon icon={Clock} />
-                    {title("El enlace venció")}
+                    {title("El enlace venció", Clock)}
                     <p className={styles.lead}>Este enlace venció y el horario quedó libre.</p>
                     {view.providerSlug && (
                         <Link href={`/book/${encodeURIComponent(view.providerSlug)}`} className={`btn-primary ${styles.submit} ${styles.linkCta}`}>
@@ -162,8 +160,7 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "unavailable":
             return card("confirmation-unavailable", (
                 <>
-                    <StateIcon icon={CalendarX} />
-                    {title("No pudimos confirmar tu cita")}
+                    {title("No pudimos confirmar tu cita", CalendarX)}
                     <p className={styles.lead}>No pudimos confirmar tu cita en línea. Comunícate directamente con {view.providerName}.</p>
                     <ProviderContactNotice provider={contact} />
                 </>

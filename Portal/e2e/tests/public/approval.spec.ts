@@ -29,7 +29,7 @@ test.describe('approval mode: the link sends the request, the provider approves 
         const a = await pickSlot(page, SLUG);
         await expect(page.getByTestId('booking-approval-note')).toBeVisible();
         await requestByEmail(page, email, 'Enviar solicitud');
-        await expect(page.getByTestId('booking-pending')).toContainText('Tu solicitud todavía no se ha enviado');
+        await expect(page.getByTestId('booking-pending')).toContainText('Confirma tu solicitud con el enlace que enviamos a');
         const linkA = await latestLink(email);
         expect(await subjects(email)).toContain(`Confirma tu solicitud de cita con ${PROVIDER_NAME}`);
 

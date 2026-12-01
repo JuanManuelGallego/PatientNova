@@ -78,7 +78,7 @@ export function BookingFlow({ slug, provider }: { slug: string; provider: Public
         return (
             <div className={styles.layout}>
                 {header}
-                <BookingResult slug={slug} provider={provider} pending={pending} timezone={timezone} onCorrect={() => setPending(null)} />
+                <BookingResult slug={slug} provider={provider} pending={pending} onCorrect={() => setPending(null)} />
                 {profileSheet}
             </div>
         );

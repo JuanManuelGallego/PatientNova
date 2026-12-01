@@ -4,7 +4,6 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useStartBooking } from "@/src/api/portal/useBookingConfirmation";
 import { TurnstileWidget, type TurnstileHandle } from "@/src/components/TurnstileWidget";
-import { accessNotice } from "@/src/config/consentText";
 import type { BookingPending, StartBookingRequest } from "@/src/types/PortalBooking";
 import { PATIENT_NAME_MAX } from "@/src/types/Patient";
 import type { PublicAppointmentType, PublicLocation, PublicProvider, PublicSlot } from "@/src/types/PublicBooking";
@@ -158,7 +157,7 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
                     {shown.lastName && <span id={errorId("lastName")} className={portal.fieldError}>Escribe tus apellidos.</span>}
                 </div>
                 <ContactChoiceField channels={channels} channel={channel} email={email} whatsapp={whatsapp} invalid={shown.contact}
-                    hint={accessNotice(provider)} inputRef={contactRef}
+                    inputRef={contactRef}
                     onChannel={chooseChannel} onEmail={(value) => onForm({ email: value })} onWhatsapp={(value) => onForm({ whatsapp: value })}
                     onTouched={() => setTouched({ contact: true })} />
                 <div className={portal.legal}>
@@ -167,11 +166,11 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
                             <input ref={consentRef} type="checkbox" checked={consent} onChange={(e) => onForm({ consent: e.target.checked })}
                                 aria-invalid={shown.consent || undefined}
                                 aria-describedby={[ shown.consent && errorId("consent"), consentDescribedBy(`${ids}-consent`) ].filter(Boolean).join(" ")} />
-                            <ConsentLabel provider={provider}  />
+                            <ConsentLabel />
                         </label>
                         {shown.consent && (
                             <span id={errorId("consent")} className={`${portal.fieldError} ${portal.checkboxError}`}>
-                                Marca la autorización para continuar, o contacta directamente a la clínica.
+                                Acepta las condiciones para continuar, o contacta directamente a la clínica.
                             </span>
                         )}
                         <ConsentDisclosure provider={provider} idPrefix={`${ids}-consent`} className={portal.checkboxNote} />

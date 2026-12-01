@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessNotice, consentLabel, consentNotice, controllerLine, SENSITIVE_DATA_LINE } from "@/src/config/consentText";
+import { accessNotice, authorizationDetail, consentLabel, consentNotice, controllerLine, SENSITIVE_DATA_LINE } from "@/src/config/consentText";
 
 const provider = {
     displayName: "Dra. Pérez",
@@ -11,7 +11,7 @@ const provider = {
 describe("consent text", () => {
     it("names the legal controller, not only the public name", () => {
         expect(controllerLine(provider)).toContain("Responsable del tratamiento: Consultorio Pérez S.A.S., datos@perez.co.");
-        expect(consentLabel(provider)).toContain("Autorizo expresamente a Consultorio Pérez S.A.S.");
+        expect(authorizationDetail(provider)).toContain("Autorizo expresamente a Consultorio Pérez S.A.S.");
         expect(accessNotice(provider)).toContain("Consultorio Pérez S.A.S.");
     });
 
@@ -20,7 +20,8 @@ describe("consent text", () => {
         expect(SENSITIVE_DATA_LINE).toBe("Los datos de salud son datos sensibles: no estás obligado a autorizar su tratamiento.");
         expect(notice).toContain("Este portal es voluntario");
         expect(notice).toContain("+573001112222, Lunes a viernes, 8:00 a 17:00");
-        expect(consentLabel(provider)).toContain("datos de salud");
+        expect(consentLabel()).toBe("Acepto las Condiciones del portal y la Política de privacidad, incluido el tratamiento de mis datos de salud.");
+        expect(authorizationDetail(provider)).toContain("datos de salud");
     });
 
     it("names Patient Nova's role and the patient's rights beside the checkbox", () => {
@@ -37,6 +38,6 @@ describe("consent text", () => {
     it("falls back to the public name while the legal identity is missing", () => {
         const bare = { ...provider, legal: null };
         expect(controllerLine(bare)).toMatch(/^Responsable del tratamiento: Dra\. Pérez\. Patient Nova/);
-        expect(consentLabel(bare)).toContain("Autorizo expresamente a Dra. Pérez");
+        expect(authorizationDetail(bare)).toContain("Autorizo expresamente a Dra. Pérez");
     });
 });

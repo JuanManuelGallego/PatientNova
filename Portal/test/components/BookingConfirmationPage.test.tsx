@@ -138,7 +138,7 @@ describe("BookingConfirmationPage", () => {
     it("requested: says the provider will answer", async () => {
         handlers.view = () => ok(view({ state: "requested", approvalRequired: true }));
         render(<BookingConfirmationPage token={TOKEN} />);
-        expect(await screen.findByText("Solicitud enviada. Dra. Ana Pública te avisará cuando la confirme.")).toBeInTheDocument();
+        expect(await screen.findByText("Dra. Ana Pública te avisará cuando la confirme.")).toBeInTheDocument();
         expect(screen.getByTestId("provider-contact")).toBeInTheDocument();
     });
 

@@ -137,22 +137,32 @@ describe("PatientDetailsStep", () => {
         expect(screen.queryByLabelText("Número de WhatsApp")).not.toBeInTheDocument();
         expect(screen.getByRole("checkbox")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Resolver captcha" })).toHaveAttribute("data-action", "booking");
-        const accessHint = "Al reservar pides a Consultorio Prueba S.A.S. que use este contacto para enviarte, mediante Patient Nova, el enlace de confirmación.";
-        expect(screen.getByLabelText("Correo electrónico")).toHaveAccessibleDescription(accessHint);
-        expect(screen.getByTestId("consent-sensitive")).toBeVisible();
-        expect(screen.getByTestId("consent-notice")).not.toBeVisible();
-        expect(screen.getByRole("checkbox")).toHaveAccessibleDescription(
-            /no estás obligado a autorizar su tratamiento.*Este portal es voluntario.*Responsable del tratamiento: Consultorio Prueba S\.A\.S\./,
-        );
+        expect(screen.getByRole("checkbox", {
+            name: "Acepto las Condiciones del portal y la Política de privacidad, incluido el tratamiento de mis datos de salud.",
+        })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Condiciones del portal" })).toHaveAttribute("href", "/patient-terms");
+        expect(screen.getByRole("link", { name: "Política de privacidad" })).toHaveAttribute("href", "/privacy-policy");
+        expect(screen.getByLabelText("Correo electrónico")).not.toHaveAccessibleDescription();
+        for (const layer of [ "consent-authorization", "consent-access", "consent-sensitive", "consent-notice", "consent-controller" ]) {
+            expect(screen.getByTestId(layer)).not.toBeVisible();
+        }
+        expect(screen.getByRole("checkbox")).toHaveAccessibleDescription(new RegExp([
+            "Autorizo expresamente a Consultorio Prueba S\\.A\\.S\\.",
+            "Al reservar pides a Consultorio Prueba S\\.A\\.S\\. que use este contacto",
+            "no estás obligado a autorizar su tratamiento",
+            "Este portal es voluntario",
+            "Responsable del tratamiento: Consultorio Prueba S\\.A\\.S\\.",
+        ].join(".*")));
         const toggle = screen.getByRole("button", { name: "Ver detalles" });
         expect(toggle).toHaveAttribute("aria-expanded", "false");
         await user.click(toggle);
         expect(toggle).toHaveAttribute("aria-expanded", "true");
-        expect(screen.getByTestId("consent-notice")).toBeVisible();
-        expect(screen.getByTestId("consent-controller")).toBeVisible();
+        for (const layer of [ "consent-authorization", "consent-access", "consent-sensitive", "consent-notice", "consent-controller" ]) {
+            expect(screen.getByTestId(layer)).toBeVisible();
+        }
 
         await user.click(within(channels).getByRole("button", { name: "WhatsApp" }));
-        expect(screen.getByLabelText("Número de WhatsApp")).toHaveAccessibleDescription(`Por ejemplo: 300 123 4567. ${accessHint}`);
+        expect(screen.getByLabelText("Número de WhatsApp")).toHaveAccessibleDescription("Por ejemplo: 300 123 4567.");
         expect(screen.queryByLabelText("Correo electrónico")).not.toBeInTheDocument();
     });
 
@@ -219,7 +229,7 @@ describe("PatientDetailsStep", () => {
         expect(screen.getByLabelText("Nombre")).toHaveAccessibleDescription("Escribe tu nombre.");
         expect(screen.getByText("Escribe tus apellidos.")).toBeInTheDocument();
         expect(screen.getByText("Escribe un correo válido.")).toBeInTheDocument();
-        expect(screen.getByText("Marca la autorización para continuar, o contacta directamente a la clínica.")).toBeInTheDocument();
+        expect(screen.getByText("Acepta las condiciones para continuar, o contacta directamente a la clínica.")).toBeInTheDocument();
         expect(calls(START)).toHaveLength(0);
     });
 
@@ -315,23 +325,26 @@ describe("PatientDetailsStep", () => {
         await fillByEmail(user, "Enviar solicitud");
 
         expect(await screen.findByRole("heading", { name: "Revisa tu correo" })).toHaveFocus();
-        expect(screen.getByTestId("booking-pending")).toHaveTextContent("Tu solicitud todavía no se ha enviado.");
+        expect(screen.getByTestId("pending-instructions")).toHaveTextContent(
+            "Confirma tu solicitud con el enlace que enviamos a ana@example.com en los próximos 15 minutos.",
+        );
     });
 });
 
 describe("BookingResult", () => {
-    it("the result says the appointment is not confirmed until the link is clicked and names where it went", async () => {
+    it("the result asks for the click within 15 minutes, names where the link went and does not repeat the time", async () => {
         const user = userEvent.setup();
         render(<PublicBookingPage slug="dra-ana" />);
         await toDetails(user);
         await fillByEmail(user);
 
         expect(await screen.findByRole("heading", { name: "Revisa tu correo" })).toHaveFocus();
-        expect(screen.getByTestId("booking-pending")).toHaveTextContent(
-            "Tu cita todavía no está confirmada. Te enviamos un enlace a ana@example.com. Ábrelo y confirma en los próximos 15 minutos; si no, el horario quedará libre.",
+        expect(screen.getByTestId("pending-instructions")).toHaveTextContent(
+            "Confirma tu cita con el enlace que enviamos a ana@example.com en los próximos 15 minutos.",
         );
         expect(screen.queryByText(/Tu cita quedó reservada/)).not.toBeInTheDocument();
-        expect(screen.getByTestId("booking-pending")).toHaveTextContent("Revisa tu carpeta de spam o correo no deseado.");
+        expect(screen.getByTestId("booking-pending")).toHaveTextContent("¿No lo ves? Revisa tu carpeta de spam.");
+        expect(screen.queryByTestId("pending-time")).not.toBeInTheDocument();
     });
 
     it("names the WhatsApp number when the link went there", async () => {
@@ -421,29 +434,18 @@ describe("BookingResult", () => {
         for (const [ url ] of fetchMock.mock.calls) expect(String(url)).not.toContain("release-token-1");
     });
 
-    it("shows the provider contact and no \"Ver mis citas\" when selfServe is false", async () => {
+    it("leaves the provider's contact to the profile, with \"Ver mis citas\" only under self-serve", async () => {
         server.provider = { ...baseProvider, selfServe: false, reschedulePolicy: null, phone: "+573001230000", whatsapp: "+573001239999" };
         const user = userEvent.setup();
-        render(<PublicBookingPage slug="dra-ana" />);
-        await toDetails(user);
-        await fillByEmail(user);
-        await screen.findByRole("heading", { name: "Revisa tu correo" });
-
-        const notice = screen.getByTestId("provider-contact");
-        expect(notice).toHaveTextContent("Para cancelar o cambiar tu cita, comunícate directamente con Dra. Ana Pública");
-        expect(within(notice).getByRole("link", { name: /Llamar/ })).toHaveAttribute("href", "tel:+573001230000");
-        expect(within(notice).getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", "https://wa.me/573001239999");
-        expect(screen.queryAllByRole("link", { name: "Ver mis citas" })).toHaveLength(0);
-    });
-
-    it("shows nothing for the contact when the provider has no public number, and Ver mis citas with self-serve", async () => {
-        const user = userEvent.setup();
-        server.provider = { ...baseProvider, selfServe: false, reschedulePolicy: null };
         const first = render(<PublicBookingPage slug="dra-ana" />);
         await toDetails(user);
         await fillByEmail(user);
         await screen.findByRole("heading", { name: "Revisa tu correo" });
-        expect(screen.queryByTestId("provider-contact")).not.toBeInTheDocument();
+
+        const result = screen.getByTestId("booking-pending");
+        expect(within(result).queryByRole("link", { name: /Llamar|WhatsApp/ })).not.toBeInTheDocument();
+        expect(result).not.toHaveTextContent(/comunícate directamente/);
+        expect(screen.queryAllByRole("link", { name: "Ver mis citas" })).toHaveLength(0);
         first.unmount();
         window.history.replaceState(null, "");
 
@@ -453,6 +455,5 @@ describe("BookingResult", () => {
         await fillByEmail(user);
         await screen.findByRole("heading", { name: "Revisa tu correo" });
         expect(screen.getByTestId("booking-pending").querySelector('a[href="/book/dra-ana/appointments"]')).not.toBeNull();
-        expect(screen.queryByTestId("provider-contact")).not.toBeInTheDocument();
     });
 });
