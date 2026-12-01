@@ -12,10 +12,18 @@
 }
 
 /* The global rule fades the button, which leaves a patient guessing what it says. */
-.frame :global(.btn-primary):disabled {
+.frame :global(.btn-primary):disabled,
+.frame :global(.btn-primary)[aria-disabled="true"] {
   opacity: 1;
   background: var(--c-gray-200);
   color: var(--c-gray-600);
+}
+
+/* Still clickable: a tap points at the first field left to fill. */
+.frame :global(.btn-primary)[aria-disabled="true"] {
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 .footer {

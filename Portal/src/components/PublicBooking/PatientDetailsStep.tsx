@@ -76,6 +76,7 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
         contact: byEmail ? !EMAIL_SHAPE.test(email.trim()) : !isE164(whatsapp),
         consent: !consent,
     };
+    const complete = !Object.values(invalid).some(Boolean);
     const shown: Record<Field, boolean> = {
         name: attempted && invalid.name,
         lastName: attempted && invalid.lastName,
@@ -122,7 +123,8 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
     };
 
     const submit = (
-        <button type="submit" form={formId} className={`btn-primary ${styles.dockAction}`} disabled={loading || !captchaToken} aria-busy={loading || undefined}>
+        <button type="submit" form={formId} className={`btn-primary ${styles.dockAction}`} disabled={loading || !captchaToken}
+            aria-disabled={!complete || undefined} aria-busy={loading || undefined}>
             {loading ? (approvalRequired ? "Enviando…" : "Reservando…") : (approvalRequired ? "Enviar solicitud" : "Reservar cita")}
         </button>
     );

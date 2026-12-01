@@ -233,6 +233,26 @@ describe("PatientDetailsStep", () => {
         expect(calls(START)).toHaveLength(0);
     });
 
+    it("keeps the submit gray until name, last name, a valid contact and consent are all filled", async () => {
+        const user = userEvent.setup();
+        render(<PublicBookingPage slug="dra-ana" />);
+        await toDetails(user);
+        await user.click(screen.getByRole("button", { name: "Resolver captcha" }));
+        const submit = () => screen.getByRole("button", { name: "Reservar cita" });
+
+        expect(submit()).toHaveAttribute("aria-disabled", "true");
+        await fillName(user);
+        expect(submit()).toHaveAttribute("aria-disabled", "true");
+        await user.type(screen.getByLabelText("Correo electrónico"), "ana@example");
+        expect(submit()).toHaveAttribute("aria-disabled", "true");
+        await user.type(screen.getByLabelText("Correo electrónico"), ".com");
+        expect(submit()).toHaveAttribute("aria-disabled", "true");
+        await user.click(screen.getByRole("checkbox"));
+        expect(submit()).not.toHaveAttribute("aria-disabled");
+        await user.click(screen.getByRole("checkbox"));
+        expect(submit()).toHaveAttribute("aria-disabled", "true");
+    });
+
     it("validates the WhatsApp number when it loses focus", async () => {
         const user = userEvent.setup();
         render(<PublicBookingPage slug="dra-ana" />);
