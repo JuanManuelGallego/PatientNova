@@ -4,11 +4,10 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useStartBooking } from "@/src/api/portal/useBookingConfirmation";
 import { TurnstileWidget, type TurnstileHandle } from "@/src/components/TurnstileWidget";
-import { accessNotice } from "@/src/config/consentText";
 import type { BookingPending, StartBookingRequest } from "@/src/types/PortalBooking";
 import { PATIENT_NAME_MAX } from "@/src/types/Patient";
 import type { PublicAppointmentType, PublicLocation, PublicProvider, PublicSlot } from "@/src/types/PublicBooking";
-import { APPROVAL_FOLLOW_UP, fmtBookingPolicy, isE164 } from "@/src/utils/publicBooking";
+import { fmtBookingPolicy, isE164 } from "@/src/utils/publicBooking";
 import { ConsentDisclosure, ConsentLabel, consentDescribedBy } from "./ConsentNotice";
 import { ContactChoiceField, type ConfirmationChannel } from "./ContactChoiceField";
 import { StepScreen } from "./StepScreen";
@@ -77,6 +76,7 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
         contact: byEmail ? !EMAIL_SHAPE.test(email.trim()) : !isE164(whatsapp),
         consent: !consent,
     };
+    const complete = !Object.values(invalid).some(Boolean);
     const shown: Record<Field, boolean> = {
         name: attempted && invalid.name,
         lastName: attempted && invalid.lastName,
@@ -123,7 +123,8 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
     };
 
     const submit = (
-        <button type="submit" form={formId} className={`btn-primary ${styles.dockAction}`} disabled={loading || !captchaToken} aria-busy={loading || undefined}>
+        <button type="submit" form={formId} className={`btn-primary ${styles.dockAction}`} disabled={loading || !captchaToken}
+            aria-disabled={!complete || undefined} aria-busy={loading || undefined}>
             {loading ? (approvalRequired ? "Enviando…" : "Reservando…") : (approvalRequired ? "Enviar solicitud" : "Reservar cita")}
         </button>
     );
@@ -131,13 +132,12 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
     return (
         <StepScreen key={step} steps={steps} step={step} moved={moved} onBack={onBack} title="Último paso" dock={<>{summary}{submit}</>}>
             <form id={formId} className={portal.form} onSubmit={onSubmit} noValidate>
-                <p className={portal.lead}>
-                    Te enviaremos un enlace para confirmar tu {approvalRequired ? "solicitud" : "cita"}.
-                </p>
-                {approvalRequired && (
+                {approvalRequired ? (
                     <p className={portal.lead} data-testid="booking-approval-note">
-                        Guardaremos este horario mientras {providerName} revisa tu solicitud. {APPROVAL_FOLLOW_UP}
+                        Te enviaremos un enlace para confirmar tu solicitud; después, {providerName} la revisará y te avisaremos.
                     </p>
+                ) : (
+                    <p className={portal.lead}>Te enviaremos un enlace para confirmar tu cita.</p>
                 )}
                 <div>
                     <label className="form-label">
@@ -158,7 +158,7 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
                     {shown.lastName && <span id={errorId("lastName")} className={portal.fieldError}>Escribe tus apellidos.</span>}
                 </div>
                 <ContactChoiceField channels={channels} channel={channel} email={email} whatsapp={whatsapp} invalid={shown.contact}
-                    hint={accessNotice(provider)} inputRef={contactRef}
+                    inputRef={contactRef}
                     onChannel={chooseChannel} onEmail={(value) => onForm({ email: value })} onWhatsapp={(value) => onForm({ whatsapp: value })}
                     onTouched={() => setTouched({ contact: true })} />
                 <div className={portal.legal}>
@@ -167,11 +167,11 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
                             <input ref={consentRef} type="checkbox" checked={consent} onChange={(e) => onForm({ consent: e.target.checked })}
                                 aria-invalid={shown.consent || undefined}
                                 aria-describedby={[ shown.consent && errorId("consent"), consentDescribedBy(`${ids}-consent`) ].filter(Boolean).join(" ")} />
-                            <ConsentLabel provider={provider}  />
+                            <ConsentLabel />
                         </label>
                         {shown.consent && (
                             <span id={errorId("consent")} className={`${portal.fieldError} ${portal.checkboxError}`}>
-                                Marca la autorización para continuar, o contacta directamente a la clínica.
+                                Acepta las condiciones para continuar, o contacta directamente a la clínica.
                             </span>
                         )}
                         <ConsentDisclosure provider={provider} idPrefix={`${ids}-consent`} className={portal.checkboxNote} />

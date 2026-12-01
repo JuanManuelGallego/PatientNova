@@ -36,8 +36,7 @@ test.describe('booking confirmed by the emailed link', () => {
         const pending = page.getByTestId('booking-pending');
         await expect(pending).toBeVisible();
         await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
-        await expect(pending).toContainText('Tu cita todavía no está confirmada');
-        await expect(page.getByTestId('pending-time')).toContainText(slot.timeText);
+        await expect(page.getByTestId('pending-instructions')).toContainText(`Confirma tu cita con el enlace que enviamos a ${email} en los próximos 15 minutos.`);
 
         if (testInfo.project.name === 'public') {
             await page.getByRole('button', { name: /Corregir/ }).click();

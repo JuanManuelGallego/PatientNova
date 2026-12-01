@@ -49,9 +49,9 @@ describe("public pages theme", () => {
     });
 
     // The global rule fades the button to 1.9:1, which leaves a patient guessing what it says.
-    it("gives a disabled primary button a solid look on the public pages", () => {
+    it("gives a disabled or incomplete primary button a solid look on the public pages", () => {
         const css = publicCss.find(({ file }) => file === "PublicChrome.module.css")!.css;
-        const start = css.indexOf(".frame :global(.btn-primary):disabled {");
+        const start = css.search(/\.frame :global\(\.btn-primary\):disabled,\s*\.frame :global\(\.btn-primary\)\[aria-disabled="true"\] \{/);
         expect(start).toBeGreaterThanOrEqual(0);
         const rule = css.slice(start, css.indexOf("}", start));
 

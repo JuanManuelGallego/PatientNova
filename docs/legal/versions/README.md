@@ -20,3 +20,9 @@ One folder per `PRIVACY_POLICY_VERSION`. A consent row stores only the version, 
   - Casilla: "recoger y utilizar" -> "tratar"; "mediante Patient Nova como su encargado" and "Conozco mis derechos y el procedimiento de revocación" move to the controller line; ends "según la Política de privacidad".
   - Línea del responsable (collapsed): "opera este portal por su cuenta" -> "como su encargado", plus the rights to know, update and rectify and to revoke at any time.
   - Ayuda del campo de contacto (was "Al reservar"): same request in fewer words, under the contact field; "No incluyas datos de salud en este paso" is gone.
+- `2026-11-30`: a one-line checkbox, because patients skipped the longer text. **Pending counsel review**, like `2026-11-14`, including whether a visible checkbox naming health data is enough while everything else is collapsed. Only `autorizacion-portal.md` changed; the policy and both conditions are verbatim.
+  - Casilla (visible): "Acepto las Condiciones del portal y la Política de privacidad, incluido el tratamiento de mis datos de salud." It now also accepts the Condiciones del portal, linked beside the policy.
+  - Autorización detallada (new, collapsed): the old checkbox sentence, verbatim up to "por los canales autorizados", so the scope and the controller are unchanged.
+  - Uso del contacto (collapsed): the contact-field help, verbatim, moved from under the field.
+  - Datos sensibles (collapsed): verbatim, no longer visible beside the checkbox.
+  - Aviso and Línea del responsable: verbatim, still collapsed.

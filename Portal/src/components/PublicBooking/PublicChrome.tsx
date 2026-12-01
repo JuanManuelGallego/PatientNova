@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
 import styles from "./PublicChrome.module.css";
@@ -49,5 +50,14 @@ export function StateIcon({ icon: Icon }: { icon: LucideIcon }) {
         <span className={styles.iconBubble} aria-hidden="true">
             <Icon size={22} />
         </span>
+    );
+}
+
+export function StateHeader({ icon, children }: { icon: LucideIcon; children: ReactNode }) {
+    return (
+        <div className={styles.stateHeader}>
+            <StateIcon icon={icon} />
+            {children}
+        </div>
     );
 }

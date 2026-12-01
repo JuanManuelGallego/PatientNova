@@ -217,7 +217,9 @@ describe('reminder routes (integration)', () => {
 
   it('GET /stats aggregates by status and channel', async () => {
     await invokeRoute(reminderRouter, 'post', '/', baseReq({ body: createBody() }));
-    const res = await invokeRoute(reminderRouter, 'get', '/stats', baseReq({ query: {} }));
+    // An explicit range: the default (this month in Bogotá) misses the reminder when the run is near a month's end.
+    const query = { dateFrom: new Date().toISOString(), dateTo: futureDate(240).toISOString() };
+    const res = await invokeRoute(reminderRouter, 'get', '/stats', baseReq({ query }));
     expect(res.statusCode).toBe(200);
     const stats = (res.body as any).data;
     expect(stats.total).toBe(1);

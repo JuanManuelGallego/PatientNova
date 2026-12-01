@@ -195,6 +195,45 @@
   padding-top: 8px;
 }
 
+.resultLead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--c-gray-700);
+}
+
+.resultLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-brand);
+  cursor: pointer;
+}
+
+.resultLink:hover {
+  text-decoration: underline;
+}
+
+.resultLink:focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.resultLink:disabled {
+  color: var(--c-gray-600);
+  cursor: progress;
+  text-decoration: none;
+}
+
 .resultAction {
   display: inline-flex;
   align-items: center;

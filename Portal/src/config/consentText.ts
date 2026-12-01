@@ -30,8 +30,21 @@ export function consentNotice(provider: Provider): string {
     return `Este portal es voluntario; si prefieres no usarlo, puedes pedir y gestionar tu cita directamente con ${controllerName(provider)}${contact ? ` en ${contact}` : ""}, sin penalización.`;
 }
 
-export function consentLabel(provider: Provider): string {
-    return `Autorizo expresamente a ${controllerName(provider)} a tratar mis datos de identificación y contacto y los datos de salud que revelen mis citas, para gestionar mis citas y solicitudes en este portal y enviarme sus avisos por los canales autorizados, según la`;
+export const CONSENT_LABEL = {
+    lead: "Acepto las",
+    terms: "Condiciones del portal",
+    join: "y la",
+    policy: "Política de privacidad",
+    tail: ", incluido el tratamiento de mis datos de salud.",
+} as const;
+
+export function consentLabel(): string {
+    const { lead, terms, join, policy, tail } = CONSENT_LABEL;
+    return `${lead} ${terms} ${join} ${policy}${tail}`;
+}
+
+export function authorizationDetail(provider: Provider): string {
+    return `Autorizo expresamente a ${controllerName(provider)} a tratar mis datos de identificación y contacto y los datos de salud que revelen mis citas, para gestionar mis citas y solicitudes en este portal y enviarme sus avisos por los canales autorizados.`;
 }
 
 export function accessNotice(provider: Provider): string {

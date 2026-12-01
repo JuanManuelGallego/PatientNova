@@ -37,7 +37,7 @@ export function PortalConsent({ provider, onAccepted, onSessionLost }: PortalCon
                     <label className={styles.checkbox}>
                         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)}
                             aria-describedby={consentDescribedBy(`${ids}-consent`)} />
-                        <ConsentLabel provider={provider} />
+                        <ConsentLabel />
                     </label>
                     <ConsentDisclosure provider={provider} idPrefix={`${ids}-consent`} className={styles.checkboxNote} />
                 </div>
