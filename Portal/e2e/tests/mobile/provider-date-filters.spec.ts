@@ -6,8 +6,9 @@ const RANGE = 'appointment-date-range-filter';
 const PARAM = /[?&]dateFilter=(\d{4}-\d{2}-\d{2})(?:,|%2C)(\d{4}-\d{2}-\d{2})/;
 
 function slot(monthsAhead: number, day: number, hour = 15) {
+  // The month the picker shows: the config pins TZ to the browser's zone, which runs behind UTC at a month's end.
   const now = new Date();
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + monthsAhead, day, hour));
+  const start = new Date(Date.UTC(now.getFullYear(), now.getMonth() + monthsAhead, day, hour));
   return { startAt: start.toISOString(), endAt: new Date(start.getTime() + 60 * 60 * 1000).toISOString() };
 }
 

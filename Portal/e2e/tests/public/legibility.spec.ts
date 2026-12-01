@@ -46,8 +46,9 @@ test('every label reads clearly in a browser with a dark theme saved', async ({ 
     await check('details');
 
     const submit = page.getByRole('button', { name: 'Reservar cita' });
-    await expect(submit).toBeEnabled({ timeout: 20_000 });
-    await submit.click();
+    // Only the CAPTCHA disables it; an empty form leaves it gray (aria-disabled) but clickable, to show the errors.
+    await expect(submit).not.toHaveAttribute('disabled', { timeout: 20_000 });
+    await submit.click({ force: true }); // Playwright refuses aria-disabled; a patient's tap still lands.
     await expect(page.getByText('Escribe tu nombre.')).toBeVisible();
     await check('details with errors');
 

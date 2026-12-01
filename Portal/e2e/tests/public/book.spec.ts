@@ -101,6 +101,9 @@ test.describe('public booking page', () => {
       await expect(page.getByRole('dialog', { name: 'Calendario de horarios' })).toBeVisible();
     }
     const previous = page.getByRole('button', { name: 'Mes anterior' });
+    // The calendar opens on the first open day, which is next month once today's slots have passed at a month's end.
+    await expect(page.getByRole('button', { name: 'Mes siguiente' })).toBeVisible();
+    if (await previous.isEnabled()) await previous.click();
     await expect(previous).toBeDisabled();
     await page.getByRole('button', { name: 'Mes siguiente' }).click();
     await expect(previous).toBeEnabled();
