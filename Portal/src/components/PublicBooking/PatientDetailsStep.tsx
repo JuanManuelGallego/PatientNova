@@ -7,7 +7,7 @@ import { TurnstileWidget, type TurnstileHandle } from "@/src/components/Turnstil
 import type { BookingPending, StartBookingRequest } from "@/src/types/PortalBooking";
 import { PATIENT_NAME_MAX } from "@/src/types/Patient";
 import type { PublicAppointmentType, PublicLocation, PublicProvider, PublicSlot } from "@/src/types/PublicBooking";
-import { APPROVAL_FOLLOW_UP, fmtBookingPolicy, isE164 } from "@/src/utils/publicBooking";
+import { fmtBookingPolicy, isE164 } from "@/src/utils/publicBooking";
 import { ConsentDisclosure, ConsentLabel, consentDescribedBy } from "./ConsentNotice";
 import { ContactChoiceField, type ConfirmationChannel } from "./ContactChoiceField";
 import { StepScreen } from "./StepScreen";
@@ -132,13 +132,12 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
     return (
         <StepScreen key={step} steps={steps} step={step} moved={moved} onBack={onBack} title="Último paso" dock={<>{summary}{submit}</>}>
             <form id={formId} className={portal.form} onSubmit={onSubmit} noValidate>
-                <p className={portal.lead}>
-                    Te enviaremos un enlace para confirmar tu {approvalRequired ? "solicitud" : "cita"}.
-                </p>
-                {approvalRequired && (
+                {approvalRequired ? (
                     <p className={portal.lead} data-testid="booking-approval-note">
-                        Guardaremos este horario mientras {providerName} revisa tu solicitud. {APPROVAL_FOLLOW_UP}
+                        Te enviaremos un enlace para confirmar tu solicitud; después, {providerName} la revisará y te avisaremos.
                     </p>
+                ) : (
+                    <p className={portal.lead}>Te enviaremos un enlace para confirmar tu cita.</p>
                 )}
                 <div>
                     <label className="form-label">

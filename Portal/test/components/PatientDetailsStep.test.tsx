@@ -340,7 +340,10 @@ describe("PatientDetailsStep", () => {
         render(<PublicBookingPage slug="dra-ana" />);
         await toDetails(user);
 
-        expect(screen.getByTestId("booking-approval-note")).toHaveTextContent(/mientras Dra\. Ana Pública revisa tu solicitud/);
+        expect(screen.getByTestId("booking-approval-note")).toHaveTextContent(
+            "Te enviaremos un enlace para confirmar tu solicitud; después, Dra. Ana Pública la revisará y te avisaremos.",
+        );
+        expect(screen.queryByText("Te enviaremos un enlace para confirmar tu cita.")).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Reservar cita" })).not.toBeInTheDocument();
         await fillByEmail(user, "Enviar solicitud");
 
