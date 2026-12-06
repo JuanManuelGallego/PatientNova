@@ -71,7 +71,6 @@ export function DateTimeField({
                         commit({ day, time: zoned.fitTime(day, latest.current.time) });
                     }}
                     today={zoned.today}
-                    format="DD/MM/YYYY"
                     placeholder="Fecha"
                     title="Fecha"
                     ariaLabel="Fecha"

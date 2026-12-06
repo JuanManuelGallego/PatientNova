@@ -1,5 +1,9 @@
 import { AppointmentDuration } from "@/src/types/Appointment";
 import { REMINDER_TYPE_CONFIG, RELATIVE_REMINDER_TYPES, CLOCK_REMINDER_TYPES, ReminderType } from "@/src/types/Reminder";
+import { DEFAULT_LANGUAGE, FORMAT_LOCALE } from "@/src/i18n/languages";
+
+/** Components pass `useFormatLocale()`; the default is for callers that have none. */
+const DEFAULT_LOCALE = FORMAT_LOCALE[ DEFAULT_LANGUAGE ];
 
 /*
  * Provider-side times are shown in the provider's timezone (`user.timezone`), not the browser's, so the
@@ -57,8 +61,8 @@ function fmtTimezoneLabel(timezone: string = getDisplayTimezone()): string {
     return offset ? `${city} (${offset})` : city;
 }
 
-function fmtTimestamp(iso: string | undefined, timezone?: string): string {
-    return fmtDateTime(iso, timezone);
+function fmtTimestamp(iso: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+    return fmtDateTime(iso, timezone, locale);
 }
 
 function fmtHourLabel(hour: number): string {
@@ -82,17 +86,17 @@ function fmtWeekRange(start: Date, end: Date): string {
     return `${start.getDate()} de ${sm} – ${end.getDate()} de ${em} de ${end.getFullYear()}`;
 }
 
-function fmtDateTime(iso: string | undefined, timezone?: string): string {
+function fmtDateTime(iso: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
     if (!iso) return "Invalid Date"
-    return new Date(iso).toLocaleString("es-ES", {
+    return new Date(iso).toLocaleString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
         day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true
     });
 }
 
-function fmtDateTimeSeconds(iso: string | undefined, timezone?: string): string {
+function fmtDateTimeSeconds(iso: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
     if (!iso) return "Invalid Date"
-    return new Date(iso).toLocaleString("es-ES", {
+    return new Date(iso).toLocaleString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
         day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
     });
@@ -104,30 +108,30 @@ const fmtDatePlusOneHour = (isoStr: string): string => {
   return date.toISOString();
 };
 
-function fmtDate(d: string | undefined, timezone?: string): string {
+function fmtDate(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
     if (!d) return "Invalid Date"
 
-    return new Date(toInstant(d, timezone)).toLocaleDateString("es-ES", {
+    return new Date(toInstant(d, timezone)).toLocaleDateString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
         day: "numeric", month: "long", year: "numeric",
     });
 }
 
-function fmtDatePlusOneDay(d: string | undefined, timezone?: string): string {
+function fmtDatePlusOneDay(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
     if (!d) return "Invalid Date"
 
     const [ y, m, day ] = todayFormattedString(timezone, new Date(toInstant(d, timezone))).split("-").map(Number);
     const next = new Date(Date.UTC(y, m - 1, day + 1, 12));
 
-    return next.toLocaleDateString("es-ES", {
+    return next.toLocaleDateString(locale, {
         timeZone: "UTC",
         day: "numeric", month: "long", year: "numeric",
     });
 }
 
-function fmtTime(d: string | undefined, timezone?: string): string {
+function fmtTime(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
     if (!d) return "Invalid Date"
-    return new Date(d).toLocaleTimeString("es-ES", {
+    return new Date(d).toLocaleTimeString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
         hour: "2-digit",
         minute: "2-digit",
@@ -149,9 +153,9 @@ function getAge(birthDate: string | undefined | null, timezone?: string): number
     return age;
 }
 
-function fmtDateWeekDay(d: string | undefined, timezone?: string): string {
+function fmtDateWeekDay(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
     if (!d) return "Invalid Date"
-    return new Date(toInstant(d, timezone)).toLocaleDateString("es-ES", {
+    return new Date(toInstant(d, timezone)).toLocaleDateString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
         weekday: "short", day: "numeric", month: "short", year: "numeric",
     });
@@ -174,8 +178,8 @@ function fmtRelative(d: string | undefined): string {
     return days === 1 ? "1 día" : `${days} días`;
 }
 
-function todayString(timezone?: string): string {
-    return new Date().toLocaleDateString("es-ES", {
+function todayString(timezone?: string, locale = DEFAULT_LOCALE): string {
+    return new Date().toLocaleDateString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
         weekday: "long", year: "numeric", month: "long", day: "numeric",
     });
@@ -268,11 +272,11 @@ function calendarDayOf(value: string | null | undefined): string | null {
  */
 function fmtCalendarDay(
     value: string | null | undefined,
-    { weekday = false, year = true }: { weekday?: boolean; year?: boolean } = {},
+    { weekday = false, year = true, locale = DEFAULT_LOCALE }: { weekday?: boolean; year?: boolean; locale?: string } = {},
 ): string {
     const day = calendarDayOf(value);
     if (!day) return "Invalid Date";
-    return new Date(`${day}T00:00:00Z`).toLocaleDateString("es-ES", {
+    return new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, {
         timeZone: "UTC",
         ...(weekday ? { weekday: "long" } : {}),
         day: "numeric", month: "long",
@@ -499,9 +503,9 @@ enum RelativeTime {
     ALL = "all"
 }
 
-function fmtSendTime(startAt: string, type: ReminderType, timezone?: string): string {
+function fmtSendTime(startAt: string, type: ReminderType, timezone?: string, locale = DEFAULT_LOCALE): string {
   if (!startAt) return "";
-  return new Date(getReminderSendAt(startAt, type, timezone)).toLocaleString("es-ES", {
+  return new Date(getReminderSendAt(startAt, type, timezone)).toLocaleString(locale, {
     timeZone: timezone ?? getDisplayTimezone(),
     weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true,
   });

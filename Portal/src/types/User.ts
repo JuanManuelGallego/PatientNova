@@ -1,4 +1,5 @@
 import { Channel } from "./Reminder";
+import type { Language } from "../i18n/languages";
 
 export interface User {
     id: string;
@@ -13,6 +14,7 @@ export interface User {
     role: AdminRole
     status: AdminStatus
     timezone: string
+    language: Language
     lastPasswordChange?: string | null
     phoneNumber?: string | null
     whatsappNumber?: string | null

@@ -60,7 +60,6 @@ export function DateRangeField({ value, onChange, today, popupContainer, testId 
                             update({ from, to: from && draft.to && draft.to < from ? null : draft.to });
                         }}
                         today={today}
-                        format="DD/MM/YYYY"
                         placeholder="Selecciona fecha"
                         title="Desde"
                         allowClear
@@ -74,7 +73,6 @@ export function DateRangeField({ value, onChange, today, popupContainer, testId 
                         value={draft.to ? dayValue(draft.to) : null}
                         onChange={(d) => update({ from: draft.from, to: d ? d.format("YYYY-MM-DD") : null })}
                         today={today}
-                        format="DD/MM/YYYY"
                         placeholder="Selecciona fecha"
                         title="Hasta"
                         allowClear

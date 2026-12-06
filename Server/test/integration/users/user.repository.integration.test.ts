@@ -29,6 +29,17 @@ describe('userRepository (integration)', () => {
     expect(stored!.passwordHash.startsWith('$2')).toBe(true);
   });
 
+  it('writes Spanish unless a language is given, and changes it on update', async () => {
+    const base = { password: 'Password123!', role: AdminRole.ADMIN, status: AdminStatus.ACTIVE, firstName: 'Lang', lastName: 'User' };
+    const spanish = await userRepository.create({ ...base, email: 'es@test.local' });
+    const french = await userRepository.create({ ...base, email: 'fr@test.local', language: 'fr' });
+    expect(spanish.language).toBe('es');
+    expect(french.language).toBe('fr');
+
+    const updated = await userRepository.update(spanish.id, { language: 'en' });
+    expect(updated.language).toBe('en');
+  });
+
   it('rejects duplicate email with UserEmailConflictError', async () => {
     await userRepository.create({
       email: 'dup@test.local',

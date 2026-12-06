@@ -102,7 +102,7 @@ describe('public provider resolution', () => {
       for (const path of [ '', '/slots?typeId=00000000-0000-4000-8000-000000000000&from=2030-01-07&to=2030-01-07', '/avatar' ]) {
         const res = await get(`/${encodeURIComponent(slug)}${path}`);
         expect(res.status, `${slug}${path}`).toBe(404);
-        expect(res.body).toEqual({ success: false, error: 'Provider not found', requestId: expect.any(String), timestamp: expect.any(String) });
+        expect(res.body).toEqual({ success: false, error: 'Provider not found', code: 'PROVIDER_NOT_FOUND', requestId: expect.any(String), timestamp: expect.any(String) });
       }
     }
   });

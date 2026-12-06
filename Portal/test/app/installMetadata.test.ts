@@ -9,12 +9,13 @@ import { theme } from "@/src/config/theme";
 import { WEB_MANIFEST_PATH } from "@/src/config/webManifest";
 
 vi.mock("next/font/google", () => ({ DM_Sans: () => ({ className: "font" }) }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key, setRequestLocale: () => undefined }));
 
 describe("installed app metadata", () => {
-    it("links the manifest from provider pages and the login page only", () => {
+    it("links the manifest from provider pages and the login page only", async () => {
         expect(protectedLayout.metadata.manifest).toBe(WEB_MANIFEST_PATH);
         expect(loginLayout.metadata.manifest).toBe(WEB_MANIFEST_PATH);
-        expect(root.metadata.manifest).toBeUndefined();
+        expect((await root.generateMetadata()).manifest).toBeUndefined();
         expect((providerLayout as { metadata?: unknown }).metadata).toBeUndefined();
     });
 
@@ -22,10 +23,10 @@ describe("installed app metadata", () => {
         expect(protectedLayout.metadata.appleWebApp).toEqual({ capable: true, title: "Patient Nova", statusBarStyle: "default" });
     });
 
-    it("leaves the theme colour to PageLayout, which follows the provider's theme", () => {
+    it("leaves the theme colour to PageLayout, which follows the provider's theme", async () => {
         expect((protectedLayout as { viewport?: unknown }).viewport).toBeUndefined();
         expect(root.viewport.themeColor).toBeUndefined();
-        expect(root.metadata.appleWebApp).toBeUndefined();
+        expect((await root.generateMetadata()).appleWebApp).toBeUndefined();
     });
 
     it("keeps the theme colours equal to the top bar's --c-surface in each theme", () => {

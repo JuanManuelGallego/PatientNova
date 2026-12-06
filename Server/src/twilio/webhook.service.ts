@@ -6,6 +6,8 @@ import { withProviderLock } from '../utils/prisma/provider-lock.js';
 import { logger, maskPhone } from '../utils/api/logger.js';
 import type { SendWhatsAppRequest } from './types';
 import { WHATSAPP_TEMPLATES } from './whatsapp-templates.js';
+import { formatDayMonth, formatTime } from '../i18n/format.js';
+import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
 import type { SendSmsRequest } from './types';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import { EntityType, ActionType, ActionSource } from '../../generated/prisma/enums.ts';
@@ -331,16 +333,8 @@ export class TwilioWebhookService {
     ): AppointmentNotificationVars {
         const appointmentDate = new Date(startAt);
 
-        const fecha = appointmentDate.toLocaleString('es-ES', {
-            timeZone: timezone,
-            day: 'numeric',
-            month: 'long',
-        });
-
-        const hora = appointmentDate.toLocaleString('es-ES', {
-            timeZone: timezone,
-            timeStyle: 'short',
-        });
+        const fecha = formatDayMonth(DEFAULT_LANGUAGE, appointmentDate, timezone);
+        const hora = formatTime(DEFAULT_LANGUAGE, appointmentDate, timezone);
 
         const statusText = newStatus === AppointmentStatus.CONFIRMED ? 'confirmado' : 'cancelado';
 

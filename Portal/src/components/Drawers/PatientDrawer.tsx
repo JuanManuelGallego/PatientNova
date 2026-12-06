@@ -28,6 +28,7 @@ import {
   NAV_ICONS,
 } from "@/src/config/icons";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 
 const DRAWER_PREVIEW_TAKE = 10;
 
@@ -62,6 +63,7 @@ export function PatientDrawer({
   onViewReminder?: (reminder: NonNullable<Patient["reminders"]>[number]) => void;
 }) {
   const timezone = useDisplayTimezone();
+  const locale = useFormatLocale();
   const { patient: patientWithRelations, error } = useFetchPatient(initialPatient.id, {
     take: DRAWER_PREVIEW_TAKE,
   });
@@ -282,8 +284,8 @@ export function PatientDrawer({
 
       <Section title="Información del sistema" quiet>
         <Row icon={DETAIL_ICONS.id} label="ID" value={<span className="mono-sm">{patient.id}</span>} />
-        <Row icon={DETAIL_ICONS.calendar} label="Creado" value={new Date(patient.createdAt).toLocaleString("es-ES", { timeZone: timezone })} />
-        <Row icon={DETAIL_ICONS.refresh} label="Actualizado" value={new Date(patient.updatedAt).toLocaleString("es-ES", { timeZone: timezone })} />
+        <Row icon={DETAIL_ICONS.calendar} label="Creado" value={new Date(patient.createdAt).toLocaleString(locale, { timeZone: timezone })} />
+        <Row icon={DETAIL_ICONS.refresh} label="Actualizado" value={new Date(patient.updatedAt).toLocaleString(locale, { timeZone: timezone })} />
         <OverlayLink href={activityHref({ entityId: patient.id })} className="drawer-link">
           <DETAIL_ICONS.history size={15} aria-hidden="true" /> Ver registros de actividad
         </OverlayLink>

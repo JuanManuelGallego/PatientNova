@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { authService } from './auth.service.js';
 import { loginSchema, changePasswordSchema } from './auth.schemas.js';
-import { apiError, ok } from '../utils/api/api-utils.js';
+import { apiError, apiErrorFrom, ok } from '../utils/api/api-utils.js';
 import { SEVEN_DAYS_MS } from '../utils/config/constants.js';
 import { authenticate } from '../middlewares/authenticate.js';
 import { validateBody } from '../middlewares/validate.js';
@@ -47,10 +47,10 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     ok(res, result.user);
   } catch (err) {
     if (err instanceof AuthInvalidCredentialsError) {
-      return apiError(res, err.message, err.errorCode);
+      return apiErrorFrom(res, err);
     }
     if (err instanceof AuthAccountLockedError) {
-      return apiError(res, err.message, err.errorCode);
+      return apiErrorFrom(res, err);
     }
     if (err instanceof z.ZodError) {
       return apiError(res, 'Invalid input', 400);
@@ -102,10 +102,10 @@ authRouter.post('/refresh', async (req: Request, res: Response) => {
   } catch (err) {
     res.clearCookie('token', { ...cookieDefaults, path: '/' });
     if (err instanceof AuthRefreshTokenExpiredError) {
-      return apiError(res, err.message, err.errorCode);
+      return apiErrorFrom(res, err);
     }
     if (err instanceof AuthRefreshTokenRevokedError) {
-      return apiError(res, err.message, err.errorCode);
+      return apiErrorFrom(res, err);
     }
     logger.error({ err }, 'Token refresh failed');
     return apiError(res, 'Invalid refresh token', 401);

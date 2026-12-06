@@ -93,7 +93,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
     // The token cookie outlives its access token, so an expired one is the normal path to a refresh.
     if (err instanceof jwt.TokenExpiredError) {
       logger.debug({ ip: req.ip }, 'Auth: access token expired');
-      return apiError(res, 'Token expired', 401);
+      return apiError(res, 'Token expired', 401, { code: 'TOKEN_EXPIRED' });
     }
     logger.warn({ err, ip: req.ip }, 'Auth failure');
     return apiError(res, 'Invalid token', 401);

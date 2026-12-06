@@ -41,7 +41,7 @@ describe("useRecordAutosave", () => {
 
   it("never resends a change the server refused, and reports it", async () => {
     const onRejected = vi.fn();
-    const save = vi.fn().mockRejectedValueOnce(new ApiClientError("plantilla", 400, TEMPLATE_MISMATCH)).mockResolvedValue(undefined);
+    const save = vi.fn().mockRejectedValueOnce(new ApiClientError("plantilla", 400, "any text", undefined, "RECORD_DATA_INVALID")).mockResolvedValue(undefined);
     const { result } = setup(save, onRejected);
     act(() => result.current.change({ data: { viejo: "x" } }));
     await advance(DELAY);
@@ -49,6 +49,15 @@ describe("useRecordAutosave", () => {
     act(() => result.current.change({ name: "Ana" }));
     await advance(DELAY);
     expect(save).toHaveBeenLastCalledWith("r1", { name: "Ana" });
+  });
+
+  it("recognises the refusal of a server that sends no code", async () => {
+    const onRejected = vi.fn();
+    const save = vi.fn().mockRejectedValueOnce(new ApiClientError("plantilla", 400, TEMPLATE_MISMATCH)).mockResolvedValue(undefined);
+    const { result } = setup(save, onRejected);
+    act(() => result.current.change({ data: { viejo: "x" } }));
+    await advance(DELAY);
+    expect(onRejected).toHaveBeenCalledTimes(1);
   });
 
   it("keeps any other refused change for the next save, without reloading", async () => {

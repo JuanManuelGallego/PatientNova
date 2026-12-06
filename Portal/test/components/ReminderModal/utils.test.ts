@@ -55,6 +55,7 @@ function makeUser(overrides: Partial<User> = {}): User {
     role: AdminRole.ADMIN,
     status: AdminStatus.ACTIVE,
     timezone: "America/Bogota",
+    language: "es",
     reminderActive: true,
     reminderChannel: Channel.WHATSAPP,
     ...overrides,

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 
 import { loggedPath } from '../utils/api/request-context.js';
-import { apiError } from '../utils/api/api-utils.js';
+import { apiError, apiErrorFrom } from '../utils/api/api-utils.js';
 import { logger } from '../utils/api/logger.js';
 import { ApiError } from '../utils/errors/errors.js';
 import { AppointmentOverlapError } from '../appointments/appointment.errors.js';
@@ -26,19 +26,19 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   }
 
   if (err instanceof ApiError) {
-    apiError(res, err.message, err.errorCode);
+    apiErrorFrom(res, err);
     return;
   }
 
   if (isAppointmentOverlapViolation(err)) {
-    apiError(res, new AppointmentOverlapError().message, 409);
+    apiErrorFrom(res, new AppointmentOverlapError());
     return;
   }
 
   const httpErr = err as HttpLikeError;
 
   if (httpErr?.type === 'entity.parse.failed') {
-    apiError(res, 'Invalid JSON body', 400);
+    apiError(res, 'Invalid JSON body', 400, { code: 'INVALID_JSON' });
     return;
   }
   if (httpErr?.type === 'entity.too.large') {

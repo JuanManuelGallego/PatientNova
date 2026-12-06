@@ -7,6 +7,7 @@ import { Sheet } from "@/src/components/Sheet/Sheet";
 import { useAfterOverlaysSettle } from "@/src/hooks/useFocusTrap";
 import { useCoarsePointer } from "@/src/hooks/useCoarsePointer";
 import { useTimeFormat } from "./TimeFormat";
+import { useLanguage } from "@/src/i18n/LanguageProvider";
 import { TimeList, moveActive, optionId, startIndex } from "./TimeList";
 import {
     END_OF_DAY,
@@ -50,6 +51,7 @@ export function TimeField(props: TimeFieldProps) {
         disabled, invalid, testId, className, style, ...ruleProps
     } = props;
     const format = useTimeFormat(formatProp);
+    const language = useLanguage();
     const rules = resolveRules(ruleProps);
     const current = value === null ? null : toMinutes(value);
     const start = from === null ? null : toMinutes(from);
@@ -70,15 +72,15 @@ export function TimeField(props: TimeFieldProps) {
         const minutes = parseTime(text);
         return minutes === 0 && ruleProps.endOfDay && start !== null ? END_OF_DAY : minutes;
     };
-    const shown = current === null ? "" : formatTime(current, format);
-    const typedProblem = typed !== null && typed.trim() !== "" ? timeProblem(rules, read(typed), { from: start, format }) : null;
+    const shown = current === null ? "" : formatTime(current, format, language);
+    const typedProblem = typed !== null && typed.trim() !== "" ? timeProblem(rules, read(typed), { from: start, format, language }) : null;
 
     const note: { text: ReactNode; tone: "plain" | "warn" | "error" } | null = (() => {
         if (typedProblem) return { text: typedProblem, tone: "error" };
         if (current === null) return null;
         const span = conflictAt(rules, current);
         if (span) return { text: span.detail ?? span.label, tone: "warn" };
-        if (hint === "end") return rules.duration ? { text: `Termina ${formatTime(current + rules.duration, format)}`, tone: "plain" } : null;
+        if (hint === "end") return rules.duration ? { text: `Termina ${formatTime(current + rules.duration, format, language)}`, tone: "plain" } : null;
         if (hint === "duration") return start !== null && current > start ? { text: formatDuration(current - start), tone: "plain" } : null;
         if (typeof hint === "function" && value !== null) return { text: hint(value), tone: "plain" };
         return null;
@@ -130,7 +132,7 @@ export function TimeField(props: TimeFieldProps) {
             closeList();
             return;
         }
-        if (minutes === null || timeProblem(rules, minutes, { from: start, format })) {
+        if (minutes === null || timeProblem(rules, minutes, { from: start, format, language })) {
             if (onInvalid === "revert") setTyped(null);
             return;
         }
@@ -262,7 +264,7 @@ export function TimeField(props: TimeFieldProps) {
     };
     const commitSheetTyped = () => {
         const minutes = read(sheetTyped);
-        const problem = timeProblem(rules, minutes, { from: start, format });
+        const problem = timeProblem(rules, minutes, { from: start, format, language });
         if (problem || minutes === null) {
             setSheetError(problem);
             return;
@@ -313,7 +315,7 @@ export function TimeField(props: TimeFieldProps) {
                                 autoComplete="off"
                                 className={`${styles.timeBox}${sheetError ? ` ${styles.timeBoxInvalid}` : ""}`}
                                 value={sheetTyped}
-                                placeholder={`Escribe otra hora, p. ej. ${format === "12h" ? "9:35 a. m." : "9:35"}`}
+                                placeholder={`Escribe otra hora, p. ej. ${formatTime(9 * 60 + 35, format, language).replace(/^0/, "")}`}
                                 aria-label="Escribir la hora"
                                 aria-invalid={!!sheetError || undefined}
                                 aria-describedby={sheetNoteId}

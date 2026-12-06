@@ -310,6 +310,8 @@ describe('template writes', () => {
     expect(res.body).toMatchObject({
       success: false,
       error: 'La plantilla no es válida: cada campo necesita un nombre de hasta 120 caracteres',
+      code: 'RECORD_TEMPLATE_INVALID',
+      params: { reason: 'FIELD_LABEL_TOO_LONG', max: 120 },
       path: [ 'template', 'sections', 0, 'fields', 0, 'label' ],
     });
   });

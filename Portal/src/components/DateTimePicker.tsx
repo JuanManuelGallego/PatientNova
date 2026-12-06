@@ -1,9 +1,7 @@
 import dayjs, { Dayjs } from "dayjs";
 import utc from "dayjs/plugin/utc";
-import "dayjs/locale/es";
 
 dayjs.extend(utc);
-dayjs.locale("es");
 import { calendarDayOf, calendarDayToIso, todayFormattedString } from "@/src/utils/TimeUtils";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { nowInZone } from "@/src/utils/pickerValue";
@@ -56,7 +54,6 @@ export function DateTimePicker({
       value={date ? toValue(date) : null}
       onChange={handleChange}
       today={today}
-      format="DD/MM/YYYY"
       placeholder="Selecciona fecha"
       title="Fecha"
       disabledDate={disabledDate}

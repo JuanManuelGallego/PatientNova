@@ -47,7 +47,7 @@ const baseProvider = {
 };
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
-const fail = (status: number, error: string) => json(status, { success: false, error });
+const fail = (status: number, error: string, code?: string) => json(status, { success: false, error, ...(code && { code }) });
 const pendingDto = (overrides: Record<string, unknown> = {}) => ({
     channel: "EMAIL",
     contact: "ana@example.com",
@@ -280,7 +280,7 @@ describe("PatientDetailsStep", () => {
     });
 
     it("a 409 slot taken clears the slot and returns to Horario with the server message", async () => {
-        server.start = () => fail(409, "Slot no longer available");
+        server.start = () => fail(409, "Slot no longer available", "SLOT_UNAVAILABLE");
         const user = userEvent.setup();
         render(<PublicBookingPage slug="dra-ana" />);
         await toDetails(user);

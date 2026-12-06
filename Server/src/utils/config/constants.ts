@@ -20,9 +20,6 @@ export const REMINDER_POLL_CONCURRENCY = 10;
 export const REMINDER_SEND_RETRY_LIMIT = 3;
 export const PROVISION_MEET_RETRY_LIMIT = 5;
 
-/** Default locale used for date/time formatting in user-facing messages. */
-export const DEFAULT_LOCALE = 'es-ES';
-
 /** Subject used for EMAIL reminders that don't specify one. */
 export const DEFAULT_EMAIL_SUBJECT = 'Recordatorio';
 

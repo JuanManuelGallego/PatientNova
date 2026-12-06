@@ -40,6 +40,14 @@ describe("formatTime", () => {
         expect(formatTime(at("12:00"), "12h")).toBe("12:00 p. m.");
         expect(formatTime(at("21:30"), "12h")).toBe("9:30 p. m.");
     });
+
+    it("follows the language", () => {
+        expect(formatTime(at("21:30"), "12h", "en")).toBe("9:30 PM");
+        expect(formatTime(at("09:05"), "24h", "en")).toBe("09:05");
+        expect(formatTime(at("14:30"), "24h", "fr")).toBe("14 h 30");
+        expect(formatTime(at("09:00"), "24h", "fr")).toBe("9 h");
+        expect(formatTime(at("21:30"), "12h", "fr")).toBe("9:30 p.m.");
+    });
 });
 
 describe("formatDuration", () => {
@@ -56,6 +64,7 @@ describe("parseTime", () => {
         [ "935", "09:35" ], [ "9:35", "09:35" ], [ "9.35", "09:35" ], [ "9h35", "09:35" ], [ "09:35", "09:35" ],
         [ "9", "09:00" ], [ "21:30", "21:30" ], [ "9:30 pm", "21:30" ], [ "9:30 p. m.", "21:30" ], [ "930p", "21:30" ],
         [ "9 a. m.", "09:00" ], [ "12:15 a. m.", "00:15" ], [ "12 pm", "12:00" ], [ "24:00", "24:00" ], [ " 7:05 ", "07:05" ],
+        [ "9:30 PM", "21:30" ], [ "9:30 p.m.", "21:30" ], [ "14 h 30", "14:30" ], [ "9 h", "09:00" ], [ "24 h", "24:00" ],
     ])("reads %j as %s", (text, value) => {
         expect(toTimeValue(parseTime(text)!)).toBe(value);
     });

@@ -33,6 +33,7 @@ function _extractFields(
     role: string;
     status: string;
     timezone: string;
+    language: UserResponse[ 'language' ];
     lastLoginAt: Date | null;
     lastPasswordChange: Date | null;
     reminderActive: boolean;
@@ -61,6 +62,7 @@ function _extractFields(
     role: user.role as UserResponse[ 'role' ],
     status: user.status as UserResponse[ 'status' ],
     timezone: user.timezone,
+    language: user.language,
     lastLoginAt: user.lastLoginAt,
     lastPasswordChange: user.lastPasswordChange,
     reminderActive: user.reminderActive,

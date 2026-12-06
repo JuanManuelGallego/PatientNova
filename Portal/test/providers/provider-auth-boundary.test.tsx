@@ -23,7 +23,7 @@ afterEach(() => {
 describe("auth probe boundary", () => {
   it("public pages (root providers only) make no API calls", async () => {
     render(
-      <Providers>
+      <Providers language="es">
         <p>public page</p>
       </Providers>,
     );
@@ -34,7 +34,7 @@ describe("auth probe boundary", () => {
 
   it("the provider area probes the session once on load", async () => {
     render(
-      <Providers>
+      <Providers language="es">
         <ProviderLayout>
           <p>dashboard</p>
         </ProviderLayout>

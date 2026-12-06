@@ -25,6 +25,7 @@ import { AppointmentStatusPill, ReminderStatusPill } from "../Info/StatusPill";
 import { OnlineBadge } from "../OnlineBadge";
 import { useFetchAppointment } from "@/src/api/appointments/useFetchAppointment";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 import { fmtMoney } from "@/src/utils/money";
 
 export function AppointmentDrawer({
@@ -47,6 +48,7 @@ export function AppointmentDrawer({
   onViewReminder?: (reminder: NonNullable<Appointment["reminder"]>) => void;
 }) {
   const timezone = useDisplayTimezone();
+  const locale = useFormatLocale();
   const needsDetails = !appt.patient || !appt.appointmentLocation || !appt.appointmentType;
   const { appointment: fetchedAppointment, error } = useFetchAppointment(
     needsDetails ? appt.id : null,
@@ -234,7 +236,7 @@ export function AppointmentDrawer({
 
       <Section title="Información del sistema" quiet>
         <Row icon={DETAIL_ICONS.id} label="ID" value={<span className="mono-sm">{appointment.id}</span>} />
-        <Row icon={DETAIL_ICONS.calendar} label="Creada" value={new Date(appointment.createdAt).toLocaleString("es-ES", { timeZone: timezone })} />
+        <Row icon={DETAIL_ICONS.calendar} label="Creada" value={new Date(appointment.createdAt).toLocaleString(locale, { timeZone: timezone })} />
         <OverlayLink href={activityHref({ entityId: appointment.id })} className="drawer-link" data-testid="appointment-drawer-audit-link">
           <DETAIL_ICONS.history size={15} aria-hidden="true" /> Ver registros de actividad
         </OverlayLink>

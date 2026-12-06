@@ -8,7 +8,7 @@ export class PatientEmailConflictError extends ApiError {
 
 export class PatientLimitReachedError extends ApiError {
   constructor(limit: number) {
-    super(`Patient limit reached (${limit} per provider)`, 409)
+    super(`Patient limit reached (${limit} per provider)`, 409, undefined, { params: { limit } })
   }
 }
 

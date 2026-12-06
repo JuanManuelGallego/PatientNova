@@ -1,4 +1,6 @@
 
+import { DEFAULT_LANGUAGE, type Language } from "@/src/i18n/languages";
+
 export type TimeFormat = "24h" | "12h";
 
 export const END_OF_DAY = 24 * 60;
@@ -58,10 +60,18 @@ export function toTimeValue(minutes: number): string {
     return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 }
 
-export function formatTime(minutes: number, format: TimeFormat): string {
-    if (format === "24h") return toTimeValue(minutes);
+const MERIDIEM: Record<Language, [ string, string ]> = { es: [ "a. m.", "p. m." ], en: [ "AM", "PM" ], fr: [ "a.m.", "p.m." ] };
+
+/** es "9:30 a. m." / "09:30", en "9:30 AM" / "09:30", fr "9 h 30" / "9:30 a.m."; `24:00` stays as typed. */
+export function formatTime(minutes: number, format: TimeFormat, language: Language = DEFAULT_LANGUAGE): string {
+    if (format === "24h") {
+        if (language !== "fr") return toTimeValue(minutes);
+        const m = minutes % 60;
+        return `${Math.floor(minutes / 60)} h${m ? ` ${pad(m)}` : ""}`;
+    }
     const h = Math.floor(minutes / 60) % 24;
-    return `${h % 12 === 0 ? 12 : h % 12}:${pad(minutes % 60)} ${h < 12 ? "a. m." : "p. m."}`;
+    const [ am, pm ] = MERIDIEM[ language ];
+    return `${h % 12 === 0 ? 12 : h % 12}:${pad(minutes % 60)} ${h < 12 ? am : pm}`;
 }
 
 export function formatDuration(minutes: number): string {
@@ -71,7 +81,7 @@ export function formatDuration(minutes: number): string {
 }
 
 export function parseTime(text: string): number | null {
-    const compact = text.trim().toLowerCase().replace(/\s+/g, "");
+    const compact = text.trim().toLowerCase().replace(/\s+/g, "").replace(/^(\d{1,2})h$/, "$1");
     const match = /^(\d{1,2})(?:[:.h]?(\d{2}))?(?:([ap])\.?(?:m\.?)?)?$/.exec(compact);
     if (!match) return null;
     let h = Number(match[1]);
@@ -133,12 +143,12 @@ export function firstAllowed(rules: ResolvedRules, from?: number | null): number
 export function timeProblem(
     rules: ResolvedRules,
     minutes: number | null,
-    { from = null, format }: { from?: number | null; format: TimeFormat },
+    { from = null, format, language = DEFAULT_LANGUAGE }: { from?: number | null; format: TimeFormat; language?: Language },
 ): string | null {
-    if (minutes === null) return `Escribe la hora como ${format === "12h" ? "9:30 a. m." : "9:30"}`;
+    if (minutes === null) return `Escribe la hora como ${formatTime(9 * 60 + 30, format, language).replace(/^0/, "")}`;
     const lowest = from != null ? Math.max(rules.min, from + rules.step) : rules.min;
     if (minutes < lowest || minutes > rules.max || minutes % rules.step !== 0) {
-        return `Escribe una hora entre ${formatTime(lowest, format)} y ${formatTime(rules.max, format)}, en pasos de ${rules.step} min`;
+        return `Escribe una hora entre ${formatTime(lowest, format, language)} y ${formatTime(rules.max, format, language)}, en pasos de ${rules.step} min`;
     }
     const span = conflictAt(rules, minutes);
     return span ? span.detail ?? span.label : null;

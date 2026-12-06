@@ -33,7 +33,7 @@ export default defineConfig({
     video: 'retain-on-failure',
     actionTimeout: 15 * 1000,
     navigationTimeout: 15 * 1000,
-    locale: 'en-US',
+    locale: 'es-CO',
     timezoneId: E2E_TIMEZONE,
     // Only needed when testing a Vercel deployment that has protection enabled.
     ...(Env.vercelAutomationBypassSecret && {

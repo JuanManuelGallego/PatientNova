@@ -123,7 +123,7 @@ app.use((req: Request, res: Response) => {
         },
         'Route not found'
     );
-    apiError(res, 'Route not found', 404);
+    apiError(res, 'Route not found', 404, { code: 'ROUTE_NOT_FOUND' });
 });
 
 app.use(errorHandler);

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ApiError, PatientNotFoundError, ReminderNotCancellableError } from '../../../src/utils/errors/errors.js';
+import { ApiError, errorCodeOf, PatientNotFoundError, ReminderNotCancellableError } from '../../../src/utils/errors/errors.js';
+import { GoogleOAuthError } from '../../../src/google/google-errors.js';
 import { AppointmentNotFoundError } from '../../../src/appointments/appointment.errors.js';
 import { MedicalRecordAlreadyExistsError } from '../../../src/medical-records/medical-record.errors.js';
 import { LocationNameConflictError } from '../../../src/locations/location.errors.js';
@@ -12,6 +13,13 @@ describe('ApiError', () => {
     expect(err.errorCode).toBe(422);
     expect(err.name).toBe('ApiError');
     expect(err).toBeInstanceOf(Error);
+  });
+
+  it('takes its code from the class name unless one is given', () => {
+    expect(errorCodeOf('PatientNotFoundError')).toBe('PATIENT_NOT_FOUND');
+    expect(errorCodeOf('WhatsAppUnavailableError')).toBe('WHATS_APP_UNAVAILABLE');
+    expect(new PatientNotFoundError('x').code).toBe('PATIENT_NOT_FOUND');
+    expect(new GoogleOAuthError('nope', 'GOOGLE_SCOPE_MISSING', 409).code).toBe('GOOGLE_SCOPE_MISSING');
   });
 });
 

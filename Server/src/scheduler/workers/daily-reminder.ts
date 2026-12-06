@@ -2,7 +2,8 @@ import { AdminStatus, Channel, AppointmentStatus } from "../../../generated/pris
 import { prisma } from "../../utils/prisma/prisma-client.js";
 import { config } from "../../utils/config/config.ts";
 import { APPT_SID_MAP, WHATSAPP_TEMPLATES } from "../../twilio/whatsapp-templates.js";
-import { DEFAULT_LOCALE } from "../../utils/config/constants.ts";
+import { formatDayMonth, formatTime } from "../../i18n/format.ts";
+import { DEFAULT_LANGUAGE } from "../../i18n/languages.ts";
 import { logger } from "../../utils/api/logger.ts";
 import { getLocalDateString, getLocalTimeParts, getTomorrowUTCRange } from "../../utils/time/time-utils.ts";
 import { dispatchMessage, type DispatchOpts } from "../dispatch.js";
@@ -14,18 +15,11 @@ import { EntityType, ActionType, ActionSource } from '../../../generated/prisma/
 const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker' };
 
 function buildAppointmentsPayload(appointments: AppointmentWithDetails[], timezone: string): string[] {
-  const fmt = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-    timeZone: timezone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-
   return appointments
     .sort((a, b) => a.startAt.getTime() - b.startAt.getTime())
     .map((appt) => {
       const icon = appt.status === AppointmentStatus.CONFIRMED ? "✅" : "⏳";
-      const time = fmt.format(appt.startAt);
+      const time = formatTime(DEFAULT_LANGUAGE, appt.startAt, timezone);
       const name = `${appt.patient.name} ${appt.patient.lastName}`;
       const location = appt.appointmentLocation?.name ?? "No location specified";
       return `${icon} • ${name} — ${time} — ${location}`;
@@ -133,12 +127,7 @@ export async function dailyReminderWorker(): Promise<void> {
 
       // Calendar arithmetic in the user's zone (luxon) — safe across DST
       const tomorrowLocalDate = getLocalDateString(user.timezone, new Date(), 1);
-      const tomorrowDate = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-        timeZone: user.timezone,
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-      }).format(new Date(tomorrowLocalDate + "T12:00:00Z"));
+      const tomorrowDate = formatDayMonth(DEFAULT_LANGUAGE, new Date(tomorrowLocalDate + "T12:00:00Z"), user.timezone, true);
 
       const payload = buildAppointmentsPayload(appointments, user.timezone);
       const opts = buildDispatchOpts(channel, user, userName, tomorrowDate, payload);

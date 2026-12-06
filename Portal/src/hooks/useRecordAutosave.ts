@@ -4,7 +4,7 @@ import { ApiClientError } from "@/src/api/base/apiClients";
 import { mergePatch, subtractPatch } from "@/src/utils/recordPatch";
 import type { RecordPatch } from "@/src/types/MedicalRecord";
 
-const TEMPLATE_MISMATCH = "Los datos de la historia clínica no coinciden con la plantilla";
+const TEMPLATE_MISMATCH = /^Los datos de la historia clínica no coinciden con la plantilla$/;
 
 type Options = {
   save: (id: string, patch: RecordPatch) => Promise<unknown>;
@@ -30,7 +30,7 @@ export function useRecordAutosave(recordId: string | undefined, { save, onReject
       try {
         await saveRef.current(id, patch);
       } catch (err) {
-        if (err instanceof ApiClientError && err.status === 400 && err.details === TEMPLATE_MISMATCH) {
+        if (err instanceof ApiClientError && err.status === 400 && err.is("RECORD_DATA_INVALID", TEMPLATE_MISMATCH)) {
           forget();
           rejectedRef.current();
         }
