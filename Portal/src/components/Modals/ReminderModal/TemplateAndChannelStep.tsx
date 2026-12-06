@@ -7,7 +7,8 @@ import {
 import { CustomSelect } from "@/src/components/CustomSelect";
 import { RequiredField } from "@/src/components/Info/Required";
 import { ChannelBanner } from "@/src/components/Info/ChannelBanner";
-import { TWILIO_CONFIG } from "@/src/utils/twilioConfig";
+import { useTwilioTemplates } from "@/src/utils/twilioConfig";
+import { useTranslations } from "next-intl";
 
 export function TemplateAndChannelStep({
   form,
@@ -22,6 +23,8 @@ export function TemplateAndChannelStep({
   templateKeys: string[];
   onTemplateChange: (key: string) => void;
 }) {
+  const t = useTranslations("ReminderModal");
+  const templates = useTwilioTemplates();
   const contact = selectedPatient
     ? getPatientContact(selectedPatient, channel)
     : undefined;
@@ -47,13 +50,13 @@ export function TemplateAndChannelStep({
         </div>
       )}
       <label className="form-label">
-        <RequiredField label="Plantilla" />
+        <RequiredField label={t("template")} />
         <CustomSelect
           value={form.selectedTemplate}
-          placeholder="Seleccionar plantilla…"
+          placeholder={t("pickTemplate")}
           options={templateKeys.map((key) => ({
             value: key,
-            label: TWILIO_CONFIG[key].label,
+            label: templates[key]!.label,
           }))}
           onChange={onTemplateChange}
         />

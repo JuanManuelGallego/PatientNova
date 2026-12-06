@@ -1,3 +1,4 @@
+import { apiFallback } from "@/src/api/base/errorMessages";
 import { useCallback } from "react";
 import { API_BASE } from "@/src/config/api";
 import { ReminderMode } from "@/src/types/Reminder";
@@ -26,7 +27,7 @@ export interface BulkSendPayload {
 export const useBulkSend = () => {
   const { mutate } = useApiMutation<BulkSendResult>(
     "POST",
-    "Error al enviar mensajes masivos"
+    apiFallback("bulkSend")
   );
 
   const bulkSend = useCallback(

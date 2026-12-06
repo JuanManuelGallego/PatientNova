@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { reportClientError } from "@/src/utils/observability/sentry";
 
 export default function GlobalError({
@@ -10,6 +11,7 @@ export default function GlobalError({
     error: Error & { digest?: string };
     reset: () => void;
 }) {
+    const t = useTranslations("Errors");
     useEffect(() => {
         reportClientError(error);
     }, [ error ]);
@@ -26,10 +28,10 @@ export default function GlobalError({
             padding: 24,
         }}>
             <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--c-gray-900)" }}>
-                Algo salió mal
+                {t("title")}
             </h2>
             <p style={{ color: "var(--c-gray-500)", fontSize: 14, textAlign: "center" }}>
-                {error.message || "Ocurrió un error inesperado."}
+                {error.message || t("unexpected")}
             </p>
             <button
                 onClick={reset}
@@ -44,7 +46,7 @@ export default function GlobalError({
                     fontSize: 14,
                 }}
             >
-                Reintentar
+                {t("retry")}
             </button>
         </div>
     );

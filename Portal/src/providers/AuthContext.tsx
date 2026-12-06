@@ -5,7 +5,7 @@ import { API_BASE } from "@/src/config/api";
 import { ApiResponse } from "@/src/types/API";
 import { User } from '@/src/types/User';
 import { clearCsrfToken, fetchWithAuth } from "@/src/api/base/fetchWithAuth";
-import { toSpanishMessage } from "@/src/api/base/errorMessages";
+import { apiErrorMessage } from "@/src/api/base/errorMessages";
 import { ApiClientError, parseEnvelope } from "@/src/api/base/apiClients";
 import { setDisplayTimezone } from "@/src/utils/TimeUtils";
 import { clearAppCaches } from "@/src/utils/appCaches";
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(loggedIn);
         } catch (err) {
             // Only ApiClientError carries a curated Spanish message; anything else (fetch TypeError) is a connection failure.
-            const msg = err instanceof ApiClientError ? err.message : toSpanishMessage(0);
+            const msg = err instanceof ApiClientError ? err.message : apiErrorMessage(0);
             setError(msg);
             throw err;
         } finally {

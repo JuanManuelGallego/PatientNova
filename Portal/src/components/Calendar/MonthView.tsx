@@ -3,10 +3,10 @@ import { flagUrl } from "@/src/components/CountryCodeInput";
 import { ApptChip } from "./ApptChip";
 import { BlockedTimeChip } from "./BlockedTimeChip";
 import { PendingHoldChip } from "./PendingHold";
-import { DAY_NAMES_ES } from "./constants";
-import { todayFormattedString } from "@/src/utils/TimeUtils";
+import { todayFormattedString, weekdayShortNames } from "@/src/utils/TimeUtils";
 import { MonthViewProps } from "./types";
 import { Appointment } from "@/src/types/Appointment";
+import { useTranslations } from "next-intl";
 
 export function MonthView({
   timezone,
@@ -23,11 +23,12 @@ export function MonthView({
   holdByDate,
   onSelectHold,
 }: MonthViewProps) {
+  const t = useTranslations("Calendar");
   const today = todayFormattedString(timezone);
   return (
     <div className="table-scroll" style={{ position: "relative" }}>
       <div className="cal-day-headers">
-        {DAY_NAMES_ES.map((d) => (
+        {weekdayShortNames().map((d) => (
           <div key={d} className="cal-day-header">
             {d}
           </div>
@@ -79,7 +80,7 @@ export function MonthView({
                         e.stopPropagation();
                         onDrillToDay(date);
                       }}
-                      title="Ver día"
+                      title={t("seeDay")}
                       style={{ cursor: "pointer" }}
                     >
                       {parseInt(date.slice(8))}
@@ -89,7 +90,7 @@ export function MonthView({
                         <Image
                           className="phone-input-flag"
                           src={flagUrl("co")}
-                          alt="Colombia"
+                          alt={t("colombia")}
                           width={20}
                           height={15}
                         />{" "}

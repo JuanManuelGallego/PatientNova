@@ -3,12 +3,13 @@ import {
   ReminderMode,
   Channel,
   ReminderForm,
-  CHANNEL_CFG,
 } from "@/src/types/Reminder";
 import { Appointment } from "@/src/types/Appointment";
 import { fmtDateTime, fmtDate } from "@/src/utils/TimeUtils";
 import { TwilioTemplate } from "@/src/utils/twilioConfig";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 export function SummaryStep({
   form,
@@ -27,6 +28,8 @@ export function SummaryStep({
   preview: string;
   selectedAppointment: Appointment | null | undefined;
 }) {
+  const t = useTranslations("ReminderModal");
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const resolvedTo =
     channel === Channel.WHATSAPP
@@ -38,31 +41,31 @@ export function SummaryStep({
   return (
     <div className="form-stack">
       <div className="summary-card">
-        <div className="summary-card__label">Resumen del recordatorio</div>
+        <div className="summary-card__label">{t("summary")}</div>
         {[
           {
-            k: "Paciente",
+            k: t("patient"),
             v: selectedPatient
               ? `${selectedPatient.name} ${selectedPatient.lastName}`
               : "—",
           },
-          { k: "Canal", v: channel ? CHANNEL_CFG[ channel ].label : "—" },
-          { k: "Plantilla", v: selectedTemplate.label },
+          { k: t("channel"), v: channel ? labels.channel(channel) : "—" },
+          { k: t("template"), v: selectedTemplate.label },
           {
-            k: "Cita asociada",
+            k: t("linkedAppointment"),
             v: selectedAppointment
-              ? `${fmtDate(selectedAppointment.startAt, timezone)} — ${selectedAppointment.appointmentType?.name ?? "Cita"}`
-              : "Ninguna",
+              ? t("appointmentOption", { date: fmtDate(selectedAppointment.startAt, timezone), type: selectedAppointment.appointmentType?.name ?? t("appointment") })
+              : t("none"),
           },
           {
-            k: "Enviará a",
+            k: t("sendsTo"),
             v: resolvedTo,
           },
           {
-            k: "Programado",
+            k: t("scheduled"),
             v:
               sendMode === ReminderMode.IMMEDIATE
-                ? "Inmediatamente"
+                ? t("immediately")
                 : form.sendAt
                   ? fmtDateTime(form.sendAt, timezone)
                   : "—",

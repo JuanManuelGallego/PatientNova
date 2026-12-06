@@ -65,44 +65,32 @@ export interface FetchAuditLogsFilters {
 }
 export const ENTITY_TYPE_CONFIG: Record<
   EntityType,
-  { label: string; color: string; bg: string }
+  { color: string; bg: string }
 > = {
-  [EntityType.USER]: { label: "Usuario", color: "#7C3AED", bg: "#F5F3FF" },          
-  [EntityType.APPOINTMENT]: { label: "Cita", color: "#4F46E5", bg: "#EEF2FF" },           
-  [EntityType.PATIENT]: { label: "Paciente", color: "#0891B2", bg: "#ECFEFF" },     
-  [EntityType.REMINDER]: { label: "Recordatorio", color: "#DB2777", bg: "#FDF2F8" },
-  [EntityType.MEDICAL_RECORD]: { label: "Historia clínica", color: "#C026D3", bg: "#FDF4FF" },
-  [EntityType.APPOINTMENT_TYPE]: { label: "Tipo de cita", color: "#4D7C0F", bg: "#F7FEE7" },  
-  [EntityType.APPOINTMENT_LOCATION]: { label: "Ubicación", color: "#0D9488", bg: "#F0FDFA" }, 
-  [EntityType.BLOCKED_TIME]: { label: "Tiempo bloqueado", color: "#4B5563", bg: "#F9FAFB" },
-  [EntityType.CONSENT_DOCUMENT]: { label: "Consentimiento", color: "#475569", bg: "#F8FAFC" },
-  [EntityType.PATIENT_TYPE]: { label: "Tipo de paciente", color: "#9333EA", bg: "#FAF5FF" },
-  [EntityType.GOOGLE_CONNECTION]: { label: "Conexión de Google", color: "#2563EB", bg: "#EFF6FF" },
-  [EntityType.GOOGLE_MEET_SPACE]: { label: "Sala Google Meet", color: "#0891B2", bg: "#ECFEFF" },
-  [EntityType.BOOKING_REQUEST]: { label: "Solicitud de reserva", color: "#B45309", bg: "#FFFBEB" },
-  [EntityType.PATIENT_CONSENT]: { label: "Consentimiento", color: "#334155", bg: "#F1F5F9" },
+  [EntityType.USER]: { color: "#7C3AED", bg: "#F5F3FF" },          
+  [EntityType.APPOINTMENT]: { color: "#4F46E5", bg: "#EEF2FF" },           
+  [EntityType.PATIENT]: { color: "#0891B2", bg: "#ECFEFF" },     
+  [EntityType.REMINDER]: { color: "#DB2777", bg: "#FDF2F8" },
+  [EntityType.MEDICAL_RECORD]: { color: "#C026D3", bg: "#FDF4FF" },
+  [EntityType.APPOINTMENT_TYPE]: { color: "#4D7C0F", bg: "#F7FEE7" },  
+  [EntityType.APPOINTMENT_LOCATION]: { color: "#0D9488", bg: "#F0FDFA" }, 
+  [EntityType.BLOCKED_TIME]: { color: "#4B5563", bg: "#F9FAFB" },
+  [EntityType.CONSENT_DOCUMENT]: { color: "#475569", bg: "#F8FAFC" },
+  [EntityType.PATIENT_TYPE]: { color: "#9333EA", bg: "#FAF5FF" },
+  [EntityType.GOOGLE_CONNECTION]: { color: "#2563EB", bg: "#EFF6FF" },
+  [EntityType.GOOGLE_MEET_SPACE]: { color: "#0891B2", bg: "#ECFEFF" },
+  [EntityType.BOOKING_REQUEST]: { color: "#B45309", bg: "#FFFBEB" },
+  [EntityType.PATIENT_CONSENT]: { color: "#334155", bg: "#F1F5F9" },
 };
 
 export const UNKNOWN_PILL_STYLE = { color: "#4B5563", bg: "#F3F4F6" } as const;
 
-export const ACTION_TYPE_CONFIG: Record<ActionType, { label: string; color: string }> = {
-  [ActionType.CREATE]: { label: "Creación", color: "#059669" },
-  [ActionType.UPDATE]: { label: "Actualización", color: "#0284C7" },
-  [ActionType.DELETE]: { label: "Eliminación", color: "#E11D48" },
-  [ActionType.RESTORE]: { label: "Restauración", color: "#0D9488" },
-  [ActionType.LOGIN]: { label: "Inicio de sesión", color: "#6366F1" },
-  [ActionType.SEND]: { label: "Envío", color: "#D97706" },
+export const ACTION_TYPE_CONFIG: Record<ActionType, { color: string }> = {
+  [ActionType.CREATE]: { color: "#059669" },
+  [ActionType.UPDATE]: { color: "#0284C7" },
+  [ActionType.DELETE]: { color: "#E11D48" },
+  [ActionType.RESTORE]: { color: "#0D9488" },
+  [ActionType.LOGIN]: { color: "#6366F1" },
+  [ActionType.SEND]: { color: "#D97706" },
 };
 
-export const actionTypeLabel = (action: ActionType): string => ACTION_TYPE_CONFIG[action]?.label ?? action;
-
-export const entityTypeLabel = (entityType: EntityType): string => ENTITY_TYPE_CONFIG[entityType]?.label ?? entityType;
-
-export const ACTION_SOURCE_CONFIG: Record<
-  ActionSource,
-  { label: string }
-> = {
-  [ActionSource.API]: { label: "Tú" },
-  [ActionSource.JOB]: { label: "Tarea" },
-  [ActionSource.PUBLIC_PORTAL]: { label: "Portal de pacientes" },
-};

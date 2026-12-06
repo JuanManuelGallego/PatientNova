@@ -140,15 +140,21 @@ export function firstAllowed(rules: ResolvedRules, from?: number | null): number
     return timeOptions(rules, from).find((option) => !option.unavailable)?.minutes ?? null;
 }
 
+/** How a typed time's problem reads; `TimeField` words them from the `Pickers` messages. */
+export interface TimeProblemWords {
+    typeAs: (example: string) => string;
+    between: (from: string, to: string, step: number) => string;
+}
+
 export function timeProblem(
     rules: ResolvedRules,
     minutes: number | null,
-    { from = null, format, language = DEFAULT_LANGUAGE }: { from?: number | null; format: TimeFormat; language?: Language },
+    { from = null, format, language = DEFAULT_LANGUAGE, words }: { from?: number | null; format: TimeFormat; language?: Language; words: TimeProblemWords },
 ): string | null {
-    if (minutes === null) return `Escribe la hora como ${formatTime(9 * 60 + 30, format, language).replace(/^0/, "")}`;
+    if (minutes === null) return words.typeAs(formatTime(9 * 60 + 30, format, language).replace(/^0/, ""));
     const lowest = from != null ? Math.max(rules.min, from + rules.step) : rules.min;
     if (minutes < lowest || minutes > rules.max || minutes % rules.step !== 0) {
-        return `Escribe una hora entre ${formatTime(lowest, format, language)} y ${formatTime(rules.max, format, language)}, en pasos de ${rules.step} min`;
+        return words.between(formatTime(lowest, format, language), formatTime(rules.max, format, language), rules.step);
     }
     const span = conflictAt(rules, minutes);
     return span ? span.detail ?? span.label : null;

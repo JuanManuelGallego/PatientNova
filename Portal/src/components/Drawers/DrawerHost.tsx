@@ -15,6 +15,7 @@ import { Appointment, AppointmentStatus } from "@/src/types/Appointment";
 import { Patient } from "@/src/types/Patient";
 import { Reminder } from "@/src/types/Reminder";
 import { RelatedDrawers } from "./RelatedDrawers";
+import { useTranslations } from "next-intl";
 
 export type EntityActions = {
   editAppointment: (appointment: Appointment) => void;
@@ -45,6 +46,7 @@ export function DrawerHost({
   onChanged?: () => void;
   actionsRef?: Ref<EntityActions>;
 }) {
+  const t = useTranslations("Drawers");
   const { updateAppointment } = useUpdateAppointment();
   const { retryReminder, loading: retryLoading } = useRetryReminder();
   const [editAppt, setEditAppt] = useState<Appointment | null>(null);
@@ -76,14 +78,14 @@ export function DrawerHost({
     editAppointment: setEditAppt,
     cancelAppointment: setDeleteAppt,
     confirmAppointment: (a) =>
-      run(`confirm:${a.id}`, () => updateAppointment(a.id, { status: AppointmentStatus.CONFIRMED }), "Error al confirmar la cita"),
+      run(`confirm:${a.id}`, () => updateAppointment(a.id, { status: AppointmentStatus.CONFIRMED }), t("confirmFailed")),
     payAppointment: (a) =>
-      run(`pay:${a.id}`, () => updateAppointment(a.id, { paid: true }), "Error al registrar el pago"),
+      run(`pay:${a.id}`, () => updateAppointment(a.id, { paid: true }), t("payFailed")),
     editPatient: setEditPatient,
     togglePatient: setTogglePatient,
     editReminder: setEditReminder,
     cancelReminder: setCancelReminder,
-    retryReminder: (r) => run(`retry:${r.id}`, () => retryReminder(r.id), "Error al reintentar el recordatorio"),
+    retryReminder: (r) => run(`retry:${r.id}`, () => retryReminder(r.id), t("retryFailed")),
   };
 
   useImperativeHandle(actionsRef, () => actions);

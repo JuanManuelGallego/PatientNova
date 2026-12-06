@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from "@/src/config/icons";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
+import { useTranslations } from "next-intl";
 
 type DrawerShellProps = {
   title: string;
@@ -34,6 +35,7 @@ export function DrawerShell({
   closeTestId,
   titleTestId,
 }: DrawerShellProps) {
+  const t = useTranslations("Drawers");
   const titleId = useId();
   const { ref, handleKeyDown } = useFocusTrap<HTMLElement>(onClose);
   return (
@@ -79,7 +81,7 @@ export function DrawerShell({
             type="button"
             onClick={onClose}
             className="drawer-close"
-            aria-label="Cerrar panel"
+            aria-label={t("closePanel")}
             data-testid={closeTestId}
           >
             <ACTION_ICONS.close size={18} aria-hidden="true" />

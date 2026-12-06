@@ -7,7 +7,7 @@ export const DEFAULT_LANGUAGE: Language = "es";
 
 export const isLanguage = (value: unknown): value is Language => LANGUAGES.includes(value as Language);
 
-/** Languages the Portal has a `messages/<language>.json` for; a page is never shown in another one. */
+/** Languages a page can be shown in. Every language has a `messages/<language>.json`; one joins this list once its text is complete. */
 export const UI_LANGUAGES: readonly Language[] = [ "es" ];
 
 /** Written by the language switcher and by the provider's saved language; read before `Accept-Language`. */

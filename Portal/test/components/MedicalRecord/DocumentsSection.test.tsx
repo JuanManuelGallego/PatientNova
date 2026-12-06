@@ -18,7 +18,7 @@ const URL_OF_DOCS = /\/medical-records\/r1\/documents$/;
 const URL_OF_DOC = /\/medical-records\/r1\/documents\/d1$/;
 
 const ok = (data: unknown, status = 200) => new Response(JSON.stringify({ success: true, data }), { status });
-const fail = (error: string, status: number) => new Response(JSON.stringify({ success: false, error }), { status });
+const fail = (error: string, status: number, code?: string) => new Response(JSON.stringify({ success: false, error, ...(code && { code }) }), { status });
 
 const section = (documents: MedicalDocument[] = [ doc ]) => (
   <FocusTrapProvider><DocumentsSection recordId="r1" documents={documents} /></FocusTrapProvider>
@@ -66,7 +66,7 @@ describe("DocumentsSection", () => {
   });
 
   it("shows why the server refused an upload and keeps the list", async () => {
-    fetchWithAuth.mockResolvedValueOnce(fail("El archivo supera el límite de 5 MB", 400));
+    fetchWithAuth.mockResolvedValueOnce(fail("Document too large", 400, "DOCUMENT_TOO_LARGE"));
     render(section());
 
     await choose("medical-document-file-input", [ pdf("a.pdf") ]);

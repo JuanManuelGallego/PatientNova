@@ -6,6 +6,7 @@ import { TimeField, type TimeFieldProps } from "./TimeField";
 import type { TimeFormat, TimeRules } from "./timeRules";
 import { dayValue, useZonedDay, type DateTimeWhen } from "./useZonedDay";
 import styles from "./Pickers.module.css";
+import { useTranslations } from "next-intl";
 
 export type { DateTimeWhen } from "./useZonedDay";
 
@@ -32,6 +33,7 @@ interface Parts {
 export function DateTimeField({
     value, onChange, when = "any", time, hint, format, label, ariaLabel, invalid, disabled, testId, popupContainer,
 }: DateTimeFieldProps) {
+    const t = useTranslations("Pickers");
     const zoned = useZonedDay(when, time);
     const labelId = useId();
 
@@ -71,9 +73,9 @@ export function DateTimeField({
                         commit({ day, time: zoned.fitTime(day, latest.current.time) });
                     }}
                     today={zoned.today}
-                    placeholder="Fecha"
-                    title="Fecha"
-                    ariaLabel="Fecha"
+                    placeholder={t("date")}
+                    title={t("date")}
+                    ariaLabel={t("date")}
                     disabledDate={zoned.disabledDate}
                     minMonth={zoned.minMonth}
                     maxMonth={zoned.maxMonth}
@@ -88,8 +90,8 @@ export function DateTimeField({
                     onChange={(next) => next !== null && commit({ day: latest.current.day, time: next })}
                     hint={hint}
                     format={format}
-                    placeholder="Hora"
-                    ariaLabel="Hora"
+                    placeholder={t("time")}
+                    ariaLabel={t("time")}
                     invalid={invalid}
                     disabled={disabled}
                     testId={testId ? `${testId}-time` : undefined}

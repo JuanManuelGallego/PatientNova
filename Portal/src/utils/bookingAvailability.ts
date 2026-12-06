@@ -4,23 +4,27 @@ export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const SLUG_MIN_LENGTH = 3;
 export const SLUG_MAX_LENGTH = 40;
 
-export const WEEKDAYS_ES: ReadonlyArray<{ weekday: number; label: string }> = [
-    { weekday: 1, label: "Lunes" },
-    { weekday: 2, label: "Martes" },
-    { weekday: 3, label: "Miércoles" },
-    { weekday: 4, label: "Jueves" },
-    { weekday: 5, label: "Viernes" },
-    { weekday: 6, label: "Sábado" },
-    { weekday: 7, label: "Domingo" },
-];
+/** ISO weekdays, Monday first. */
+export const WEEKDAYS: readonly number[] = [ 1, 2, 3, 4, 5, 6, 7 ];
+
+/** A weekday's name in the locale, lowercase as it reads mid-sentence ("miércoles", "Wednesday"). */
+export function weekdayName(weekday: number, locale: string): string {
+    return new Date(Date.UTC(2024, 0, weekday)).toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" });
+}
+
+/** A validation problem as a `Booking.problems` key; the component words it. */
+export interface BookingProblem {
+    key: "slugTooShort" | "slugTooLong" | "slugPattern" | "tooManyRules" | "step" | "endAfterStart" | "overlap";
+    values?: Record<string, number>;
+}
 
 export const MINUTES_PER_DAY = 1440;
 const MINUTE_STEP = 5;
 
-export function slugError(slug: string): string | null {
-    if (slug.length < SLUG_MIN_LENGTH) return `El enlace debe tener al menos ${SLUG_MIN_LENGTH} caracteres.`;
-    if (slug.length > SLUG_MAX_LENGTH) return `El enlace puede tener máximo ${SLUG_MAX_LENGTH} caracteres.`;
-    if (!SLUG_PATTERN.test(slug)) return "Usa solo letras minúsculas, números y guiones (sin espacios, tildes ni guiones dobles).";
+export function slugError(slug: string): BookingProblem | null {
+    if (slug.length < SLUG_MIN_LENGTH) return { key: "slugTooShort", values: { min: SLUG_MIN_LENGTH } };
+    if (slug.length > SLUG_MAX_LENGTH) return { key: "slugTooLong", values: { max: SLUG_MAX_LENGTH } };
+    if (!SLUG_PATTERN.test(slug)) return { key: "slugPattern" };
     return null;
 }
 
@@ -44,16 +48,16 @@ export function sortRules(rules: AvailabilityRule[]): AvailabilityRule[] {
     return [ ...rules ].sort((a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute);
 }
 
-export function availabilityError(rules: AvailabilityRule[]): string | null {
+export function availabilityError(rules: AvailabilityRule[]): BookingProblem | null {
     if (rules.length > MAX_AVAILABILITY_RULES) {
-        return `Puedes tener máximo ${MAX_AVAILABILITY_RULES} franjas en la semana.`;
+        return { key: "tooManyRules", values: { max: MAX_AVAILABILITY_RULES } };
     }
     for (const r of rules) {
         if (r.startMinute % MINUTE_STEP !== 0 || r.endMinute % MINUTE_STEP !== 0) {
-            return "Las horas deben ir en intervalos de 5 minutos.";
+            return { key: "step" };
         }
         if (r.startMinute < 0 || r.endMinute > MINUTES_PER_DAY || r.endMinute <= r.startMinute) {
-            return "La hora de fin debe ser posterior a la hora de inicio.";
+            return { key: "endAfterStart" };
         }
     }
     const sorted = sortRules(rules);
@@ -61,8 +65,7 @@ export function availabilityError(rules: AvailabilityRule[]): string | null {
         const prev = sorted[ i - 1 ];
         const cur = sorted[ i ];
         if (cur.weekday === prev.weekday && cur.startMinute < prev.endMinute) {
-            const day = WEEKDAYS_ES.find((d) => d.weekday === cur.weekday)?.label ?? "";
-            return `Hay franjas que se superponen el ${day.toLowerCase()}.`;
+            return { key: "overlap", values: { weekday: cur.weekday } };
         }
     }
     return null;

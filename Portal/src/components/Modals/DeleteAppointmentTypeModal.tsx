@@ -3,6 +3,7 @@ import { useDeleteAppointmentType } from "@/src/api/appointment-types/useDeleteA
 import { AppointmentType } from "@/src/types/Appointment";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { STATUS_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 export function DeleteAppointmentTypeModal({
   appointmentType,
@@ -13,6 +14,7 @@ export function DeleteAppointmentTypeModal({
   onClose: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations("Modals");
   const { deleteAppointmentType, loading } = useDeleteAppointmentType();
   const [ error, setError ] = useState<string | null>(null);
 
@@ -23,16 +25,16 @@ export function DeleteAppointmentTypeModal({
       onDelete();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al eliminar");
+      setError(err instanceof Error ? err.message : t("deleteFailed"));
     }
   }
 
   return (
     <ConfirmDialog
       icon={STATUS_ICONS.calendar}
-      title="Eliminar tipo de cita"
-      confirmLabel="Sí, eliminar"
-      loadingLabel="Desactivando…"
+      title={t("deleteAppointmentType.title")}
+      confirmLabel={t("yesDelete")}
+      loadingLabel={t("deactivating")}
       loading={loading}
       error={error}
       testId="delete-appointment-type-dialog"
@@ -40,7 +42,7 @@ export function DeleteAppointmentTypeModal({
       onConfirm={handleConfirm}
     >
       <p className="modal-confirm__text">
-        ¿Deseas eliminar <strong>{appointmentType.name}</strong>?<br />
+        {t.rich("deleteAppointmentType.body", { name: appointmentType.name, b: (chunks) => <strong>{chunks}</strong> })}
       </p>
     </ConfirmDialog>
   );

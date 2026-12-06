@@ -1,6 +1,8 @@
+import { useTranslations } from "next-intl";
 import { STATUS_ICONS } from "@/src/config/icons";
 
 export function PayStatusPill({ paid, standalone = false }: { paid: boolean; standalone?: boolean }) {
+    const t = useTranslations("Widgets");
     const Icon = paid ? STATUS_ICONS.success : STATUS_ICONS.pending;
     return (
         <span className="pill status-icon-pill">
@@ -9,7 +11,7 @@ export function PayStatusPill({ paid, standalone = false }: { paid: boolean; sta
                 style={{ color: paid ? "var(--c-success)" : "var(--c-warning)" }}
                 aria-hidden="true"
             />
-            {paid ? "Pagado" : standalone ? "Sin pagar" : "Pendiente"}
+            {paid ? t("paid") : standalone ? t("unpaid") : t("pending")}
         </span>
     );
 }

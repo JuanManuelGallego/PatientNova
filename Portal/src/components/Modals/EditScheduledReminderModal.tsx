@@ -1,10 +1,12 @@
 import { DateTimeField } from "@/src/components/Pickers/DateTimeField";
-import { Reminder, ReminderStatus, CHANNEL_CFG } from "@/src/types/Reminder";
+import { Reminder, ReminderStatus } from "@/src/types/Reminder";
 import { useState } from "react";
 import { RequiredField } from "../Info/Required";
 import { useUpdateReminder } from "@/src/api/reminders/useUpdateReminder";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 export function EditScheduledReminderModal({
   reminder,
@@ -15,6 +17,9 @@ export function EditScheduledReminderModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Modals");
+  const labels = useEnumLabels();
   const [sendAt, setsendAt] = useState(reminder.sendAt);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +37,7 @@ export function EditScheduledReminderModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(err instanceof Error ? err.message : t("error"));
     } finally {
       setSaving(false);
     }
@@ -48,7 +53,7 @@ export function EditScheduledReminderModal({
       >
         <div className="modal-header">
           <h2 className="modal-title modal-title--sm">
-            Reprogramar Recordatorio
+            {t("editReminder.title")}
           </h2>
           <button onClick={onClose} className="btn-close">
             <ACTION_ICONS.close size={16} />
@@ -58,7 +63,7 @@ export function EditScheduledReminderModal({
           <div className="summary-row">
             <span className="summary-row__key">Canal</span>
             <span className="summary-row__value">
-              {CHANNEL_CFG[reminder.channel].label}
+              {labels.channel(reminder.channel)}
             </span>
           </div>
           <div className="summary-row">
@@ -75,7 +80,7 @@ export function EditScheduledReminderModal({
           </div>
         )}
         <DateTimeField
-          label={<RequiredField label="Nueva fecha y hora de envío" />}
+          label={<RequiredField label={t("editReminder.when")} />}
           when="future"
           value={sendAt}
           onChange={setsendAt}
@@ -88,7 +93,7 @@ export function EditScheduledReminderModal({
             disabled={saving}
             data-testid="edit-reminder-cancel-button"
           >
-            Cancelar
+            {tCommon("cancel")}
           </button>
           <button
             onClick={handleSave}
@@ -96,7 +101,7 @@ export function EditScheduledReminderModal({
             className="btn-primary btn-block"
             data-testid="edit-reminder-save-button"
           >
-            {saving ? "Guardando…" : "Reprogramar"}
+            {saving ? tCommon("saving") : t("editReminder.reschedule")}
           </button>
         </div>
       </div>

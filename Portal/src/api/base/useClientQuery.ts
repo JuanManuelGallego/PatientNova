@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiClientError, portalApi, publicApi } from "./apiClients";
-import { toSpanishMessage } from "./errorMessages";
+import { apiErrorMessage } from "./errorMessages";
 
 type GetClient = { get: <T>(path: string) => Promise<T> };
 
@@ -22,7 +22,7 @@ function useClientQuery<T>(client: GetClient, path: string | null) {
             (data) => { if (live) setResult({ key, data }); },
             (err: unknown) => {
                 if (!live) return;
-                setResult({ key, error: err instanceof ApiClientError ? err : new ApiClientError(toSpanishMessage(0), 0) });
+                setResult({ key, error: err instanceof ApiClientError ? err : new ApiClientError(apiErrorMessage(0), 0) });
             },
         );
         return () => { live = false; };

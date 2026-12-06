@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { RequiredField } from "../Info/Required";
-import { LBL_CANCEL, LBL_SAVING } from "@/src/constants/ui";
 import { useCreatePatientType, useRenamePatientType } from "@/src/api/patient-types/usePatientTypeMutations";
 import { PatientType } from "@/src/types/PatientType";
+import { useTranslations } from "next-intl";
 
 export function PatientTypeNameModal({
   patientType,
@@ -17,6 +17,8 @@ export function PatientTypeNameModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Modals");
   const isEdit = !!patientType;
   const { createPatientType, loading: creating } = useCreatePatientType();
   const { renamePatientType, loading: renaming } = useRenamePatientType();
@@ -24,13 +26,13 @@ export function PatientTypeNameModal({
   const [ name, setName ] = useState(patientType?.name ?? "");
   const [ error, setError ] = useState<string | null>(null);
   const saving = creating || renaming;
-  const title = isEdit ? "Renombrar tipo de paciente" : "Nuevo tipo de paciente";
+  const title = isEdit ? t("patientTypeName.rename") : t("patientTypeName.new");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Escribe un nombre.");
+      setError(t("patientTypeName.nameRequired"));
       return;
     }
     setError(null);
@@ -40,7 +42,7 @@ export function PatientTypeNameModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos guardar el tipo de paciente.");
+      setError(err instanceof Error ? err.message : t("patientTypeName.saveFailed"));
     }
   }
 
@@ -58,7 +60,7 @@ export function PatientTypeNameModal({
       <div className="modal-panel modal-panel--sm" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 className="modal-title">{title}</h2>
-          <button type="button" onClick={onClose} className="btn-close" aria-label="Cerrar">
+          <button type="button" onClick={onClose} className="btn-close" aria-label={tCommon("close")}>
             <ACTION_ICONS.close size={16} />
           </button>
         </div>
@@ -70,7 +72,7 @@ export function PatientTypeNameModal({
           )}
           <div className="form-stack">
             <label className="form-label">
-              <RequiredField label="Nombre" />
+              <RequiredField label={t("name")} />
               <input
                 className="form-input"
                 value={name}
@@ -82,9 +84,9 @@ export function PatientTypeNameModal({
             </label>
           </div>
           <div className="modal-footer">
-            <button type="button" onClick={onClose} className="btn-secondary">{LBL_CANCEL}</button>
+            <button type="button" onClick={onClose} className="btn-secondary">{tCommon("cancel")}</button>
             <button type="submit" className="btn-primary" disabled={saving} data-testid="patient-type-save-button">
-              {saving ? LBL_SAVING : isEdit ? "Guardar" : "Crear tipo"}
+              {saving ? tCommon("saving") : isEdit ? t("patientTypeName.save") : t("patientTypeName.create")}
             </button>
           </div>
         </form>

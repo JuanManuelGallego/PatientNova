@@ -292,7 +292,7 @@ describe("PatientDetailsStep", () => {
     });
 
     it("WhatsAppUnavailableError switches the choice to Correo and shows the message", async () => {
-        server.start = () => fail(409, "Por ahora no podemos enviar mensajes por WhatsApp. Usa tu correo para reservar.");
+        server.start = () => fail(409, "WhatsApp unavailable", "WHATS_APP_UNAVAILABLE");
         const user = userEvent.setup();
         render(<PublicBookingPage slug="dra-ana" />);
         await toDetails(user);
@@ -316,17 +316,17 @@ describe("PatientDetailsStep", () => {
         expect(await screen.findByRole("heading", { name: "Revisa tu correo" })).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "¿Te equivocaste? Corregir" }));
 
-        server.start = () => fail(429, "No hay cupo para nuevas reservas en este momento. Intenta de nuevo en un rato.");
+        server.start = () => fail(429, "Hold capacity", "BOOKING_HOLD_CAPACITY");
         await user.click(await screen.findByRole("button", { name: "Resolver captcha" }));
         await user.click(screen.getByRole("button", { name: "Reservar cita" }));
         expect(await screen.findByRole("alert")).toHaveTextContent("No hay cupo para nuevas reservas en este momento. Intenta de nuevo en un rato.");
 
-        server.start = () => fail(503, "No pudimos enviar el enlace de confirmación. Revisa el dato de contacto o inténtalo de nuevo en unos minutos.");
+        server.start = () => fail(503, "Link not sent", "CONFIRMATION_LINK_NOT_SENT");
         await user.click(screen.getByRole("button", { name: "Resolver captcha" }));
         await user.click(screen.getByRole("button", { name: "Reservar cita" }));
         await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("No pudimos enviar el enlace de confirmación"));
 
-        server.start = () => fail(409, "Request limit reached");
+        server.start = () => fail(409, "Request limit reached", "PORTAL_REQUEST_LIMIT");
         await user.click(screen.getByRole("button", { name: "Resolver captcha" }));
         await user.click(screen.getByRole("button", { name: "Reservar cita" }));
         await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Ya tienes varias reservas en curso con este profesional"));

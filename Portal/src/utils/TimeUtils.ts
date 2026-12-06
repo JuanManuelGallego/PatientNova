@@ -1,9 +1,6 @@
 import { AppointmentDuration } from "@/src/types/Appointment";
 import { REMINDER_TYPE_CONFIG, RELATIVE_REMINDER_TYPES, CLOCK_REMINDER_TYPES, ReminderType } from "@/src/types/Reminder";
-import { DEFAULT_LANGUAGE, FORMAT_LOCALE } from "@/src/i18n/languages";
-
-/** Components pass `useFormatLocale()`; the default is for callers that have none. */
-const DEFAULT_LOCALE = FORMAT_LOCALE[ DEFAULT_LANGUAGE ];
+import { displayLocale } from "@/src/i18n/displayLocale";
 
 /*
  * Provider-side times are shown in the provider's timezone (`user.timezone`), not the browser's, so the
@@ -53,40 +50,38 @@ function getDisplayTimezone(): string {
 }
 
 function fmtTimezoneLabel(timezone: string = getDisplayTimezone()): string {
-    const listed = COMMON_TIMEZONES.find((tz) => tz.value === timezone)?.label.split("— ")[1];
-    const city = listed ?? timezone.split("/").pop()?.replace(/_/g, " ") ?? timezone;
+    const city = timezone.split("/").pop()?.replace(/_/g, " ") ?? timezone;
     const offset = new Intl.DateTimeFormat("en-US", { timeZone: timezone, timeZoneName: "shortOffset" })
         .formatToParts(new Date())
         .find((p) => p.type === "timeZoneName")?.value;
     return offset ? `${city} (${offset})` : city;
 }
 
-function fmtTimestamp(iso: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtTimestamp(iso: string | undefined, timezone?: string, locale = displayLocale()): string {
     return fmtDateTime(iso, timezone, locale);
 }
 
-function fmtHourLabel(hour: number): string {
-    const h12 = hour % 12 === 0 ? 12 : hour % 12;
-    return `${h12} ${hour < 12 ? "a. m." : "p. m."}`;
+const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+/** Intl separates "p. m." and the like with no-break spaces; the UI writes plain ones. */
+const plainSpaces = (text: string) => text.replace(/[\u00a0\u2009\u202f]/g, " ");
+
+function fmtHourLabel(hour: number, locale = displayLocale()): string {
+    return plainSpaces(new Date(Date.UTC(2000, 0, 1, hour)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" }));
 }
 
-function fmtMonthLabel(month: number, year: number): string {
-    return `${MONTH_NAMES_ES[ month ]} de ${year}`;
+function fmtMonthLabel(month: number, year: number, locale = displayLocale()): string {
+    return capitalize(new Date(Date.UTC(year, month, 15)).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" }));
 }
 
-function fmtWeekRange(start: Date, end: Date): string {
-    const sm = MONTH_NAMES_ES[ start.getMonth() ]!.toLowerCase();
-    const em = MONTH_NAMES_ES[ end.getMonth() ]!.toLowerCase();
-    if (start.getFullYear() !== end.getFullYear()) {
-        return `${start.getDate()} de ${sm} de ${start.getFullYear()} – ${end.getDate()} de ${em} de ${end.getFullYear()}`;
-    }
-    if (start.getMonth() === end.getMonth()) {
-        return `${start.getDate()}–${end.getDate()} de ${em} de ${end.getFullYear()}`;
-    }
-    return `${start.getDate()} de ${sm} – ${end.getDate()} de ${em} de ${end.getFullYear()}`;
+/** Wall-clock days of the week view, written as one range ("9–15 de noviembre de 2026"). */
+function fmtWeekRange(start: Date, end: Date, locale = displayLocale()): string {
+    const utc = (d: Date) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    return plainSpaces(new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+        .formatRange(utc(start), utc(end)));
 }
 
-function fmtDateTime(iso: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtDateTime(iso: string | undefined, timezone?: string, locale = displayLocale()): string {
     if (!iso) return "Invalid Date"
     return new Date(iso).toLocaleString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
@@ -94,7 +89,7 @@ function fmtDateTime(iso: string | undefined, timezone?: string, locale = DEFAUL
     });
 }
 
-function fmtDateTimeSeconds(iso: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtDateTimeSeconds(iso: string | undefined, timezone?: string, locale = displayLocale()): string {
     if (!iso) return "Invalid Date"
     return new Date(iso).toLocaleString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
@@ -108,7 +103,7 @@ const fmtDatePlusOneHour = (isoStr: string): string => {
   return date.toISOString();
 };
 
-function fmtDate(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtDate(d: string | undefined, timezone?: string, locale = displayLocale()): string {
     if (!d) return "Invalid Date"
 
     return new Date(toInstant(d, timezone)).toLocaleDateString(locale, {
@@ -117,7 +112,7 @@ function fmtDate(d: string | undefined, timezone?: string, locale = DEFAULT_LOCA
     });
 }
 
-function fmtShortDate(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtShortDate(d: string | undefined, timezone?: string, locale = displayLocale()): string {
     if (!d) return "Invalid Date"
 
     return new Date(toInstant(d, timezone)).toLocaleDateString(locale, {
@@ -126,7 +121,7 @@ function fmtShortDate(d: string | undefined, timezone?: string, locale = DEFAULT
     });
 }
 
-function fmtDatePlusOneDay(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtDatePlusOneDay(d: string | undefined, timezone?: string, locale = displayLocale()): string {
     if (!d) return "Invalid Date"
 
     const [ y, m, day ] = todayFormattedString(timezone, new Date(toInstant(d, timezone))).split("-").map(Number);
@@ -138,7 +133,7 @@ function fmtDatePlusOneDay(d: string | undefined, timezone?: string, locale = DE
     });
 }
 
-function fmtTime(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtTime(d: string | undefined, timezone?: string, locale = displayLocale()): string {
     if (!d) return "Invalid Date"
     return new Date(d).toLocaleTimeString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
@@ -162,7 +157,7 @@ function getAge(birthDate: string | undefined | null, timezone?: string): number
     return age;
 }
 
-function fmtDateWeekDay(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtDateWeekDay(d: string | undefined, timezone?: string, locale = displayLocale()): string {
     if (!d) return "Invalid Date"
     return new Date(toInstant(d, timezone)).toLocaleDateString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
@@ -176,18 +171,20 @@ function isoToLocal(iso: string, timezone?: string): string {
     return toWallClock(iso, timezone).slice(0, 16);
 }
 
-function fmtRelative(d: string | undefined): string {
+/** How far an instant is from now, in words: "dentro de 5 min", "hace 3 h", "pasado mañana". */
+function fmtRelative(d: string | undefined, locale = displayLocale()): string {
     if (!d) return "Invalid Date"
     const diff = new Date(d).getTime() - Date.now();
     const abs = Math.abs(diff);
-    if (abs < 60_000) return "Ahora mismo";
-    if (abs < 3_600_000) return `${Math.round(abs / 60_000)} min`;
-    if (abs < 86_400_000) return `${Math.round(abs / 3_600_000)} h`;
-    const days = Math.round(abs / 86_400_000);
-    return days === 1 ? "1 día" : `${days} días`;
+    const sign = diff < 0 ? -1 : 1;
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+    if (abs < 60_000) return rtf.format(0, "second");
+    if (abs < 3_600_000) return plainSpaces(rtf.format(sign * Math.round(abs / 60_000), "minute"));
+    if (abs < 86_400_000) return plainSpaces(rtf.format(sign * Math.round(abs / 3_600_000), "hour"));
+    return plainSpaces(rtf.format(sign * Math.round(abs / 86_400_000), "day"));
 }
 
-function todayString(timezone?: string, locale = DEFAULT_LOCALE): string {
+function todayString(timezone?: string, locale = displayLocale()): string {
     return new Date().toLocaleDateString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
         weekday: "long", year: "numeric", month: "long", day: "numeric",
@@ -281,7 +278,7 @@ function calendarDayOf(value: string | null | undefined): string | null {
  */
 function fmtCalendarDay(
     value: string | null | undefined,
-    { weekday = false, year = true, locale = DEFAULT_LOCALE }: { weekday?: boolean; year?: boolean; locale?: string } = {},
+    { weekday = false, year = true, locale = displayLocale() }: { weekday?: boolean; year?: boolean; locale?: string } = {},
 ): string {
     const day = calendarDayOf(value);
     if (!day) return "Invalid Date";
@@ -303,11 +300,17 @@ function nextCalendarDay(day: string): string {
     return addCalendarDays(day, 1);
 }
 
-const MONTH_NAMES_ES = [
-    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
-];
-const DAY_NAMES_ES = [ "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" ];
+/** January first, capitalized: "Enero", "January", "Janvier". */
+function monthNames(locale = displayLocale()): string[] {
+    return Array.from({ length: 12 }, (_, month) =>
+        capitalize(new Date(Date.UTC(2024, month, 15)).toLocaleDateString(locale, { month: "long", timeZone: "UTC" })));
+}
+
+/** Monday first, short and capitalized: "Lun", "Mon", "Lun.". */
+function weekdayShortNames(locale = displayLocale()): string[] {
+    return Array.from({ length: 7 }, (_, i) =>
+        capitalize(new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" })));
+}
 
 
 /** Converts a wall-clock date/time in `timezone` to a UTC ISO string. */
@@ -487,24 +490,24 @@ function getColombianHolidays(year: number): ColombianHoliday[] {
     return holidays;
 }
 
-const COMMON_TIMEZONES: { value: string; label: string }[] = [
-    { value: "America/Bogota", label: "Colombia (UTC-5) — Bogotá" },
-    { value: "America/Lima", label: "Perú (UTC-5) — Lima" },
-    { value: "America/Guayaquil", label: "Ecuador (UTC-5) — Quito" },
-    { value: "America/Caracas", label: "Venezuela (UTC-4) — Caracas" },
-    { value: "America/La_Paz", label: "Bolivia (UTC-4) — La Paz" },
-    { value: "America/Santiago", label: "Chile (UTC-4/-3) — Santiago" },
-    { value: "America/Sao_Paulo", label: "Brasil (UTC-3) — São Paulo" },
-    { value: "America/Argentina/Buenos_Aires", label: "Argentina (UTC-3) — Buenos Aires" },
-    { value: "America/Mexico_City", label: "México (UTC-6/-5) — Ciudad de México" },
-    { value: "America/New_York", label: "Eastern Time (UTC-5/-4) — Nueva York" },
-    { value: "America/Chicago", label: "Central Time (UTC-6/-5) — Chicago" },
-    { value: "America/Denver", label: "Mountain Time (UTC-7/-6) — Denver" },
-    { value: "America/Los_Angeles", label: "Pacific Time (UTC-8/-7) — Los Ángeles" },
-    { value: "Europe/Madrid", label: "España (UTC+1/+2) — Madrid" },
-    { value: "Europe/London", label: "Reino Unido (UTC+0/+1) — Londres" },
-    { value: "UTC", label: "UTC (UTC+0)" },
-];
+/** Zones offered in settings: Latin America, then the United States and Canada, then Europe. */
+const COMMON_TIMEZONES = [
+    "America/Bogota", "America/Lima", "America/Guayaquil", "America/Caracas", "America/La_Paz", "America/Santiago",
+    "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "America/Mexico_City",
+    "America/New_York", "America/Toronto", "America/Chicago", "America/Winnipeg", "America/Denver", "America/Edmonton",
+    "America/Phoenix", "America/Los_Angeles", "America/Vancouver", "America/Halifax", "America/St_Johns",
+    "America/Anchorage", "Pacific/Honolulu",
+    "Europe/Madrid", "Europe/London", "UTC",
+] as const;
+
+/** "Hora del Pacífico — Vancouver": the zone's generic name in the language, then the city of its id. */
+function timezoneLabel(timezone: string, locale = displayLocale()): string {
+    if (timezone === "UTC") return "UTC";
+    const name = new Intl.DateTimeFormat(locale, { timeZone: timezone, timeZoneName: "longGeneric" })
+        .formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? timezone;
+    const city = timezone.split("/").pop()!.replace(/_/g, " ");
+    return `${capitalize(name)} — ${city}`;
+}
 
 enum RelativeTime {
     UPCOMING = "upcoming",
@@ -512,7 +515,7 @@ enum RelativeTime {
     ALL = "all"
 }
 
-function fmtSendTime(startAt: string, type: ReminderType, timezone?: string, locale = DEFAULT_LOCALE): string {
+function fmtSendTime(startAt: string, type: ReminderType, timezone?: string, locale = displayLocale()): string {
   if (!startAt) return "";
   return new Date(getReminderSendAt(startAt, type, timezone)).toLocaleString(locale, {
     timeZone: timezone ?? getDisplayTimezone(),
@@ -530,6 +533,7 @@ export {
     fmtDatePlusOneDay,
     fmtDatePlusOneHour,
     fmtRelative,
+    capitalize,
     fmtTimestamp,
     fmtDateTimeSeconds,
     fmtSendTime,
@@ -564,9 +568,10 @@ export {
     fmtTimezoneLabel,
     getColombianHolidays,
     getAge,
-    MONTH_NAMES_ES,
-    DAY_NAMES_ES,
+    monthNames,
+    weekdayShortNames,
     COMMON_TIMEZONES,
+    timezoneLabel,
     RelativeTime,
 };
 

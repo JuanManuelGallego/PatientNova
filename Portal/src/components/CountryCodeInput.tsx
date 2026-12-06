@@ -1,5 +1,6 @@
 import { useMemo, useState, type FocusEventHandler, type Ref } from "react";
 import Image from 'next/image';
+import { useTranslations } from "next-intl";
 
 const COUNTRY_CODES = [
     { code: "+57", iso: "co", label: "CO" },
@@ -73,6 +74,7 @@ export function CountryCodeInput({
     "aria-describedby"?: string;
     "data-testid"?: string;
 }) {
+    const t = useTranslations("Widgets");
     const parsed = useMemo(() => parsePhone(value), [ value ]);
     const [ selectedIso, setSelectedIso ] = useState(parsed.iso);
     const [ plusTyped, setPlusTyped ] = useState(false);
@@ -118,7 +120,7 @@ export function CountryCodeInput({
                 </span>
                 <select
                     className="phone-input-code"
-                    aria-label="Indicativo del país"
+                    aria-label={t("countryCode")}
                     value={selectedIso}
                     onChange={handleCodeChange}
                     style={{ color: "transparent" }}

@@ -7,7 +7,11 @@ import {
   templateKeysFor,
   WELCOME_TEMPLATE_KEY,
 } from "@/src/components/Modals/ReminderModal/utils";
-import { TwilioTemplate, TemplateVariableAutoFill, TWILIO_CONFIG } from "@/src/utils/twilioConfig";
+import { createTranslator } from "next-intl";
+import messages from "@/messages/es.json";
+import { TwilioTemplate, TemplateVariableAutoFill, twilioTemplates } from "@/src/utils/twilioConfig";
+
+const TWILIO_CONFIG = twilioTemplates("es", createTranslator({ locale: "es", messages, namespace: "Templates" }));
 import { Appointment, AppointmentType, AppointmentLocation, AppointmentStatus } from "@/src/types/Appointment";
 import { AdminRole, AdminStatus, User } from "@/src/types/User";
 import { Patient } from "@/src/types/Patient";

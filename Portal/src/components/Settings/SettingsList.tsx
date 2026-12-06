@@ -4,6 +4,7 @@ import { EmptyState } from "@/src/components/EmptyState";
 import { InlineError } from "@/src/components/Info/InlineError";
 import { useDelayedLoading } from "@/src/hooks/useDelayedLoading";
 import { SettingsSection } from "./SettingsSection";
+import { useTranslations } from "next-intl";
 
 interface SettingsListProps<T extends { id: string }> {
     title: string;
@@ -26,6 +27,7 @@ interface SettingsListProps<T extends { id: string }> {
 export function SettingsList<T extends { id: string }>({
     title, description, newLabel, newTestId, onNew, items, loading, error, onRetry, empty, renderItem, status, id, testId, onReady,
 }: SettingsListProps<T>) {
+    const t = useTranslations("Settings");
     const showSkeleton = useDelayedLoading(loading);
     const settled = items !== undefined || !!error;
 
@@ -43,7 +45,7 @@ export function SettingsList<T extends { id: string }>({
             <div className="form-stack">
                 <InlineError message={error} />
                 <div>
-                    <button type="button" className="btn-secondary" onClick={onRetry}>Reintentar</button>
+                    <button type="button" className="btn-secondary" onClick={onRetry}>{t("retry")}</button>
                 </div>
             </div>
         );

@@ -6,8 +6,8 @@ import type { NavGroup } from "@/src/config/navigation";
 
 type Id = "account" | "services";
 const GROUPS: NavGroup<Id>[] = [
-    { id: "you", label: "Tu cuenta", items: [ { id: "account", path: "/settings/account", label: "Cuenta" } ] },
-    { id: "clinic", label: "Tu consulta", items: [ { id: "services", path: "/settings/services", label: "Servicios" } ] },
+    { id: "you", label: "settingsGroups.you", items: [ { id: "account", path: "/settings/account", label: "settingsItems.account" } ] },
+    { id: "clinic", label: "settingsGroups.clinic", items: [ { id: "services", path: "/settings/services", label: "settingsItems.services" } ] },
 ];
 
 describe("NavGroupList", () => {

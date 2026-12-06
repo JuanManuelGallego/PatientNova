@@ -1,6 +1,6 @@
 import { API_BASE } from "@/src/config/api";
 import { csrfStore } from "./csrfStore";
-import { toSpanishMessage, type ErrorParams } from "./errorMessages";
+import { apiErrorMessage, type ErrorParams } from "./errorMessages";
 
 /**
  * Two API clients for patient-facing pages. Neither refreshes tokens nor redirects to /login
@@ -70,7 +70,7 @@ async function request<T>(
             signal: AbortSignal.timeout(TIMEOUT_MS),
         });
     } catch {
-        throw new ApiClientError(toSpanishMessage(0), 0);
+        throw new ApiClientError(apiErrorMessage(0), 0);
     }
 
     let data: T;
@@ -105,7 +105,7 @@ export async function parseEnvelope<T>(
         text = await res.text();
     } catch {
         // Body never arrived (timeout/connection drop mid-download): a connection failure, not success.
-        throw new ApiClientError(toSpanishMessage(0), res.status);
+        throw new ApiClientError(apiErrorMessage(0), res.status);
     }
 
     let json: Envelope<T> | undefined;
@@ -118,7 +118,7 @@ export async function parseEnvelope<T>(
     if (!res.ok || !json?.success) {
         const path = Array.isArray(json?.path) ? json.path : undefined;
         const code = typeof json?.code === "string" ? json.code : undefined;
-        const message = toSpanishMessage(res.status, json?.error, statusMessages, { code, params: json?.params });
+        const message = apiErrorMessage(res.status, statusMessages, { code, params: json?.params });
         throw new ApiClientError(message, res.status, json?.error, path, code);
     }
     return json.data as T;

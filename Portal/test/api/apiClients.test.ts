@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiClientError, portalApi, publicApi } from "@/src/api/base/apiClients";
 import { csrfStore } from "@/src/api/base/csrfStore";
-import { toSpanishMessage } from "@/src/api/base/errorMessages";
+import { apiErrorMessage } from "@/src/api/base/errorMessages";
 import { assertApiUrlForBuild, resolveApiHost } from "@/src/config/api";
 
 const fetchMock = vi.fn();
@@ -91,7 +91,10 @@ describe("portalApi (patient session)", () => {
 
   it("keeps the server's pointer to the input an error concerns", async () => {
     fetchMock.mockResolvedValue(new Response(
-      JSON.stringify({ success: false, error: "La plantilla no es válida: cada campo necesita un nombre de hasta 120 caracteres", path: [ "template", "sections", 0, "title" ] }),
+      JSON.stringify({
+        success: false, error: "Invalid template", code: "RECORD_TEMPLATE_INVALID",
+        params: { reason: "FIELD_LABEL_TOO_LONG", max: 120 }, path: [ "template", "sections", 0, "title" ],
+      }),
       { status: 400 },
     ));
     await expect(portalApi.get("/session")).rejects.toMatchObject({
@@ -114,70 +117,27 @@ describe("portalApi (patient session)", () => {
   });
 });
 
-describe("toSpanishMessage", () => {
-  it("shows the server's own Spanish for patient types and the welcome message, counts included", () => {
-    const inUse = "Este tipo de paciente lo usan 4 pacientes (incluidos los eliminados). Cámbialos de tipo antes de eliminarlo.";
-    expect(toSpanishMessage(409, inUse)).toBe(inUse);
-    expect(toSpanishMessage(400, "El formulario de consentimiento debe ser un archivo PDF")).toBe("El formulario de consentimiento debe ser un archivo PDF");
-    const welcome = "El paciente no tiene un contacto al que enviar el mensaje de bienvenida";
-    expect(toSpanishMessage(409, welcome)).toBe(welcome);
-    expect(toSpanishMessage(404, "Patient type not found")).toMatch(/tipo de paciente ya no existe/);
-    expect(toSpanishMessage(400, "Los datos de la historia clínica no coinciden con la plantilla")).toMatch(/formulario de esta historia clínica cambió/);
-    expect(toSpanishMessage(409, "Este tipo de paciente es raro")).toMatch(/conflicto/);
-  });
-
-  it("maps known server messages and falls back by status", () => {
-    expect(toSpanishMessage(409, "Appointment overlaps with another appointment of this provider")).toBe("Ya existe una cita en ese horario.");
-    expect(toSpanishMessage(409, "Appointment overlaps with blocked time \"Lunch\" (x)")).toBe("Ese horario está bloqueado en la agenda.");
-    expect(toSpanishMessage(401, "Invalid credentials")).toBe("Correo o contraseña incorrectos.");
-    expect(toSpanishMessage(423, "Account temporarily locked. Try again later.")).toMatch(/cuenta está bloqueada/);
-    expect(toSpanishMessage(409, "Recipient is blocked")).not.toMatch(/cuenta está bloqueada/);
-    expect(toSpanishMessage(409, undefined)).toMatch(/conflicto/);
-    expect(toSpanishMessage(404, 'Blocked time with id "x" not found')).toBe("No encontramos lo que buscas.");
-    expect(toSpanishMessage(409, "Blocked time overlaps with an existing blocked slot (a – b)")).toBe("Ya existe un bloqueo en ese horario.");
-    expect(toSpanishMessage(409, "You cannot remove your own super admin access")).toBe("No puedes quitarte tu propio acceso de superadministrador.");
-    expect(toSpanishMessage(409, 'Cannot schedule or confirm appointment "1" in the past')).toBe("No se puede programar ni confirmar una cita en el pasado.");
-    expect(toSpanishMessage(409, 'An appointment location named "Sede" already exists')).toMatch(/Ya existe un registro con ese nombre/);
-    expect(toSpanishMessage(422, "A meeting URL is required for virtual appointments")).toMatch(/enlace de reunión/);
-    expect(toSpanishMessage(422, 'Patient with id "p1" does not exist')).toMatch(/paciente seleccionado no existe/);
-    expect(toSpanishMessage(429)).toMatch(/Demasiadas solicitudes/);
-    expect(toSpanishMessage(500, "PrismaClientKnownRequestError: secret details")).toBe(
-      "Ocurrió un error en el servidor. Inténtalo de nuevo más tarde.",
-    );
-    expect(toSpanishMessage(423, "Account has been locked")).toMatch(/cuenta está bloqueada/);
-    expect(toSpanishMessage(401, undefined, { 401: "Correo o contraseña incorrectos." })).toBe("Correo o contraseña incorrectos.");
-    expect(toSpanishMessage(409, 'A user with email "ana@x.co" already exists')).toBe("Ya existe un usuario con este correo electrónico.");
-    expect(toSpanishMessage(409, "Slot no longer available")).toBe("Ese horario ya no está disponible. Elige otro.");
-    expect(toSpanishMessage(409, "Booking limit reached")).toMatch(/3 citas próximas/);
-    expect(toSpanishMessage(409, "Request limit reached")).toBe(
-      "Ya tienes varias reservas en curso con este profesional. Comunícate directamente con el consultorio para cambiarlas.",
-    );
-    expect(toSpanishMessage(409, "Request limit reached")).not.toMatch(/cancela/i);
-    expect(toSpanishMessage(409, "Request capacity reached")).toMatch(/no está recibiendo más solicitudes/);
-    expect(toSpanishMessage(409, "Request capacity reached")).not.toMatch(/Ya tienes/);
-    expect(toSpanishMessage(404, "Request not found")).toMatch(/solicitud ya no está pendiente/);
-    expect(toSpanishMessage(409, "Appointment overlaps with a pending booking request")).toMatch(/solicitud de reserva pendiente/);
-    expect(toSpanishMessage(409, "Online booking unavailable")).toMatch(/Comunícate con el consultorio/);
-    expect(toSpanishMessage(404, "Location not found")).toMatch(/Esa opción ya no está disponible/);
-    expect(toSpanishMessage(404, "Provider not found")).toBe("Las reservas en línea no están disponibles en este momento.");
-    expect(toSpanishMessage(404, 'Appointment location with id "x" not found')).toBe("No encontramos lo que buscas.");
-    expect(toSpanishMessage(401, "Account temporarily locked", { 401: "x" })).toMatch(/cuenta está bloqueada/);
-    expect(toSpanishMessage(418)).toBe("No pudimos completar la acción. Inténtalo de nuevo.");
-  });
-
+describe("apiErrorMessage", () => {
   it("words the message from the code, whatever the server text says", () => {
-    expect(toSpanishMessage(409, "Slot taken (any wording)", {}, { code: "SLOT_UNAVAILABLE" })).toBe("Ese horario ya no está disponible. Elige otro.");
-    expect(toSpanishMessage(409, "x", {}, { code: "PATIENT_TYPE_IN_USE", params: { count: 1 } })).toMatch(/lo usa 1 paciente/);
-    expect(toSpanishMessage(409, "x", {}, { code: "PATIENT_TYPE_IN_USE", params: { count: 4 } })).toMatch(/lo usan 4 pacientes/);
-    expect(toSpanishMessage(400, "x", {}, { code: "RECORD_TEMPLATE_INVALID", params: { reason: "FIELD_LABEL_TOO_LONG", max: 120 } }))
+    expect(apiErrorMessage(409, {}, { code: "SLOT_UNAVAILABLE" })).toBe("Ese horario ya no está disponible. Elige otro.");
+    expect(apiErrorMessage(409, {}, { code: "PATIENT_TYPE_IN_USE", params: { count: 1 } })).toMatch(/lo usa 1 paciente/);
+    expect(apiErrorMessage(409, {}, { code: "PATIENT_TYPE_IN_USE", params: { count: 4 } })).toMatch(/lo usan 4 pacientes/);
+    expect(apiErrorMessage(400, {}, { code: "RECORD_TEMPLATE_INVALID", params: { reason: "FIELD_LABEL_TOO_LONG", max: 120 } }))
       .toBe("La plantilla no es válida: cada campo necesita un nombre de hasta 120 caracteres");
-    expect(toSpanishMessage(413, "x", {}, { code: "CONSENT_VERSION_TOO_LARGE", params: { maxMb: 5 } })).toMatch(/menos de 5 MB/);
-    expect(toSpanishMessage(401, "x", { 401: "override" }, { code: "AUTH_INVALID_CREDENTIALS" })).toBe("Correo o contraseña incorrectos.");
-    expect(toSpanishMessage(404, "Route not found", { 404: "override" }, { code: "ROUTE_NOT_FOUND" })).toBe("override");
+    expect(apiErrorMessage(400, {}, { code: "RECORD_TEMPLATE_INVALID", params: { reason: "SOMETHING_NEW" } })).toBe("La plantilla no es válida.");
+    expect(apiErrorMessage(413, {}, { code: "CONSENT_VERSION_TOO_LARGE", params: { maxMb: 5 } })).toMatch(/menos de 5 MB/);
+    expect(apiErrorMessage(401, { 401: "override" }, { code: "AUTH_INVALID_CREDENTIALS" })).toBe("Correo o contraseña incorrectos.");
+    expect(apiErrorMessage(404, { 404: "override" }, { code: "ROUTE_NOT_FOUND" })).toBe("override");
   });
 
-  it("never echoes unknown English server text", () => {
-    expect(toSpanishMessage(400, "name is required")).not.toContain("name is required");
+  it("falls back by status for a code it does not know", () => {
+    expect(apiErrorMessage(409)).toMatch(/conflicto/);
+    expect(apiErrorMessage(404, {}, { code: "SOMETHING_NEW" })).toBe("No encontramos lo que buscas.");
+    expect(apiErrorMessage(423)).toMatch(/cuenta está bloqueada/);
+    expect(apiErrorMessage(429)).toMatch(/Demasiadas solicitudes/);
+    expect(apiErrorMessage(500)).toBe("Ocurrió un error en el servidor. Inténtalo de nuevo más tarde.");
+    expect(apiErrorMessage(0)).toBe("No pudimos conectar con el servidor. Revisa tu conexión a internet.");
+    expect(apiErrorMessage(418)).toBe("No pudimos completar la acción. Inténtalo de nuevo.");
   });
 });
 

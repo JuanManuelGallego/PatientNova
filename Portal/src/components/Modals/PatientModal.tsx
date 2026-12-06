@@ -4,7 +4,6 @@ import {
   Patient,
   PatientStatus,
   PATIENT_NAME_MAX,
-  PATIENT_STATUS_CONFIG,
   getPatientContact,
 } from "@/src/types/Patient";
 import { validateEmail, validatePhoneNumber } from "@/src/utils/DataValidator";
@@ -14,18 +13,16 @@ import { RequiredField } from "../Info/Required";
 import { CountryCodeInput } from "../CountryCodeInput";
 import { CustomSelect } from "../CustomSelect";
 import {
-  LBL_CANCEL,
-  LBL_CREATE_PATIENT,
-  LBL_SAVE_CHANGES,
-  LBL_SAVING,
 } from "@/src/constants/ui";
-import { Channel, CHANNEL_CFG } from "@/src/types/Reminder";
+import { Channel } from "@/src/types/Reminder";
 import { useFetchPatientTypes } from "@/src/api/patient-types/useFetchPatientTypes";
 import { useSendWelcome } from "@/src/api/patients/useSendWelcome";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { useFetchAppointmentTypes } from "@/src/api/appointment-types/useFetchAppointmentTypes";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 export function PatientModal({
   onClose,
@@ -36,6 +33,10 @@ export function PatientModal({
   onSaved: () => void;
   patient?: Patient;
 }) {
+  const tCommon = useTranslations("Common");
+  const tModals = useTranslations("Modals");
+  const t = useTranslations("Modals.patient");
+  const labels = useEnumLabels();
   const isEdit = !!patient;
   const { sendWelcome } = useSendWelcome();
   const { patientTypes, defaultType, refetch: refetchPatientTypes } = useFetchPatientTypes();
@@ -91,21 +92,21 @@ export function PatientModal({
 
   function validateForm() {
     if (!form.name || !form.lastName) {
-      setError("Por favor, completa todos los campos requeridos.");
+      setError(t("required"));
       return false;
     }
     if (form.email && !validateEmail(form.email)) {
-      setError("Por favor, ingresa un correo electrónico válido.");
+      setError(t("badEmail"));
       return false;
     }
     if (form.whatsappNumber && !validatePhoneNumber(form.whatsappNumber)) {
       setError(
-        "Por favor, ingresa un número de WhatsApp válido (formato E.164).",
+        t("badWhatsapp"),
       );
       return false;
     }
     if (form.smsNumber && !validatePhoneNumber(form.smsNumber)) {
-      setError("Por favor, ingresa un número de SMS válido (formato E.164).");
+      setError(t("badSms"));
       return false;
     }
     setError(null);
@@ -136,7 +137,7 @@ export function PatientModal({
           } catch (err) {
             onSaved();
             setWelcomeFailed(true);
-            setError(`Paciente creado, pero no se envió el mensaje de bienvenida. ${err instanceof Error ? err.message : ""}`.trim());
+            setError(t("welcomeFailed", { reason: err instanceof Error ? err.message : "" }).trim());
             return;
           }
         }
@@ -144,7 +145,7 @@ export function PatientModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
+      setError(err instanceof Error ? err.message : tModals("unknownError"));
     } finally {
       setSaving(false);
     }
@@ -157,7 +158,7 @@ export function PatientModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={isEdit ? "Editar paciente" : "Nuevo paciente"}
+      aria-label={isEdit ? t("edit") : t("new")}
       ref={trapRef}
       onKeyDown={trapKeyDown}
       data-testid="patient-modal-dialog"
@@ -170,12 +171,12 @@ export function PatientModal({
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
-              {isEdit ? "Editar paciente" : "Nuevo paciente"}
+              {isEdit ? t("edit") : t("new")}
             </h2>
             <p className="modal-subtitle">
               {isEdit
-                ? `Modificando: ${patient!.name} ${patient!.lastName}`
-                : "Registrar un nuevo paciente en el sistema"}
+                ? tModals("editing", { name: `${patient!.name} ${patient!.lastName}` })
+                : t("subtitle")}
             </p>
           </div>
           <button onClick={onClose} className="btn-close" data-testid="patient-modal-close-button">
@@ -190,7 +191,7 @@ export function PatientModal({
         <div className="form-stack">
           <div className="form-grid-2">
             <label className="form-label">
-              <RequiredField label="Nombre" />
+              <RequiredField label={tModals("name")} />
               <input
                 className="form-input"
                 value={form.name}
@@ -200,7 +201,7 @@ export function PatientModal({
               />
             </label>
             <label className="form-label">
-              <RequiredField label="Apellido" />
+              <RequiredField label={t("lastName")} />
               <input
                 autoComplete="family-name"
                 className="form-input"
@@ -212,7 +213,7 @@ export function PatientModal({
             </label>
           </div>
           <label className="form-label">
-            <RequiredField label="Tipo de paciente" />
+            <RequiredField label={t("patientType")} />
             <CustomSelect
               value={patientTypeId}
               options={patientTypes.map((t) => ({ value: t.id, label: t.name }))}
@@ -221,7 +222,7 @@ export function PatientModal({
             />
           </label>
           <label className="form-label">
-            Correo electrónico
+            {t("email")}
             <input
               className="form-input"
               type="email"
@@ -232,7 +233,7 @@ export function PatientModal({
           </label>
           <div className="form-grid-2">
             <label className="form-label">
-              WhatsApp
+              {t("whatsapp")}
               <CountryCodeInput
                 value={form.whatsappNumber || undefined}
                 onChange={(v) => setForm((f) => ({ ...f, whatsappNumber: v }))}
@@ -240,7 +241,7 @@ export function PatientModal({
               />
             </label>
             <label className="form-label">
-              SMS
+              {t("sms")}
               <CountryCodeInput
                 value={form.smsNumber || undefined}
                 onChange={(v) => setForm((f) => ({ ...f, smsNumber: v }))}
@@ -249,12 +250,12 @@ export function PatientModal({
             </label>
           </div>
           <label className="form-label">
-            Canal de recordatorios
+            {t("reminderChannel")}
             <CustomSelect
               value={form.reminderChannel}
               options={Object.values(Channel).map((c) => ({
                 value: c,
-                label: CHANNEL_CFG[ c ].label,
+                label: labels.channel(c),
               }))}
               onChange={(v) =>
                 setForm((f) => ({ ...f, reminderChannel: v as Channel }))
@@ -288,7 +289,7 @@ export function PatientModal({
                     style={{ width: 15, height: 15 }}
                     data-testid="patient-welcome-checkbox"
                   />
-                  <span>Mandar mensaje de bienvenida por {CHANNEL_CFG[ form.reminderChannel ].label}</span>
+                  <span>{t("sendWelcome", { channel: labels.channel(form.reminderChannel) })}</span>
                 </label>
               </div>
             ) : (
@@ -296,10 +297,10 @@ export function PatientModal({
                 <STATUS_ICONS.info size={14} style={{ marginTop: 2, flexShrink: 0 }} />
                 <span style={{ flex: 1 }}>
                   {profileReady
-                    ? `El tipo «${selectedType?.name ?? ""}» no tiene formulario de consentimiento. Súbelo en Configuración › Tipos de paciente para poder enviar mensajes de bienvenida.`
+                    ? t("noConsent", { type: selectedType?.name ?? "" })
                     : typeHasConsent
-                      ? "Completa tu perfil (datos bancarios e identificación) en Configuración para poder enviar mensajes de bienvenida."
-                      : `Completa tu perfil (datos bancarios e identificación) en Configuración y sube el formulario de consentimiento del tipo «${selectedType?.name ?? ""}» para poder enviar mensajes de bienvenida.`}
+                      ? t("noProfile")
+                      : t("noProfileNoConsent", { type: selectedType?.name ?? "" })}
                 </span>
                 <button
                   type="button"
@@ -319,7 +320,7 @@ export function PatientModal({
                     flexShrink: 0,
                     opacity: refreshing ? 0.5 : 1,
                   }}
-                  title="Recargar perfil"
+                  title={t("reloadProfile")}
                 >
                   <ACTION_ICONS.retry size={14} className={refreshing ? "animate-spin" : ""} />
                 </button>
@@ -327,16 +328,16 @@ export function PatientModal({
             )
           )}
           <label className="form-label">
-            Tipo de citas
+            {t("appointmentTypes")}
             <CustomSelect
               value={form.appointmentTypeId || ''}
               options={
                 appointmentTypes.length > 0
-                  ? appointmentTypes?.map((t) => ({
-                    value: t.id,
-                    label: t.name,
+                  ? appointmentTypes?.map((type) => ({
+                    value: type.id,
+                    label: type.name,
                   }))
-                  : [ { value: "", label: "No hay tipos de cita registrados" } ]
+                  : [ { value: "", label: t("noAppointmentTypes") } ]
 
               }
               onChange={(v) =>
@@ -346,7 +347,7 @@ export function PatientModal({
             />
           </label>
           <label className="form-label">
-            Notas
+            {t("notes")}
             <textarea
               className="form-input form-input--textarea"
               value={form.notes || undefined}
@@ -358,12 +359,12 @@ export function PatientModal({
           </label>
           {isEdit && (
             <label className="form-label">
-              Estado
+              {t("status")}
               <CustomSelect
                 value={form.status}
                 options={Object.values(PatientStatus).map((s) => ({
                   value: s,
-                  label: PATIENT_STATUS_CONFIG[ s ].label,
+                  label: labels.patientStatus(s),
                 }))}
                 onChange={(v) =>
                   setForm((f) => ({ ...f, status: v as PatientStatus }))
@@ -375,12 +376,12 @@ export function PatientModal({
         </div>
         {welcomeFailed ? (
         <div className="modal-footer">
-          <button onClick={onClose} className="btn-primary" data-testid="patient-modal-close-after-welcome">Cerrar</button>
+          <button onClick={onClose} className="btn-primary" data-testid="patient-modal-close-after-welcome">{tCommon("close")}</button>
         </div>
         ) : (
         <div className="modal-footer">
           <button onClick={onClose} className="btn-secondary" disabled={saving} data-testid="patient-modal-cancel-button">
-            {LBL_CANCEL}
+            {tCommon("cancel")}
           </button>
           <button
             onClick={handleSubmit}
@@ -389,10 +390,10 @@ export function PatientModal({
             data-testid="patient-modal-submit-button"
           >
             {saving
-              ? LBL_SAVING
+              ? tCommon("saving")
               : isEdit
-                ? LBL_SAVE_CHANGES
-                : LBL_CREATE_PATIENT}
+                ? tCommon("save")
+                : tCommon("createPatient")}
           </button>
         </div>
         )}
@@ -401,15 +402,14 @@ export function PatientModal({
     {confirmingTypeChange && (
       <ConfirmDialog
         icon={STATUS_ICONS.warning}
-        title="Cambiar tipo de paciente"
-        confirmLabel="Cambiar tipo"
+        title={t("changeTypeTitle")}
+        confirmLabel={t("changeType")}
         nested
         testId="patient-type-change-dialog"
         onClose={() => setConfirmingTypeChange(false)}
         onConfirm={() => void save()}
       >
-        La historia clínica actual se archivará como solo lectura y la historia empezará vacía con la plantilla
-        de «{selectedType?.name}». Los datos personales, las notas de evolución y los documentos se conservan.
+        {t("changeTypeBody", { type: selectedType?.name ?? "" })}
       </ConfirmDialog>
     )}
     </>

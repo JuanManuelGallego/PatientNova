@@ -9,6 +9,7 @@ import {
   useMemo,
 } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { useFetchPatients } from "@/src/api/patients/useFetchPatients";
 import { useFetchPatient } from "@/src/api/patients/useFetchPatient";
 import { useDebounceState } from "@/src/hooks/useDebounceState";
@@ -29,12 +30,13 @@ interface PatientAutocompleteProps {
 export function PatientAutocomplete({
   value,
   onChange,
-  placeholder = "Buscar paciente…",
+  placeholder,
   disabled,
   className,
   "aria-label": ariaLabel,
   "data-testid": testId,
 }: PatientAutocompleteProps) {
+  const t = useTranslations();
   const [searchText, setSearchText] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [open, setOpen] = useState(false);
@@ -273,7 +275,7 @@ export function PatientAutocomplete({
       ) : (
         <div className="patient-autocomplete__empty">
           <ACTION_ICONS.search size={14} />
-          Sin resultados
+          {t("Common.noResults")}
         </div>
       )}
     </div>
@@ -301,7 +303,7 @@ export function PatientAutocomplete({
           className="patient-autocomplete__input"
           data-testid={testId ? `${testId}-input` : "medical-records-patient-input"}
           value={displayValue}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("Widgets.searchPatient")}
           disabled={disabled}
           aria-label={ariaLabel}
           aria-autocomplete="list"
@@ -317,7 +319,7 @@ export function PatientAutocomplete({
             type="button"
             className="patient-autocomplete__clear"
             tabIndex={-1}
-            aria-label="Limpiar selección"
+            aria-label={t("Widgets.clearSelection")}
             onClick={handleClear}
           >
             <ACTION_ICONS.close size={14} />

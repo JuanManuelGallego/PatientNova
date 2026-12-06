@@ -1,6 +1,7 @@
 /* eslint-disable jsx-a11y/alt-text */
 import { Document, Image, Page, Text, View, pdf } from "@react-pdf/renderer";
-import { FormValues, RELATIONSHIP_CFG, SEX_CFG, SUBSYSTEM_CFG, RelationshipStatus, SubsystemType, type RecordPatientType } from "@/src/types/MedicalRecord";
+import { FormValues, Relationship, Sex, RelationshipStatus, SubsystemType, type RecordPatientType } from "@/src/types/MedicalRecord";
+import { type EnumLabels } from "@/src/i18n/enumLabels";
 import { recordLayout, type RecordCard } from "@/src/utils/recordLayout";
 import { fmtCalendarDay, getAge, todayString } from "@/src/utils/TimeUtils";
 import { S } from "@/src/styles/medicalRecordsPDFStyle";
@@ -8,11 +9,13 @@ import { User } from "@/src/types/User";
 
 const val = (v?: string, fallback = "—") => (v?.trim() ? v.trim() : fallback);
 
-const sexLabel = (sex?: string) =>
-  (sex && SEX_CFG[ sex as keyof typeof SEX_CFG ]?.label) || sex || "—";
+const isSex = (value: string): value is Sex => (Object.values(Sex) as string[]).includes(value);
+const isRelationship = (value: string): value is Relationship => (Object.values(Relationship) as string[]).includes(value);
 
-const relationshipLabel = (rel?: string) =>
-  (rel && RELATIONSHIP_CFG[ rel as keyof typeof RELATIONSHIP_CFG ]?.label) || rel || "—";
+const sexLabel = (labels: EnumLabels, sex?: string) => (sex && isSex(sex) ? labels.sex(sex) : sex) || "—";
+
+const relationshipLabel = (labels: EnumLabels, rel?: string) =>
+  (rel && isRelationship(rel) ? labels.relationship(rel) : rel) || "—";
 
 const AUTHOR = "Patient Nova";
 
@@ -64,7 +67,7 @@ function PageLayout({
   );
 }
 
-function FamilyMembers(form: FormValues) {
+function FamilyMembers(form: FormValues, labels: EnumLabels) {
   return !form.familyMembers?.length ? (
     <Text style={S.emptyText}>No se registraron miembros familiares.</Text>
   ) : (
@@ -75,11 +78,11 @@ function FamilyMembers(form: FormValues) {
         style={S.memberCard}
       >
         <Text style={S.memberName}>
-          {val(member.name, `Miembro ${i + 1}`)} — {relationshipLabel(member.relationship)}
+          {val(member.name, `Miembro ${i + 1}`)} — {relationshipLabel(labels, member.relationship)}
         </Text>
         <View style={S.row2}>
           <View>
-            <Field label="Sexo" value={sexLabel(member.sex)} last />
+            <Field label="Sexo" value={sexLabel(labels, member.sex)} last />
           </View>
           <View >
             <Field label="Edad" value={member.age} last />
@@ -123,7 +126,7 @@ function EvolutionNotes(form: FormValues) {
   )
 }
 
-function SubsystemRelationsTable(form: FormValues) {
+function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
   const relations = form.subsystemRelations || [];
 
   if (!relations.length) {
@@ -248,7 +251,7 @@ function SubsystemRelationsTable(form: FormValues) {
             }}
           >
             <Text style={{ width: "30%", paddingRight: 8, fontSize: 10 }}>
-              {SUBSYSTEM_CFG[ subsystem ]?.label || subsystem}
+              {labels.subsystem(subsystem)}
             </Text>
             <Text style={{ width: "14%", fontSize: 10, textAlign: "center" }}>
               {has(RelationshipStatus.FUNCIONAL) ? "X" : ""}
@@ -290,7 +293,7 @@ function SubsystemRelationsTable(form: FormValues) {
   );
 }
 
-function Identity(form: FormValues) {
+function Identity(form: FormValues, labels: EnumLabels) {
   return (
     <>
       <View style={S.row2}>
@@ -301,7 +304,7 @@ function Identity(form: FormValues) {
           <Field label="Documento nacional" value={form.nationalId || "—"} />
         </View>
         <View style={S.col}>
-          <Field label="Sexo" value={sexLabel(form.sex)} />
+          <Field label="Sexo" value={sexLabel(labels, form.sex)} />
         </View>
       </View>
       <View style={S.row2}>
@@ -323,7 +326,7 @@ function Identity(form: FormValues) {
   );
 }
 
-export function MedicalRecordPDF({ form, type, user }: { form: FormValues; type: RecordPatientType; user: User | null }) {
+export function MedicalRecordPDF({ form, type, user, labels }: { form: FormValues; type: RecordPatientType; user: User | null; labels: EnumLabels }) {
   const cards = recordLayout(type.template, { familyMembers: type.familyMembersEnabled, subsystemRelations: type.subsystemRelationsEnabled });
   return (
     <Document
@@ -341,13 +344,13 @@ export function MedicalRecordPDF({ form, type, user }: { form: FormValues; type:
         {cards.map((card, i) => (
           <View key={`${i}-${card.title}`}>
             <Text style={S.fieldTitle}>{card.title}</Text>
-            {card.identity && Identity(form)}
-            {card.familyTable && FamilyMembers(form)}
+            {card.identity && Identity(form, labels)}
+            {card.familyTable && FamilyMembers(form, labels)}
             {TemplateValues(card, form)}
             {card.subsystemTable && (
               <View style={{ marginTop: 12 }}>
                 <Text style={S.fieldTitle}>Relación entre subsistemas</Text>
-                {SubsystemRelationsTable(form)}
+                {SubsystemRelationsTable(form, labels)}
               </View>
             )}
           </View>
@@ -361,7 +364,12 @@ export function MedicalRecordPDF({ form, type, user }: { form: FormValues; type:
   );
 }
 
-export async function renderMedicalRecordPdf(user: User | null, form: FormValues, type: RecordPatientType): Promise<{ blob: Blob; filename: string }> {
-  const blob = await pdf(<MedicalRecordPDF form={form} type={type} user={user} />).toBlob();
+export async function renderMedicalRecordPdf(
+  user: User | null,
+  form: FormValues,
+  type: RecordPatientType,
+  labels: EnumLabels,
+): Promise<{ blob: Blob; filename: string }> {
+  const blob = await pdf(<MedicalRecordPDF form={form} type={type} user={user} labels={labels} />).toBlob();
   return { blob, filename: `Historia Clínica — ${form.nationalId || "paciente"}.pdf` };
 }

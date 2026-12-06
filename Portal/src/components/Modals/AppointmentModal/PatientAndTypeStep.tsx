@@ -10,6 +10,7 @@ import { CustomSelect } from "@/src/components/CustomSelect";
 import { RequiredField } from "@/src/components/Info/Required";
 import React from "react";
 import { STATUS_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 interface Props {
     form: AppointmentForm;
@@ -24,14 +25,15 @@ interface Props {
 }
 
 export function PatientAndTypeStep({ form, setForm, isEdit, selectedPatient, appointmentTypes, bookedSlots, blockedSlots, clearError, onPatientSelect }: Props) {
+    const t = useTranslations("Modals.appointment");
     return (
         <div className="form-stack">
             {!isEdit && (
                 <label className="form-label">
-                    <RequiredField label="Paciente" />
+                    <RequiredField label={t("patient")} />
                     <PatientAutocomplete
                         value={form.patientId}
-                        placeholder="Seleccionar paciente…"
+                        placeholder={t("pickPatient")}
                         data-testid="appointment-patient-autocomplete"
                         onChange={(v, patient) => {
                             const type = appointmentTypes.find(t => t.id === patient?.appointmentTypeId);
@@ -55,7 +57,7 @@ export function PatientAndTypeStep({ form, setForm, isEdit, selectedPatient, app
             )}
 
             <AppointmentDateTimePicker
-                label={<RequiredField label="Fecha y hora" />}
+                label={<RequiredField label={t("when")} />}
                 date={form.startAt}
                 onChange={(date) => { setForm(f => ({ ...f, startAt: date })); clearError() }}
                 bookedSlots={bookedSlots}
@@ -64,11 +66,11 @@ export function PatientAndTypeStep({ form, setForm, isEdit, selectedPatient, app
             />
 
             <label className="form-label">
-                <RequiredField label="Tipo de cita" />
+                <RequiredField label={t("type")} />
                 {appointmentTypes.length > 0 ? (
                     <CustomSelect
                         value={form.typeId}
-                        placeholder="Seleccionar tipo…"
+                        placeholder={t("pickType")}
                         data-testid="appointment-type-select"
                         options={appointmentTypes.map(t => ({ value: t.id, label: t.name }))}
                         onChange={(v) => setForm(f => ({
@@ -80,7 +82,7 @@ export function PatientAndTypeStep({ form, setForm, isEdit, selectedPatient, app
                     />
                 ) : (
                     <div className="error-inline" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <STATUS_ICONS.warning size={14} /> No hay tipos de cita disponibles.
+                        <STATUS_ICONS.warning size={14} /> {t("noTypes")}
                     </div>
                 )}
             </label>

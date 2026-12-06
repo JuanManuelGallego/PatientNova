@@ -4,6 +4,7 @@ import { useId, useRef, useState, type PointerEvent, type ReactNode } from "reac
 import { X } from "lucide-react";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import styles from "./Sheet.module.css";
+import { useTranslations } from "next-intl";
 
 export const DRAG_CLOSE_DISTANCE = 80;
 
@@ -19,6 +20,7 @@ export interface SheetProps {
 }
 
 export function Sheet({ title, hideTitle = false, onClose, children, footer, stacked = false, size = "default", testId }: SheetProps) {
+    const t = useTranslations("Common");
     const { ref, handleKeyDown } = useFocusTrap<HTMLDivElement>(onClose);
     const titleId = useId();
     const dragStart = useRef<number | null>(null);
@@ -42,7 +44,7 @@ export function Sheet({ title, hideTitle = false, onClose, children, footer, sta
     };
 
     const close = (
-        <button type="button" className={hideTitle ? styles.close : styles.headerClose} aria-label="Cerrar" onClick={onClose}>
+        <button type="button" className={hideTitle ? styles.close : styles.headerClose} aria-label={t("close")} onClick={onClose}>
             <X size={18} aria-hidden="true" />
         </button>
     );

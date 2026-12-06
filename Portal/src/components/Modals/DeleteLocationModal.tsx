@@ -3,6 +3,7 @@ import { useDeleteLocation } from "@/src/api/locations/useDeleteLocation";
 import { AppointmentLocation } from "@/src/types/Appointment";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { STATUS_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 export function DeleteLocationModal({
   location,
@@ -13,6 +14,7 @@ export function DeleteLocationModal({
   onClose: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations("Modals");
   const { deleteLocation, loading } = useDeleteLocation();
   const [error, setError] = useState<string | null>(null);
 
@@ -23,16 +25,16 @@ export function DeleteLocationModal({
       onDelete();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al eliminar");
+      setError(err instanceof Error ? err.message : t("deleteFailed"));
     }
   }
 
   return (
     <ConfirmDialog
       icon={STATUS_ICONS.mapPin}
-      title="Eliminar ubicación"
-      confirmLabel="Sí, eliminar"
-      loadingLabel="Desactivando…"
+      title={t("deleteLocation.title")}
+      confirmLabel={t("yesDelete")}
+      loadingLabel={t("deactivating")}
       loading={loading}
       error={error}
       testId="delete-location-dialog"
@@ -40,7 +42,7 @@ export function DeleteLocationModal({
       onConfirm={handleConfirm}
     >
       <p className="modal-confirm__text">
-        ¿Deseas eliminar <strong>{location.name}</strong>?<br />
+        {t.rich("deleteLocation.body", { name: location.name, b: (chunks) => <strong>{chunks}</strong> })}
       </p>
     </ConfirmDialog>
   );

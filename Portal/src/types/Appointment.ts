@@ -40,8 +40,6 @@ export type MeetingStatus = "NOT_REQUIRED" | "PENDING" | "NEEDS_LINK" | "READY";
 
 export const isWaitingForLink = (status: MeetingStatus | undefined): boolean => status === "PENDING" || status === "NEEDS_LINK";
 
-export const MEETING_LINK_PENDING_TEXT = "Te enviaremos el enlace pronto";
-
 export interface AppointmentForm {
   startAt: string;
   duration: string;
@@ -72,16 +70,14 @@ export enum AppointmentPaidStatus {
 
 export const APPT_PAID_STATUS_CFG: Record<
   AppointmentPaidStatus,
-  { label: string; color: string; bg: string; icon: string }
+  { color: string; bg: string; icon: string }
 > = {
   [ AppointmentPaidStatus.PAID ]: {
-    label: "Pagado",
     color: "#16A34A",
     bg: "#F0FDF4",
     icon: "",
   },
   [ AppointmentPaidStatus.UNPAID ]: {
-    label: "Pendiente",
     color: "#DC2626",
     bg: "#FEF2F2",
     icon: "",
@@ -109,30 +105,25 @@ export const HISTORY_APPT_STATUS = [
 
 export const APPT_STATUS_CFG: Record<
   AppointmentStatus,
-  { label: string; color: string; bg: string; }
+  { color: string; bg: string; }
 > = {
   [ AppointmentStatus.SCHEDULED ]: {
-    label: "Programada",
     color: "#2563EB",
     bg: "#EFF6FF",
   },
   [ AppointmentStatus.CONFIRMED ]: {
-    label: "Confirmada",
     color: "#16A34A",
     bg: "#F0FDF4",
   },
   [ AppointmentStatus.COMPLETED ]: {
-    label: "Completada",
     color: "#7C3AED",
     bg: "#F5F3FF",
   },
   [ AppointmentStatus.CANCELLED ]: {
-    label: "Cancelada",
     color: "#6B7280",
     bg: "#F3F4F6",
   },
   [ AppointmentStatus.NO_SHOW ]: {
-    label: "No asistió",
     color: "#DC2626",
     bg: "#FEF2F2",
   },

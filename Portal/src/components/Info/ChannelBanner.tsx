@@ -1,9 +1,11 @@
 "use client";
 
-import { Channel, CHANNEL_CFG } from "@/src/types/Reminder";
+import { Channel } from "@/src/types/Reminder";
 import { CHANNEL_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { RequiredField } from "@/src/components/Info/Required";
 import type { ComponentType, ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 
 interface Props {
   channel: Channel | undefined;
@@ -44,12 +46,6 @@ export function ChannelBox({
   );
 }
 
-const MISSING_CONTACT_LABEL: Record<Channel, string> = {
-  [Channel.WHATSAPP]: "número de WhatsApp",
-  [Channel.SMS]: "número de SMS",
-  [Channel.EMAIL]: "correo electrónico",
-};
-
 export function ChannelBanner({
   channel,
   contact,
@@ -57,20 +53,22 @@ export function ChannelBanner({
   warnMissingContact = true,
   marginTop = 10,
 }: Props) {
+  const labels = useEnumLabels();
+  const t = useTranslations("Widgets");
   const Icon = channel ? CHANNEL_ICONS[channel] : undefined;
 
   return (
     <div style={{ marginTop }}>
       <div className="channel-section-label">
         {required ? (
-          <RequiredField label="Canal de notificación" />
+          <RequiredField label={t("notificationChannel")} />
         ) : (
-          "Canal de notificación"
+          t("notificationChannel")
         )}
       </div>
       {channel ? (
         <ChannelBox icon={Icon}>
-          Enviando por <strong>{CHANNEL_CFG[channel].label}</strong>
+          {t.rich("sendingBy", { channel: labels.channel(channel), b: (chunks) => <strong>{chunks}</strong> })}
           {contact && (
             <span
               style={{
@@ -88,8 +86,7 @@ export function ChannelBanner({
           className="error-inline"
           style={{ display: "flex", alignItems: "center", gap: 6 }}
         >
-          <STATUS_ICONS.warning size={14} /> Selecciona un paciente para ver su
-          canal de recordatorios.
+          <STATUS_ICONS.warning size={14} /> {t("pickPatientForChannel")}
         </div>
       )}
       {channel && !contact && warnMissingContact && (
@@ -97,9 +94,7 @@ export function ChannelBanner({
           className="error-inline"
           style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6 }}
         >
-          <STATUS_ICONS.warning size={14} /> El paciente no tiene{" "}
-          {MISSING_CONTACT_LABEL[channel]} registrado. Agrega el dato o cambia el
-          canal de recordatorios del paciente.
+          <STATUS_ICONS.warning size={14} /> {t("missingContact", { contact: t(`missingContactOf.${channel}`) })}
         </div>
       )}
     </div>

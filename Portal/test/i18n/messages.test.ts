@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { isLanguage, UI_LANGUAGES } from "@/src/i18n/languages";
+import { isLanguage, LANGUAGES, UI_LANGUAGES } from "@/src/i18n/languages";
 
 type Messages = { [ key: string ]: string | Messages };
 
@@ -18,8 +18,12 @@ const names = readdirSync(DIR).filter((file) => file.endsWith(".json")).map((fil
 const files = names.filter(isLanguage);
 
 describe("messages", () => {
-    it("has a file for every language the Portal shows, and none for another", () => {
-        expect(names.toSorted()).toEqual([ ...UI_LANGUAGES ].toSorted());
+    it("has a file for every language, and none for another", () => {
+        expect(names.toSorted()).toEqual([ ...LANGUAGES ].toSorted());
+    });
+
+    it("shows only languages that have a file", () => {
+        expect(UI_LANGUAGES.every((language) => files.includes(language))).toBe(true);
     });
 
     it.each(files)("%s has exactly the Spanish keys", (language) => {

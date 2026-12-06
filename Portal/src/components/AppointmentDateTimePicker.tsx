@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { toPickerValue } from "@/src/utils/pickerValue";
 import { DateTimeField } from "@/src/components/Pickers/DateTimeField";
@@ -30,6 +31,7 @@ export function AppointmentDateTimePicker({
   label,
   testId = "appointment-start",
 }: AppointmentDateTimePickerProps) {
+  const t = useTranslations("Widgets");
   const timezone = useDisplayTimezone();
 
   const spanOn = (day: string, interval: BusyInterval, kind: "cita" | "bloqueo"): TimeSpan | null => {
@@ -44,8 +46,8 @@ export function AppointmentDateTimePicker({
     return {
       start: toTimeValue(from),
       end: toTimeValue(to),
-      label: kind === "cita" ? "Ocupada" : "Bloqueada",
-      detail: `Se cruza con ${kind === "cita" ? "una cita" : "un bloqueo"}`,
+      label: kind === "cita" ? t("busy") : t("blocked"),
+      detail: kind === "cita" ? t("overlapsAppointment") : t("overlapsBlock"),
     };
   };
 
@@ -57,7 +59,7 @@ export function AppointmentDateTimePicker({
   return (
     <DateTimeField
       label={label}
-      ariaLabel="Fecha y hora"
+      ariaLabel={t("dateAndTime")}
       value={date}
       onChange={onChange}
       when="future"

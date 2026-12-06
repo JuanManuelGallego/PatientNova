@@ -3,8 +3,11 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 export function LoginModal({ onClose }: { onClose: () => void }) {
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Modals");
   const { login, loading, error } = useAuthContext();
   const router = useRouter();
   const { ref: trapRef, handleKeyDown: trapKeyDown } =
@@ -36,7 +39,7 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Iniciar sesión"
+      aria-label={t("login.label")}
       ref={trapRef}
       onKeyDown={trapKeyDown}
       data-testid="login-modal-overlay"
@@ -48,11 +51,11 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
         <div className="modal-header">
           <div>
             <div className="landing-modal-title">
-              Inicia sesión en Patient Nova
+              {t("login.title")}
             </div>
             <div className="landing-modal-subtitle">Bienvenido de nuevo</div>
           </div>
-          <button className="btn-close" onClick={onClose} aria-label="Close" data-testid="login-modal-close-button">
+          <button className="btn-close" onClick={onClose} aria-label={tCommon("close")} data-testid="login-modal-close-button">
             <ACTION_ICONS.close size={16} />
           </button>
         </div>
@@ -62,7 +65,7 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
           noValidate
         >
           <label className="form-label">
-            Correo electrónico
+            {t("login.email")}
             <input
               className="form-input"
               type="email"
@@ -77,7 +80,7 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
           </label>
 
           <label className="form-label">
-            Contraseña
+            {t("login.password")}
             <input
               className="form-input"
               type="password"
@@ -93,7 +96,7 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
           {error && (
             <div className="login-card__error" style={{ display: "flex", alignItems: "center", gap: 6 }} data-testid="login-modal-error-alert">
               <STATUS_ICONS.warning size={14} />{" "}
-              Credenciales incorrectas
+              {t("login.wrong")}
             </div>
           )}
 
@@ -104,7 +107,7 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
             disabled={loading || !email || !password}
             data-testid="login-modal-submit-button"
           >
-            {loading ? "Iniciando sesión…" : "Iniciar sesión"}
+            {loading ? t("login.signingIn") : t("login.label")}
           </button>
         </form>
       </div>

@@ -352,7 +352,7 @@ describe("PortalAppointmentsPage cancel and reschedule", () => {
 
     it("shows only requests when there are no appointments, and closes the action with the server message on 404", async () => {
         server.appointments = () => ok(200, { consentRequired: false, appointments: [], requests: [ pending("r2") ] });
-        server.cancelRequest = () => fail(404, "Request not found");
+        server.cancelRequest = () => fail(404, "Request not found", "PORTAL_REQUEST_NOT_FOUND");
         const user = userEvent.setup();
         render(<PortalAppointmentsPage slug={SLUG} />);
 
@@ -443,7 +443,7 @@ describe("PortalAppointmentsPage cancel and reschedule", () => {
     });
 
     it("closes the dialog and refreshes the list when the appointment can no longer be changed", async () => {
-        server.cancel = () => fail(404, "Appointment not found");
+        server.cancel = () => fail(404, "Appointment not found", "PORTAL_APPOINTMENT_NOT_FOUND");
         const user = userEvent.setup();
         render(<PortalAppointmentsPage slug={SLUG} />);
         await user.click(within(await cardOf(0)).getByRole("button", { name: "Cancelar cita" }));
@@ -587,7 +587,7 @@ describe("PortalAppointmentsPage cancel and reschedule", () => {
     });
 
     it("drops a taken time, says why and reloads the slots", async () => {
-        server.reschedule = () => fail(409, "Slot no longer available");
+        server.reschedule = () => fail(409, "Slot no longer available", "SLOT_UNAVAILABLE");
         const user = userEvent.setup();
         render(<PortalAppointmentsPage slug={SLUG} />);
         await user.click(within(await cardOf(0)).getByRole("button", { name: "Reprogramar" }));
@@ -613,7 +613,7 @@ describe("PortalAppointmentsPage cancel and reschedule", () => {
     });
 
     it("returns to the list with the reason when the times say it can no longer be moved", async () => {
-        server.slots = () => fail(409, "Reschedule unavailable");
+        server.slots = () => fail(409, "Reschedule unavailable", "PORTAL_RESCHEDULE_UNAVAILABLE");
         const user = userEvent.setup();
         render(<PortalAppointmentsPage slug={SLUG} />);
         await user.click(within(await cardOf(0)).getByRole("button", { name: "Reprogramar" }));

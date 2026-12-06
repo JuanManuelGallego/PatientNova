@@ -15,8 +15,10 @@ import { SettingsSection } from "./SettingsSection";
 import { fmtDate, fmtTime } from "@/src/utils/TimeUtils";
 import { useGoogleOAuthPopup } from "@/src/hooks/useGoogleOAuthPopup";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useTranslations } from "next-intl";
 
 export function GoogleIntegrationTab() {
+  const t = useTranslations("Settings.google");
   const timezone = useDisplayTimezone();
   const { fetchConnection, loading: loadingConnection, error: connectionError, data } = useFetchGoogleConnection();
   const { startOAuth, loading: startingOAuth, error: oauthStartError } = useStartGoogleOAuth();
@@ -42,9 +44,9 @@ export function GoogleIntegrationTab() {
         setActionError(null);
         await fetchConnection();
       } else {
-        setActionError(result.error ?? "Error al conectar con Google.");
+        setActionError(result.error ?? t("connectFailed"));
       }
-    }, [ fetchConnection ]),
+    }, [ fetchConnection, t ]),
   );
 
   const handleConnect = useCallback(async (isReconnect = false) => {
@@ -58,24 +60,24 @@ export function GoogleIntegrationTab() {
     try {
       await disconnect();
     } catch (cause) {
-      setDialogError(mutationErrorMessage(cause, "No se pudo desconectar la cuenta de Google."));
+      setDialogError(mutationErrorMessage(cause, t("disconnectFailed")));
       return;
     } finally {
       setDisconnectPending(false);
     }
     setConfirmingDisconnect(false);
     await fetchConnection();
-  }, [ disconnect, fetchConnection ]);
+  }, [ disconnect, fetchConnection, t ]);
 
   const handleVerify = useCallback(async () => {
     setActionError(null);
     setVerifiedNotice(null);
     try {
       const result = await verifyConnection();
-      if (result.status === "connected") setVerifiedNotice("Conexión verificada.");
+      if (result.status === "connected") setVerifiedNotice(t("verified"));
     } catch { }
     await fetchConnection();
-  }, [ verifyConnection, fetchConnection ]);
+  }, [ verifyConnection, fetchConnection, t ]);
 
   const isConnected = connection?.status === "connected";
   const isExpired = connection?.status === "expired";
@@ -87,33 +89,33 @@ export function GoogleIntegrationTab() {
   const notConnected = !isUnknown && !isConnected && !isExpired && !connectionError;
   const isLoading = loadingConnection || startingOAuth || waitingForOAuth || disconnecting || verifying;
   const displayedError = actionError || popupError || oauthStartError || connectionError || verifyError;
-  const at = (iso: string) => `${fmtDate(iso, timezone)} a las ${fmtTime(iso, timezone)}`;
+  const at = (iso: string) => t("at", { date: fmtDate(iso, timezone), time: fmtTime(iso, timezone) });
 
   const heading = isUnknown
-    ? "Comprobando conexión con Google…"
+    ? t("checking")
     : connectionError
-      ? "No se pudo comprobar la conexión"
+      ? t("checkFailed")
       : isConnected
-        ? "Cuenta de Google conectada"
+        ? t("connected")
         : isExpired
-          ? "La conexión con Google expiró"
-          : "Cuenta de Google no conectada";
+          ? t("expired")
+          : t("notConnected");
 
   const detail = isUnknown
-    ? "Espera mientras consultamos el estado de la integración."
+    ? t("checkingDetail")
     : isConnected && connectedAt
-      ? `Conectado el ${at(connectedAt)}`
+      ? t("connectedOn", { when: at(connectedAt) })
       : isConnected
-        ? "La cuenta está conectada."
+        ? t("connectedDetail")
         : isExpired
-          ? `Reconéctala para seguir generando enlaces de Meet.${disconnectedAt ? ` Google dejó de aceptarla el ${at(disconnectedAt)}` : ""}`
-          : "Conecta tu cuenta de Google para crear enlaces de Meet.";
+          ? `${t("expiredDetail")}${disconnectedAt ? t("expiredSince", { when: at(disconnectedAt) }) : ""}`
+          : t("connectDetail");
 
   return (
     <div className="settings-stack">
       <SettingsSection
-        title="Google Meet"
-        description="Genera enlaces de Google Meet automáticamente para tus citas virtuales."
+        title={t("title")}
+        description={t("description")}
       >
         <div aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 24 }}>
           <div
@@ -145,12 +147,12 @@ export function GoogleIntegrationTab() {
           <div style={{ marginBottom: 16, padding: 12, background: "var(--c-gray-50)", borderRadius: 8, fontSize: 13 }}>
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
               <div>
-                <span style={{ color: "var(--c-gray-500)" }}>Último uso: </span>
-                <strong>{lastUsedAt ? at(lastUsedAt) : "Nunca"}</strong>
+                <span style={{ color: "var(--c-gray-500)" }}>{t("lastUsed")}</span>
+                <strong>{lastUsedAt ? at(lastUsedAt) : t("never")}</strong>
               </div>
               <div>
-                <span style={{ color: "var(--c-gray-500)" }}>Última verificación: </span>
-                <strong data-testid="google-last-checked">{lastCheckedAt ? at(lastCheckedAt) : "Aún no verificada"}</strong>
+                <span style={{ color: "var(--c-gray-500)" }}>{t("lastChecked")}</span>
+                <strong data-testid="google-last-checked">{lastCheckedAt ? at(lastCheckedAt) : t("notChecked")}</strong>
                 <button
                   type="button"
                   className="btn-text"
@@ -159,7 +161,7 @@ export function GoogleIntegrationTab() {
                   disabled={isLoading}
                   data-testid="google-verify-button"
                 >
-                  {verifying ? "Verificando…" : "Verificar ahora"}
+                  {verifying ? t("verifying") : t("verify")}
                 </button>
               </div>
             </div>
@@ -177,7 +179,7 @@ export function GoogleIntegrationTab() {
               disabled={isLoading}
               data-testid="google-connect-button"
             >
-              {startingOAuth ? "Conectando…" : "Conectar cuenta de Google"}
+              {startingOAuth ? t("connecting") : t("connect")}
             </button>
           )}
 
@@ -189,7 +191,7 @@ export function GoogleIntegrationTab() {
                 disabled={isLoading}
                 data-testid="google-reconnect-button"
               >
-                {startingOAuth ? "Reconectando…" : "Reconectar cuenta"}
+                {startingOAuth ? t("reconnecting") : t("reconnect")}
               </button>
               <button
                 className="btn-danger"
@@ -197,7 +199,7 @@ export function GoogleIntegrationTab() {
                 disabled={isLoading}
                 data-testid="google-disconnect-button"
               >
-                {disconnecting ? "Desconectando…" : "Desconectar cuenta"}
+                {disconnecting ? t("disconnecting") : t("disconnect")}
               </button>
             </>
           )}
@@ -205,7 +207,7 @@ export function GoogleIntegrationTab() {
 
         {isExpired && (
           <p style={{ marginTop: 12, color: "var(--c-gray-500)", fontSize: 13 }}>
-            ¿No usas Google Meet? Desconecta la cuenta y el aviso dejará de aparecer.
+            {t("noMeet")}
           </p>
         )}
 
@@ -217,9 +219,9 @@ export function GoogleIntegrationTab() {
       {confirmingDisconnect && (
         <ConfirmDialog
           icon={DETAIL_ICONS.link}
-          title="¿Desconectar tu cuenta de Google?"
-          confirmLabel="Desconectar"
-          loadingLabel="Desconectando…"
+          title={t("disconnectTitle")}
+          confirmLabel={t("disconnectConfirm")}
+          loadingLabel={t("disconnecting")}
           loading={disconnecting || disconnectPending}
           error={dialogError}
           testId="google-disconnect-dialog"
@@ -231,7 +233,7 @@ export function GoogleIntegrationTab() {
           onConfirm={handleDisconnect}
         >
           <p className="modal-confirm__text">
-            Los enlaces de Google Meet ya creados seguirán funcionando. Las nuevas citas virtuales necesitarán un enlace manual.
+            {t("disconnectBody")}
           </p>
         </ConfirmDialog>
       )}

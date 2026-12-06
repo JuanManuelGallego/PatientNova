@@ -24,6 +24,8 @@ import {
     type TimeRules,
 } from "./timeRules";
 import styles from "./Pickers.module.css";
+import { useTranslations } from "next-intl";
+import type { TimeProblemWords } from "./timeRules";
 
 export interface TimeFieldProps extends TimeRules {
     value: string | null;
@@ -52,6 +54,11 @@ export function TimeField(props: TimeFieldProps) {
     } = props;
     const format = useTimeFormat(formatProp);
     const language = useLanguage();
+    const t = useTranslations("Pickers");
+    const words: TimeProblemWords = {
+        typeAs: (example) => t("typeAs", { example }),
+        between: (from, to, step) => t("between", { from, to, step }),
+    };
     const rules = resolveRules(ruleProps);
     const current = value === null ? null : toMinutes(value);
     const start = from === null ? null : toMinutes(from);
@@ -73,14 +80,14 @@ export function TimeField(props: TimeFieldProps) {
         return minutes === 0 && ruleProps.endOfDay && start !== null ? END_OF_DAY : minutes;
     };
     const shown = current === null ? "" : formatTime(current, format, language);
-    const typedProblem = typed !== null && typed.trim() !== "" ? timeProblem(rules, read(typed), { from: start, format, language }) : null;
+    const typedProblem = typed !== null && typed.trim() !== "" ? timeProblem(rules, read(typed), { from: start, format, language, words }) : null;
 
     const note: { text: ReactNode; tone: "plain" | "warn" | "error" } | null = (() => {
         if (typedProblem) return { text: typedProblem, tone: "error" };
         if (current === null) return null;
         const span = conflictAt(rules, current);
         if (span) return { text: span.detail ?? span.label, tone: "warn" };
-        if (hint === "end") return rules.duration ? { text: `Termina ${formatTime(current + rules.duration, format, language)}`, tone: "plain" } : null;
+        if (hint === "end") return rules.duration ? { text: t("endsAt", { time: formatTime(current + rules.duration, format, language) }), tone: "plain" } : null;
         if (hint === "duration") return start !== null && current > start ? { text: formatDuration(current - start), tone: "plain" } : null;
         if (typeof hint === "function" && value !== null) return { text: hint(value), tone: "plain" };
         return null;
@@ -132,7 +139,7 @@ export function TimeField(props: TimeFieldProps) {
             closeList();
             return;
         }
-        if (minutes === null || timeProblem(rules, minutes, { from: start, format, language })) {
+        if (minutes === null || timeProblem(rules, minutes, { from: start, format, language, words })) {
             if (onInvalid === "revert") setTyped(null);
             return;
         }
@@ -242,7 +249,7 @@ export function TimeField(props: TimeFieldProps) {
                 {noteEl}
                 {open && typeof document !== "undefined" && createPortal(
                     <div className={styles.timePopover} style={place} data-testid={testId ? `${testId}-list` : undefined}>
-                        <TimeList id={listId} label={ariaLabel ?? title ?? "Horas"} options={options} selected={current}
+                        <TimeList id={listId} label={ariaLabel ?? title ?? t("times")} options={options} selected={current}
                             active={active} format={format} onPick={pick} variant="popover" />
                     </div>,
                     document.body,
@@ -264,7 +271,7 @@ export function TimeField(props: TimeFieldProps) {
     };
     const commitSheetTyped = () => {
         const minutes = read(sheetTyped);
-        const problem = timeProblem(rules, minutes, { from: start, format, language });
+        const problem = timeProblem(rules, minutes, { from: start, format, language, words });
         if (problem || minutes === null) {
             setSheetError(problem);
             return;
@@ -280,7 +287,7 @@ export function TimeField(props: TimeFieldProps) {
             choose(options[active].minutes);
         }
     };
-    const sheetTitle = title ?? ariaLabel ?? "Hora";
+    const sheetTitle = title ?? ariaLabel ?? t("time");
 
     return (
         <div className={`${styles.timeField}${className ? ` ${className}` : ""}`} style={style}>
@@ -315,15 +322,15 @@ export function TimeField(props: TimeFieldProps) {
                                 autoComplete="off"
                                 className={`${styles.timeBox}${sheetError ? ` ${styles.timeBoxInvalid}` : ""}`}
                                 value={sheetTyped}
-                                placeholder={`Escribe otra hora, p. ej. ${formatTime(9 * 60 + 35, format, language).replace(/^0/, "")}`}
-                                aria-label="Escribir la hora"
+                                placeholder={t("typeOther", { example: formatTime(9 * 60 + 35, format, language).replace(/^0/, "") })}
+                                aria-label={t("typeTime")}
                                 aria-invalid={!!sheetError || undefined}
                                 aria-describedby={sheetNoteId}
                                 onChange={(e) => { setSheetTyped(e.target.value); setSheetError(null); }}
                                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitSheetTyped(); } }}
                             />
                             <span id={sheetNoteId} className={`${styles.timeNote}${sheetError ? ` ${styles.timeNoteError}` : ""}`}>
-                                {sheetError ?? "Enter para usarla"}
+                                {sheetError ?? t("enterToUse")}
                             </span>
                         </div>
                         <TimeList id={listId} label={sheetTitle} options={options} selected={current} active={active}

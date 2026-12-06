@@ -1,4 +1,6 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import messages from "@/messages/es.json";
 import {
     NAV_GROUPS,
     SETTINGS_NAV,
@@ -11,6 +13,9 @@ import {
     type NavContext,
 } from "@/src/config/navigation";
 import { AdminRole, isAdminRole, type User } from "@/src/types/User";
+
+const nav = createTranslator({ locale: "es", messages, namespace: "Nav" });
+const word = (label: Parameters<typeof nav>[ 0 ] | undefined) => (label ? nav(label) : undefined);
 
 const ctx = (role: AdminRole | null, inboxEnabled: boolean): NavContext => ({
     user: role ? ({ role } as User) : null,
@@ -38,7 +43,7 @@ describe("visibleGroups", () => {
     it("shows Actividad and the inbox to an admin with the inbox", () => {
         const groups = visibleGroups(NAV_GROUPS, ctx(AdminRole.ADMIN, true));
         const admin = groups.find((g) => g.id === "admin");
-        expect(admin?.label).toBe("Administración");
+        expect(word(admin?.label)).toBe("Administración");
         expect(admin?.items.map((i) => i.id)).toEqual([ "activity", "settings" ]);
         expect(groups.find((g) => g.id === "clinic")?.items.map((i) => i.id)).toContain("requests");
     });
@@ -56,7 +61,7 @@ describe("visibleGroups", () => {
 
 describe("labels", () => {
     it("uses sentence-case Spanish labels in menu order", () => {
-        expect(NAV_GROUPS.flatMap((g) => g.items).map((i) => i.label)).toEqual([
+        expect(NAV_GROUPS.flatMap((g) => g.items).map((i) => word(i.label))).toEqual([
             "Vista general", "Pacientes", "Historias clínicas", "Citas", "Calendario", "Recordatorios", "Solicitudes", "Actividad", "Usuarios", "Configuración",
         ]);
     });
@@ -86,8 +91,8 @@ describe("settings navigation", () => {
     });
 
     it("lists the settings menu in spec order with Spanish labels", () => {
-        expect(SETTINGS_NAV.map((g) => g.label)).toEqual([ "Tu cuenta", "Tu consulta", "Conexiones" ]);
-        expect(SETTINGS_NAV.flatMap((g) => g.items).map((i) => i.label)).toEqual([
+        expect(SETTINGS_NAV.map((g) => word(g.label))).toEqual([ "Tu cuenta", "Tu consulta", "Conexiones" ]);
+        expect(SETTINGS_NAV.flatMap((g) => g.items).map((i) => word(i.label))).toEqual([
             "Cuenta", "Notificaciones", "Consultorio", "Servicios", "Tipos de paciente", "Reserva en línea", "Integraciones",
         ]);
     });
@@ -109,7 +114,7 @@ describe("tabBarItems", () => {
     it("gives an admin with the inbox the five tabs in order, with one-word labels", () => {
         const items = tabBarItems(ctx(AdminRole.ADMIN, true));
         expect(items.map((i) => i.id)).toEqual([ "calendar", "appointments", "patients", "requests", "reminders" ]);
-        expect(items.map((i) => i.label)).toEqual([ "Calendario", "Citas", "Pacientes", "Solicitudes", "Recordatorios" ]);
+        expect(items.map((i) => word(i.label))).toEqual([ "Calendario", "Citas", "Pacientes", "Solicitudes", "Recordatorios" ]);
         expect(items.map((i) => i.path)).toEqual([ "/calendar", "/appointments", "/patients", "/requests", "/reminders" ]);
     });
 

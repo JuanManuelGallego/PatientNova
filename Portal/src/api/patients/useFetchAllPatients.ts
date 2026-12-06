@@ -4,6 +4,7 @@ import { Patient } from "@/src/types/Patient";
 import { ApiPaginatedResponse } from "@/src/types/API";
 import { buildPatientQueryString } from "@/src/utils/ApiUtils";
 import { fetchWithAuth } from "@/src/api/base/fetchWithAuth";
+import { apiErrorMessage } from "@/src/api/base/errorMessages";
 
 const PAGE_SIZE = 100;
 
@@ -48,10 +49,10 @@ export const useFetchAllPatients = () => {
         const url = `${API_BASE}/patients${buildPatientQueryString({ page, pageSize: PAGE_SIZE })}`;
         const res = await fetchWithAuth(url, { signal });
         if (!res.ok) {
-          throw new Error(`Failed to load patients (${res.status})`);
+          throw new Error(apiErrorMessage(res.status));
         }
         const json = (await res.json()) as ApiPaginatedResponse<Patient>;
-        if (!json.success) throw new Error("API returned an error");
+        if (!json.success) throw new Error(apiErrorMessage(-1));
         collected.push(...json.data.data);
         totalPages = json.data.totalPages;
         page += 1;
@@ -63,7 +64,7 @@ export const useFetchAllPatients = () => {
       if (signal.aborted) return;
       dispatch({
         type: "FETCH_ERROR",
-        error: err instanceof Error ? err.message : "Failed to load patients",
+        error: err instanceof Error ? err.message : apiErrorMessage(-1),
       });
     }
   }, []);

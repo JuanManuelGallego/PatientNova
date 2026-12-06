@@ -9,8 +9,10 @@ import { useState } from "react";
 import { useSavedFlash } from "@/src/hooks/useSavedFlash";
 import { SettingsList } from "./SettingsList";
 import { useSettingsAttention } from "@/src/providers/SettingsAttentionContext";
+import { useTranslations } from "next-intl";
 
 export function AppointmentTypesTab({ onReady }: { onReady?: () => void } = {}) {
+  const t = useTranslations("Settings.appointmentTypes");
   const { data, loading, error, fetchAppointmentTypes } = useFetchAppointmentTypes();
   const saved = useSavedFlash();
   const { refresh: refreshAttention } = useSettingsAttention();
@@ -28,16 +30,16 @@ export function AppointmentTypesTab({ onReady }: { onReady?: () => void } = {}) 
     <div className="settings-stack">
       <SettingsList<AppointmentType>
         id="appointment-types"
-        title="Tipos de cita"
-        description="Configura los tipos de cita que ofreces"
-        newLabel="Nuevo tipo"
+        title={t("title")}
+        description={t("description")}
+        newLabel={t("new")}
         newTestId="settings-new-type-button"
         onNew={() => setModalType(null)}
         items={data ?? undefined}
         loading={loading}
         error={error}
         onRetry={() => fetchAppointmentTypes()}
-        empty={{ icon: Brain, title: "Sin tipos de cita configurados", sub: "Agrega los tipos de cita que ofreces a tus pacientes." }}
+        empty={{ icon: Brain, title: t("emptyTitle"), sub: t("emptySub") }}
         onReady={onReady}
         status={<SaveStatusIndicator saving={false} status={saved.active ? "saved" : "idle"} testId="appointment-types-save-state" />}
         renderItem={(t) => (

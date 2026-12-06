@@ -4,7 +4,6 @@ import {
   Appointment,
   AppointmentStatus,
 } from "@/src/types/Appointment";
-import { CHANNEL_CFG } from "@/src/types/Reminder";
 import { getAvatarColor, getInitials } from "@/src/utils/AvatarHelper";
 import {
   fmtDate,
@@ -27,6 +26,8 @@ import { useFetchAppointment } from "@/src/api/appointments/useFetchAppointment"
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 import { fmtMoney } from "@/src/utils/money";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 export function AppointmentDrawer({
   appt,
@@ -47,6 +48,8 @@ export function AppointmentDrawer({
   onViewPatient?: (patient: Appointment["patient"]) => void;
   onViewReminder?: (reminder: NonNullable<Appointment["reminder"]>) => void;
 }) {
+  const t = useTranslations("Drawers");
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const locale = useFormatLocale();
   const needsDetails = !appt.patient || !appt.appointmentLocation || !appt.appointmentType;
@@ -58,15 +61,15 @@ export function AppointmentDrawer({
   if (needsDetails && !fetchedAppointment) {
     return (
       <DrawerShell
-        title="Cita"
-        eyebrow="Detalles de la cita"
+        title={t("appointment.title")}
+        eyebrow={t("appointment.eyebrow")}
         icon={DETAIL_ICONS.calendar}
         onClose={onClose}
         panelTestId="appointment-drawer-panel"
         closeTestId="appointment-drawer-close-button"
       >
         <DrawerState
-          message={error ? "No se pudo cargar la cita" : "Cargando cita…"}
+          message={error ? t("appointment.loadFailed") : t("appointment.loading")}
           error={Boolean(error)}
         />
       </DrawerShell>
@@ -83,7 +86,7 @@ export function AppointmentDrawer({
           className="btn-primary btn-primary--block btn-primary--success"
           data-testid="appointment-drawer-confirm-button"
         >
-          <STATUS_ICONS.confirmed size={16} aria-hidden="true" /> Confirmar
+          <STATUS_ICONS.confirmed size={16} aria-hidden="true" /> {t("confirm")}
         </button>
       )}
       {onEdit && (
@@ -93,7 +96,7 @@ export function AppointmentDrawer({
           className="btn-primary btn-primary--block"
           data-testid="appointment-drawer-edit-button"
         >
-          <ACTION_ICONS.edit size={16} aria-hidden="true" /> Editar
+          <ACTION_ICONS.edit size={16} aria-hidden="true" /> {t("edit")}
         </button>
       )}
       {onDelete && (
@@ -101,8 +104,8 @@ export function AppointmentDrawer({
           type="button"
           onClick={onDelete}
           className="btn-drawer-delete"
-          aria-label="Cancelar cita"
-          title="Cancelar cita"
+          aria-label={t("appointment.cancel")}
+          title={t("appointment.cancel")}
           data-testid="appointment-drawer-delete-button"
         >
           <ACTION_ICONS.delete size={16} aria-hidden="true" />
@@ -114,15 +117,15 @@ export function AppointmentDrawer({
   return (
     <DrawerShell
       title={appointment.appointmentType.name}
-      eyebrow="Detalles de la cita"
+      eyebrow={t("appointment.eyebrow")}
       icon={DETAIL_ICONS.calendar}
       status={
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <AppointmentStatusPill status={appointment.status} />
-          {appointment.source === "PORTAL" && <OnlineBadge testId="appointment-drawer-portal-badge" label="Reservada en línea" />}
+          {appointment.source === "PORTAL" && <OnlineBadge testId="appointment-drawer-portal-badge" label={t("appointment.bookedOnline")} />}
           {appointment.status === "CANCELLED" && appointment.cancelledBy === "PATIENT" && (
             <span data-testid="appointment-drawer-cancelled-by-patient" style={{ fontSize: 12, color: "var(--c-gray-500)" }}>
-              Cancelada por el paciente
+              {t("appointment.cancelledByPatient")}
             </span>
           )}
         </span>
@@ -133,7 +136,7 @@ export function AppointmentDrawer({
       closeTestId="appointment-drawer-close-button"
       titleTestId="appointment-drawer-type-name"
     >
-      <Section title="Paciente" testId="appointment-drawer-section-paciente">
+      <Section title={t("patient")} testId="appointment-drawer-section-paciente">
         <LinkedCard
           onClick={onViewPatient ? () => onViewPatient(appointment.patient) : undefined}
           className="drawer-identity"
@@ -159,14 +162,14 @@ export function AppointmentDrawer({
         </LinkedCard>
       </Section>
 
-      <Section title="Fecha y hora" testId="appointment-drawer-section-fecha-hora">
-        <Row icon={DETAIL_ICONS.calendar} label="Fecha" value={fmtDate(appointment.startAt, timezone, locale)} testId="appointment-drawer-date" />
-        <Row icon={DETAIL_ICONS.clock} label="Hora" value={fmtTime(appointment.startAt, timezone, locale)} testId="appointment-drawer-time" />
-        <Row icon={DETAIL_ICONS.timer} label="Duración" value={getDuration(appointment.startAt, appointment.endAt)} testId="appointment-drawer-duration" />
+      <Section title={t("appointment.when")} testId="appointment-drawer-section-fecha-hora">
+        <Row icon={DETAIL_ICONS.calendar} label={t("date")} value={fmtDate(appointment.startAt, timezone, locale)} testId="appointment-drawer-date" />
+        <Row icon={DETAIL_ICONS.clock} label={t("time")} value={fmtTime(appointment.startAt, timezone, locale)} testId="appointment-drawer-time" />
+        <Row icon={DETAIL_ICONS.timer} label={t("appointment.duration")} value={getDuration(appointment.startAt, appointment.endAt)} testId="appointment-drawer-duration" />
       </Section>
 
-      <Section title="Lugar" testId="appointment-drawer-section-lugar">
-        <Row icon={DETAIL_ICONS.mapPin} label="Ubicación" value={appointment.appointmentLocation.name} testId="appointment-drawer-location" />
+      <Section title={t("appointment.place")} testId="appointment-drawer-section-lugar">
+        <Row icon={DETAIL_ICONS.mapPin} label={t("appointment.location")} value={appointment.appointmentLocation.name} testId="appointment-drawer-location" />
         {appointment.meetingUrl && (
           <a
             href={appointment.meetingUrl}
@@ -176,46 +179,46 @@ export function AppointmentDrawer({
             data-testid="appointment-drawer-meeting-link"
           >
             <DETAIL_ICONS.link size={15} aria-hidden="true" />
-            <span>Unirse a la videollamada</span>
+            <span>{t("appointment.joinCall")}</span>
           </a>
         )}
         {!appointment.meetingUrl && appointment.meetingStatus === "PENDING" && (
           <p className="text-muted drawer-meeting-note" data-testid="appointment-drawer-meeting-pending">
-            Enlace pendiente: estamos creando la videollamada de Google Meet.
+            {t("appointment.linkPending")}
           </p>
         )}
         {!appointment.meetingUrl && appointment.meetingStatus === "NEEDS_LINK" && (
           <div className="drawer-action-row" data-testid="appointment-drawer-meeting-needs-link">
             <span className="drawer-meeting-note drawer-meeting-note--warning">
-              Falta el enlace de la videollamada. Agrégalo para que le llegue al paciente.
+              {t("appointment.linkMissing")}
             </span>
             {onEdit && (
               <button type="button" className="btn-secondary" onClick={onEdit} data-testid="appointment-drawer-add-meeting-link">
-                Agregar enlace
+                {t("appointment.addLink")}
               </button>
             )}
           </div>
         )}
       </Section>
 
-      <Section title="Pago" testId="appointment-drawer-section-pago">
-        <Row icon={DETAIL_ICONS.dollar} label="Precio" value={fmtMoney(Number(appointment.price), locale)} testId="appointment-drawer-price" />
+      <Section title={t("appointment.payment")} testId="appointment-drawer-section-pago">
+        <Row icon={DETAIL_ICONS.dollar} label={t("appointment.price")} value={fmtMoney(Number(appointment.price), locale)} testId="appointment-drawer-price" />
         <div className="drawer-action-row">
-          <Row icon={DETAIL_ICONS.creditCard} label="Estado" value={<PayStatusPill paid={appointment.paid} />} testId="appointment-drawer-paid-status" />
+          <Row icon={DETAIL_ICONS.creditCard} label={t("appointment.status")} value={<PayStatusPill paid={appointment.paid} />} testId="appointment-drawer-paid-status" />
           {!appointment.paid && appointment.status !== AppointmentStatus.CANCELLED && onPay && (
             <button type="button" onClick={onPay} className="btn-primary btn-primary--success" data-testid="appointment-drawer-pay-button">
-              Marcar pagado
+              {t("appointment.markPaid")}
             </button>
           )}
         </div>
       </Section>
 
-      <Section title="Notas" testId="appointment-drawer-section-notas">
-        <Row icon={DETAIL_ICONS.note} label="Notas" value={appointment.notes || "Ninguna nota"} testId="appointment-drawer-notes" />
+      <Section title={t("notes")} testId="appointment-drawer-section-notas">
+        <Row icon={DETAIL_ICONS.note} label={t("notes")} value={appointment.notes || t("appointment.noNotes")} testId="appointment-drawer-notes" />
       </Section>
 
       {appointment.reminder && (
-        <Section title="Recordatorio vinculado">
+        <Section title={t("appointment.linkedReminder")}>
           <div className="card-list">
             <LinkedCard
               onClick={onViewReminder ? () => onViewReminder(appointment.reminder!) : undefined}
@@ -224,7 +227,7 @@ export function AppointmentDrawer({
             >
               <span className="linked-card__header">
                 <span className="linked-card__copy">
-                  <span className="linked-card__title">{CHANNEL_CFG[appointment.reminder.channel].label}</span>
+                  <span className="linked-card__title">{labels.channel(appointment.reminder.channel)}</span>
                   <span className="linked-card__meta">{fmtDateTime(appointment.reminder.sendAt.toString(), timezone, locale)}</span>
                 </span>
                 <ReminderStatusPill status={appointment.reminder.status} />
@@ -234,11 +237,11 @@ export function AppointmentDrawer({
         </Section>
       )}
 
-      <Section title="Información del sistema" quiet>
-        <Row icon={DETAIL_ICONS.id} label="ID" value={<span className="mono-sm">{appointment.id}</span>} />
-        <Row icon={DETAIL_ICONS.calendar} label="Creada" value={new Date(appointment.createdAt).toLocaleString(locale, { timeZone: timezone })} />
+      <Section title={t("systemInfo")} quiet>
+        <Row icon={DETAIL_ICONS.id} label={t("id")} value={<span className="mono-sm">{appointment.id}</span>} />
+        <Row icon={DETAIL_ICONS.calendar} label={t("createdF")} value={new Date(appointment.createdAt).toLocaleString(locale, { timeZone: timezone })} />
         <OverlayLink href={activityHref({ entityId: appointment.id })} className="drawer-link" data-testid="appointment-drawer-audit-link">
-          <DETAIL_ICONS.history size={15} aria-hidden="true" /> Ver registros de actividad
+          <DETAIL_ICONS.history size={15} aria-hidden="true" /> {t("activityLink")}
         </OverlayLink>
       </Section>
     </DrawerShell>

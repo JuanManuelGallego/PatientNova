@@ -16,9 +16,8 @@ import { useFetchPatient } from "@/src/api/patients/useFetchPatient";
 import { getPatientContact, Patient } from "@/src/types/Patient";
 import { useFetchPatientTypes } from "@/src/api/patient-types/useFetchPatientTypes";
 import { useFetchAppointments } from "@/src/api/appointments/useFetchAppointments";
-import { TWILIO_CONFIG } from "@/src/utils/twilioConfig";
+import { useTwilioTemplates } from "@/src/utils/twilioConfig";
 import { useAuthContext } from "@/src/providers/AuthContext";
-import { ERR_MSG_EMPTY } from "@/src/constants/ui";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import { useTranslations } from "next-intl";
 import { validateEmail, validatePhoneNumber } from "@/src/utils/DataValidator";
@@ -44,6 +43,10 @@ export function ReminderModal({
   onSaved: () => void;
   reminder?: Reminder;
 }) {
+  const tCommon = useTranslations("Common");
+  const tModals = useTranslations("Modals");
+  const t = useTranslations("ReminderModal");
+  const templates = useTwilioTemplates();
   const isEdit = !!reminder;
   const { user } = useAuthContext();
   const { ref: trapRef, handleKeyDown: trapKeyDown } =
@@ -78,7 +81,7 @@ const [ form, setForm ] = useState<ReminderForm>({
   // Reminders go out on the selected patient's own channel.
   const channel = selectedPatient?.reminderChannel ?? Channel.WHATSAPP;
   const { patient: fullPatient } = useFetchPatient(form.patientId);
-  const selectedTemplate = TWILIO_CONFIG[form.selectedTemplate];
+  const selectedTemplate = templates[form.selectedTemplate];
   const isWelcome = form.selectedTemplate === WELCOME_TEMPLATE_KEY;
 
   const { appointments: patientAppointments } = useFetchAppointments(
@@ -95,12 +98,11 @@ const [ form, setForm ] = useState<ReminderForm>({
   const missingConsentType = selectedPatient && linksConsentDocument(selectedTemplate) && !consentUrl
     ? patientTypes.find((t) => t.id === selectedPatient.patientTypeId)?.name ?? ""
     : null;
-  const tModal = useTranslations("ReminderModal");
   const message = useMemo(
     () => buildMessage(selectedTemplate, form.contentVariables, channel, consentUrl),
     [ selectedTemplate, form.contentVariables, channel, consentUrl ],
   );
-  const preview = message.subject ? `${tModal("subjectLine", { subject: message.subject })}\n\n${message.body}` : message.body;
+  const preview = message.subject ? `${t("subjectLine", { subject: message.subject })}\n\n${message.body}` : message.body;
 
   const channelAvailable =
     (channel === Channel.WHATSAPP && !!selectedPatient?.whatsappNumber) ||
@@ -125,7 +127,7 @@ const [ form, setForm ] = useState<ReminderForm>({
     appointmentType?: AppointmentType | null,
     patient: Patient | undefined = selectedPatient,
   ) {
-    const tmpl = TWILIO_CONFIG[templateKey];
+    const tmpl = templates[templateKey];
     return computeAutoFilledVariables(
       tmpl,
       patient?.name ?? "",
@@ -187,18 +189,18 @@ const [ form, setForm ] = useState<ReminderForm>({
 
   function validateForm() {
     if (!selectedPatient) {
-      setError("Selecciona un paciente");
+      setError(t("pickPatientFirst"));
       return false;
     }
     if (channel === Channel.WHATSAPP) {
       if (!selectedPatient.whatsappNumber) {
         setError(
-          "El paciente no tiene número de WhatsApp registrado. Agrega el número o cambia el canal de recordatorios del paciente.",
+          t("noWhatsapp"),
         );
         return false;
       }
       if (!validatePhoneNumber(selectedPatient.whatsappNumber)) {
-        setError("El número de WhatsApp del paciente no es válido");
+        setError(t("badWhatsapp"));
         return false;
       }
       const missing = selectedTemplate.variables.filter(
@@ -206,45 +208,45 @@ const [ form, setForm ] = useState<ReminderForm>({
       );
       if (missing.length > 0) {
         setError(
-          `Faltan campos: ${missing.map((v) => v.label).join(", ")}`,
+          t("missing", { fields: missing.map((v) => v.label).join(", ") }),
         );
         return false;
       }
     }
     if (channel === Channel.SMS) {
       if (!preview.trim()) {
-        setError(ERR_MSG_EMPTY);
+        setError(tCommon("messageEmpty"));
         return false;
       }
       if (!selectedPatient.smsNumber) {
         setError(
-          "El paciente no tiene número de SMS registrado. Agrega el número o cambia el canal de recordatorios del paciente.",
+          t("noSms"),
         );
         return false;
       }
       if (!validatePhoneNumber(selectedPatient.smsNumber)) {
-        setError("El número de SMS del paciente no es válido");
+        setError(t("badSms"));
         return false;
       }
     }
     if (channel === Channel.EMAIL) {
       if (!preview.trim()) {
-        setError(ERR_MSG_EMPTY);
+        setError(tCommon("messageEmpty"));
         return false;
       }
       if (!selectedPatient.email) {
         setError(
-          "El paciente no tiene correo electrónico registrado. Agrega el correo o cambia el canal de recordatorios del paciente.",
+          t("noEmail"),
         );
         return false;
       }
       if (!validateEmail(selectedPatient.email)) {
-        setError("El correo electrónico del paciente no es válido");
+        setError(t("badEmail"));
         return false;
       }
     }
     if (sendMode === ReminderMode.SCHEDULED && !form.sendAt) {
-      setError("Selecciona fecha y hora de envío");
+      setError(t("pickWhen"));
       return false;
     }
     setError(null);
@@ -296,7 +298,7 @@ const [ form, setForm ] = useState<ReminderForm>({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
+      setError(err instanceof Error ? err.message : tModals("unknownError"));
     } finally {
       setSaving(false);
     }
@@ -310,7 +312,7 @@ const [ form, setForm ] = useState<ReminderForm>({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={isEdit ? "Editar recordatorio" : "Nuevo recordatorio"}
+      aria-label={isEdit ? t("edit") : t("new")}
       ref={trapRef}
       onKeyDown={trapKeyDown}
       data-testid="reminder-modal-dialog"
@@ -322,10 +324,10 @@ const [ form, setForm ] = useState<ReminderForm>({
         <div className="modal-header modal-header--top">
           <div>
             <h2 className="modal-title">
-              {isEdit ? "Editar recordatorio" : "Nuevo recordatorio"}
+              {isEdit ? t("edit") : t("new")}
             </h2>
             <p className="modal-subtitle">
-              Paso {step} de {totalSteps}
+              {t("stepOf", { step, total: totalSteps })}
             </p>
           </div>
           <button onClick={onClose} className="btn-close" data-testid="reminder-modal-close-button">
@@ -395,7 +397,7 @@ const [ form, setForm ] = useState<ReminderForm>({
               disabled={saving}
               data-testid="reminder-modal-back-button"
             >
-              Atrás
+              {t("back")}
             </button>
           )}
           {step < totalSteps ? (
@@ -408,7 +410,7 @@ const [ form, setForm ] = useState<ReminderForm>({
               className="btn-primary"
               data-testid="reminder-modal-next-button"
             >
-              Continuar →
+              {t("continue")}
             </button>
           ) : (
             <button
@@ -418,10 +420,10 @@ const [ form, setForm ] = useState<ReminderForm>({
               data-testid="reminder-modal-submit-button"
             >
               {saving
-                ? "Enviando…"
+                ? t("sending")
                 : sendMode === ReminderMode.IMMEDIATE
-                  ? "Enviar ahora"
-                  : "Programar"}
+                  ? t("sendNow")
+                  : t("scheduleButton")}
             </button>
           )}
         </div>

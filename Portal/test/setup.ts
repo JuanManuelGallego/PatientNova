@@ -11,6 +11,13 @@ vi.mock("next-intl", async (importOriginal) => {
     };
 });
 
+// The API clients word errors through the translator the language provider registers.
+const { createTranslator } = await import("next-intl");
+const { setApiErrorTranslator } = await import("@/src/api/base/errorMessages");
+const { default: esMessages } = await import("../messages/es.json");
+const apiErrors = createTranslator({ locale: "es", messages: esMessages, namespace: "ApiErrors" });
+setApiErrorTranslator((key, params) => (apiErrors.has(key as never) ? apiErrors(key as never, params as never) : null));
+
 // Closing a dialog defers its history cleanup by a timer, which must fire while the file still has a `window`.
 afterAll(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 

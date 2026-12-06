@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 
 interface FilterBarProps {
@@ -16,11 +17,12 @@ export function FilterBar({
   value,
   onChange,
   onClear,
-  placeholder = "Buscar…",
+  placeholder,
   wrap = false,
   children,
   testId,
 }: FilterBarProps) {
+  const t = useTranslations("Common");
   const XIcon = ACTION_ICONS.close;
   const SearchIcon = STATUS_ICONS.search;
   return (
@@ -30,7 +32,7 @@ export function FilterBar({
           <SearchIcon size={16} />
         </span>
         <input
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("search")}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="form-input form-input--search"
@@ -41,7 +43,7 @@ export function FilterBar({
           <button
             onClick={onClear}
             className="search-clear-btn"
-            aria-label="Limpiar búsqueda"
+            aria-label={t("clearSearch")}
           >
             <XIcon size={14} />
           </button>

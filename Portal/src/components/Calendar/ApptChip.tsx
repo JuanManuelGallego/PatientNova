@@ -1,7 +1,11 @@
 import { AppointmentStatus, APPT_STATUS_CFG } from "@/src/types/Appointment";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 import { ApptChipProps } from "./types";
+import { useTranslations } from "next-intl";
 
 export function ApptChip({ a, compact = false, onViewAppt, style }: ApptChipProps) {
+  const t = useTranslations("Calendar");
+  const labels = useEnumLabels();
   const isCancelled = a.status === AppointmentStatus.CANCELLED;
   const isNoShow = a.status === AppointmentStatus.NO_SHOW;
   const isCompleted = a.status === AppointmentStatus.COMPLETED;
@@ -29,14 +33,14 @@ export function ApptChip({ a, compact = false, onViewAppt, style }: ApptChipProp
         gap: 4,
         ...style,
       }}
-      title={`${a.patient.name} ${a.patient.lastName} — ${a.appointmentLocation.name} — ${cfg.label}${a.source === "PORTAL" ? " — Reservada en línea" : ""}${a.status === "CANCELLED" && a.cancelledBy === "PATIENT" ? " — Cancelada por el paciente" : ""}`}
+      title={`${a.patient.name} ${a.patient.lastName} — ${a.appointmentLocation.name} — ${labels.appointmentStatus(a.status)}${a.source === "PORTAL" ? ` — ${t("bookedOnline")}` : ""}${a.status === "CANCELLED" && a.cancelledBy === "PATIENT" ? ` — ${t("cancelledByPatient")}` : ""}`}
     >
       {!compact && (
         <span style={{
           background: cfg.bg, color: cfg.color, fontSize: 12,
           padding: "2px 8px", borderRadius: 6, flexShrink: 0,
         }}>
-          {cfg.label}
+          {labels.appointmentStatus(a.status)}
         </span>
       )}
 

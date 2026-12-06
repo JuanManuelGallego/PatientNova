@@ -1,3 +1,4 @@
+import type { useTranslations } from "next-intl";
 import { isAdminRole, isSuperAdmin, type User } from "@/src/types/User";
 
 /**
@@ -23,17 +24,20 @@ export interface NavContext {
     inboxEnabled: boolean;
 }
 
+/** A key of the `Nav` messages; renderers word it with `useTranslations("Nav")`. */
+export type NavLabel = Parameters<ReturnType<typeof useTranslations<"Nav">>>[ 0 ];
+
 export interface NavItem<Id extends string = NavItemId> {
     id: Id;
     path: string;
     href?: string;
-    label: string;
+    label: NavLabel;
     visible?: (ctx: NavContext) => boolean;
 }
 
 export interface NavGroup<Id extends string = NavItemId> {
     id: string;
-    label?: string;
+    label?: NavLabel;
     items: NavItem<Id>[];
 }
 
@@ -48,27 +52,27 @@ export const ACCOUNT_PATH = "/settings/account";
 export const NAV_GROUPS: NavGroup[] = [
     {
         id: "main",
-        items: [ { id: "dashboard", path: "/dashboard", label: "Vista general" } ],
+        items: [ { id: "dashboard", path: "/dashboard", label: "items.dashboard" } ],
     },
     {
         id: "clinic",
-        label: "Consulta",
+        label: "groups.clinic",
         items: [
-            { id: "patients", path: "/patients", label: "Pacientes" },
-            { id: "medical-records", path: "/medical-records", label: "Historias clínicas" },
-            { id: "appointments", path: "/appointments", label: "Citas" },
-            { id: "calendar", path: "/calendar", label: "Calendario" },
-            { id: "reminders", path: "/reminders", label: "Recordatorios" },
-            { id: "requests", path: "/requests", label: "Solicitudes", visible: (ctx) => ctx.inboxEnabled },
+            { id: "patients", path: "/patients", label: "items.patients" },
+            { id: "medical-records", path: "/medical-records", label: "items.medicalRecords" },
+            { id: "appointments", path: "/appointments", label: "items.appointments" },
+            { id: "calendar", path: "/calendar", label: "items.calendar" },
+            { id: "reminders", path: "/reminders", label: "items.reminders" },
+            { id: "requests", path: "/requests", label: "items.requests", visible: (ctx) => ctx.inboxEnabled },
         ],
     },
     {
         id: "admin",
-        label: "Administración",
+        label: "groups.admin",
         items: [
-            { id: "activity", path: ACTIVITY_PATH, label: "Actividad", visible: (ctx) => isAdminRole(ctx.user?.role) },
-            { id: "users", path: ADMIN_USERS_PATH, label: "Usuarios", visible: (ctx) => isSuperAdmin(ctx.user?.role) },
-            { id: "settings", path: "/settings", href: settingsHref("account"), label: "Configuración" },
+            { id: "activity", path: ACTIVITY_PATH, label: "items.activity", visible: (ctx) => isAdminRole(ctx.user?.role) },
+            { id: "users", path: ADMIN_USERS_PATH, label: "items.users", visible: (ctx) => isSuperAdmin(ctx.user?.role) },
+            { id: "settings", path: "/settings", href: settingsHref("account"), label: "items.settings" },
         ],
     },
 ];
@@ -82,20 +86,11 @@ export function visibleGroups<Id extends string>(groups: NavGroup<Id>[], ctx: Na
         .filter((group) => group.items.length > 0);
 }
 
-const TAB_BAR: { id: NavItemId; label: string }[] = [
-    { id: "calendar", label: "Calendario" },
-    { id: "appointments", label: "Citas" },
-    { id: "patients", label: "Pacientes" },
-    { id: "requests", label: "Solicitudes" },
-    { id: "reminders", label: "Recordatorios" },
-];
+const TAB_BAR: NavItemId[] = [ "calendar", "appointments", "patients", "requests", "reminders" ];
 
 export function tabBarItems(ctx: NavContext): NavItem[] {
     const visible = visibleGroups(NAV_GROUPS, ctx).flatMap((group) => group.items);
-    return TAB_BAR.flatMap(({ id, label }) => {
-        const item = visible.find((candidate) => candidate.id === id);
-        return item ? [ { ...item, label } ] : [];
-    });
+    return TAB_BAR.flatMap((id) => visible.filter((candidate) => candidate.id === id));
 }
 
 /** Active on the page itself and on any sub-route, never on a sibling sharing a prefix. */
@@ -120,26 +115,26 @@ export function settingsHref(id: SettingsSectionId, anchor?: string): string {
 export const SETTINGS_NAV: NavGroup<SettingsSectionId>[] = [
     {
         id: "you",
-        label: "Tu cuenta",
+        label: "settingsGroups.you",
         items: [
-            { id: "account", path: settingsHref("account"), label: "Cuenta" },
-            { id: "notifications", path: settingsHref("notifications"), label: "Notificaciones" },
+            { id: "account", path: settingsHref("account"), label: "settingsItems.account" },
+            { id: "notifications", path: settingsHref("notifications"), label: "settingsItems.notifications" },
         ],
     },
     {
         id: "clinic",
-        label: "Tu consulta",
+        label: "settingsGroups.clinic",
         items: [
-            { id: "practice", path: settingsHref("practice"), label: "Consultorio" },
-            { id: "services", path: settingsHref("services"), label: "Servicios" },
-            { id: "patient-types", path: settingsHref("patient-types"), label: "Tipos de paciente" },
-            { id: "booking", path: settingsHref("booking"), label: "Reserva en línea" },
+            { id: "practice", path: settingsHref("practice"), label: "settingsItems.practice" },
+            { id: "services", path: settingsHref("services"), label: "settingsItems.services" },
+            { id: "patient-types", path: settingsHref("patient-types"), label: "settingsItems.patientTypes" },
+            { id: "booking", path: settingsHref("booking"), label: "settingsItems.booking" },
         ],
     },
     {
         id: "connections",
-        label: "Conexiones",
-        items: [ { id: "integrations", path: settingsHref("integrations"), label: "Integraciones" } ],
+        label: "settingsGroups.connections",
+        items: [ { id: "integrations", path: settingsHref("integrations"), label: "settingsItems.integrations" } ],
     },
 ];
 

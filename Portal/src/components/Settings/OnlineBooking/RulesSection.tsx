@@ -18,19 +18,24 @@ import { FieldError, InlineError } from "@/src/components/Info/InlineError";
 import { useDebouncedSave } from "@/src/hooks/useDebouncedSave";
 import { WarningHint, type SaveFn } from "./shared";
 import { SettingsSection } from "../SettingsSection";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
+import { useTimeFormat } from "@/src/components/Pickers/TimeFormat";
+import { formatTime } from "@/src/components/Pickers/timeRules";
+import { useLanguage } from "@/src/i18n/LanguageProvider";
 
 const toNumber = (s: string) => (s.trim() === "" ? NaN : Number(s));
 
-function reminderTimingHint(timing: PortalReminderTiming): string {
-    if (timing === "NONE") return "Las citas reservadas en línea no reciben recordatorio automático.";
-    const preset = PORTAL_REMINDER_TIMINGS.find((t) => t.value === timing);
-    if (!preset) return "Se envía por el canal de cada paciente.";
-    const { label, clock } = REMINDER_TYPE_CONFIG[ preset.type ];
-    const when = clock
-        ? `la ${label.toLowerCase()} (${clock.hour}:${String(clock.minute).padStart(2, "0")})`
-        : `${label} de la cita`;
-    return `Se envía ${when}, por el canal de cada paciente. Si la cita se reserva o se mueve después de ese momento, no se envía.`;
+type RulesTranslator = ReturnType<typeof useTranslations<"Booking.rules">>;
+
+function reminderTimingHint(timing: PortalReminderTiming, t: RulesTranslator, timeOf: (minutes: number) => string): string {
+    const preset = PORTAL_REMINDER_TIMINGS.find((p) => p.value === timing);
+    if (!preset) return t("timingUnknown");
+    const clock = REMINDER_TYPE_CONFIG[ preset.type ].clock;
+    return t(`timing.${timing}`, { time: clock ? timeOf(clock.hour * 60 + clock.minute) : "" });
 }
+
+type FieldProblem = { key: "between" | "intBetween" | "horizonAfterLead" | "intBetweenHours"; values?: Record<string, number> };
 
 type RulesForm = {
     interval: number; buffer: string; lead: string; horizon: string; reschedules: string; notice: string;
@@ -55,17 +60,18 @@ function parseRules(form: RulesForm) {
     const horizon = toNumber(form.horizon);
     const reschedules = toNumber(form.reschedules);
     const notice = toNumber(form.notice);
-    const leadError = Number.isFinite(leadMinutes) && leadMinutes >= 0 && leadMinutes <= 14 * 24 * 60 ? null : "Escribe un número entre 0 y 336 horas (14 días).";
-    const errors = {
-        buffer: Number.isInteger(buffer) && buffer >= 0 && buffer <= 240 ? null : "Escribe un número entero entre 0 y 240.",
+    const leadError: FieldProblem | null = Number.isFinite(leadMinutes) && leadMinutes >= 0 && leadMinutes <= 14 * 24 * 60
+        ? null : { key: "between", values: { min: 0, max: 336 } };
+    const errors: Record<"buffer" | "lead" | "horizon" | "reschedules" | "notice", FieldProblem | null> = {
+        buffer: Number.isInteger(buffer) && buffer >= 0 && buffer <= 240 ? null : { key: "intBetween", values: { min: 0, max: 240 } },
         lead: leadError,
-        horizon: !(Number.isInteger(horizon) && horizon >= 1 && horizon <= 365) ? "Escribe un número entero entre 1 y 365."
-            : !leadError && leadMinutes >= horizon * 24 * 60 ? "Debe ser mayor que la anticipación mínima, o no habrá horarios disponibles."
+        horizon: !(Number.isInteger(horizon) && horizon >= 1 && horizon <= 365) ? { key: "intBetween", values: { min: 1, max: 365 } }
+            : !leadError && leadMinutes >= horizon * 24 * 60 ? { key: "horizonAfterLead" }
             : null,
         reschedules: Number.isInteger(reschedules) && reschedules >= 0 && reschedules <= MAX_PATIENT_RESCHEDULES
-            ? null : `Escribe un número entero entre 0 y ${MAX_PATIENT_RESCHEDULES}.`,
+            ? null : { key: "intBetween", values: { min: 0, max: MAX_PATIENT_RESCHEDULES } },
         notice: Number.isInteger(notice) && notice >= 0 && notice <= MAX_RESCHEDULE_NOTICE_HOURS
-            ? null : `Escribe un número entero entre 0 y ${MAX_RESCHEDULE_NOTICE_HOURS} horas (7 días).`,
+            ? null : { key: "intBetweenHours", values: { min: 0, max: MAX_RESCHEDULE_NOTICE_HOURS } },
     };
     const body = {
         slotIntervalMinutes: form.interval,
@@ -80,6 +86,11 @@ function parseRules(form: RulesForm) {
 }
 
 export function RulesSection({ settings, save, onSaved }: { settings: BookingSettings; save: SaveFn; onSaved: (s: BookingSettings) => void }) {
+    const language = useLanguage();
+    const timeFormat = useTimeFormat();
+    const tProblems = useTranslations("Booking.problems");
+    const t = useTranslations("Booking.rules");
+    const labels = useEnumLabels();
     const selfServeEnabled = !!useAuthContext().user?.selfServeEnabled;
     const [ form, setForm ] = useState<RulesForm>(() => rulesFormOf(settings));
     const [ initial ] = useState(() => parseRules(rulesFormOf(settings)).body);
@@ -117,68 +128,68 @@ export function RulesSection({ settings, save, onSaved }: { settings: BookingSet
                     aria-describedby={err ? errId : undefined}
                     data-testid={props.testId}
                 />
-                {err ? <FieldError id={errId} message={err} /> : <span className="form-input-hint">{props.hint}</span>}
+                {err ? <FieldError id={errId} message={tProblems(err.key, err.values)} /> : <span className="form-input-hint">{props.hint}</span>}
             </label>
         );
     }
 
     return (
-        <SettingsSection title="Reglas de reserva" status={<SaveStatusIndicator saving={autosave.saving} status={autosave.status} error={autosave.error} testId="online-booking-rules-save-state" />}>
+        <SettingsSection title={t("title")} status={<SaveStatusIndicator saving={autosave.saving} status={autosave.status} error={autosave.error} testId="online-booking-rules-save-state" />}>
             <div className="form-stack">
                 <div className="form-grid-2">
                     <label className="form-label" data-testid="online-booking-interval">
-                        Intervalo entre horarios (min)
+                        {t("interval")}
                         <CustomSelect
                             value={String(form.interval)}
                             onChange={(v) => change({ interval: Number(v) })}
                             options={SLOT_INTERVAL_OPTIONS.map((n) => ({ value: String(n), label: `${n} min` }))}
                         />
-                        <span className="form-input-hint">Cada cuánto se ofrece un horario de inicio. La duración la define el tipo de cita.</span>
+                        <span className="form-input-hint">{t("intervalHint")}</span>
                     </label>
                     {numberField({
-                        field: "buffer", label: "Tiempo entre citas (min)", hint: "Margen libre antes y después de cada cita reservada en línea.",
+                        field: "buffer", label: t("buffer"), hint: t("bufferHint"),
                         min: 0, max: 240, testId: "online-booking-buffer",
                     })}
                     {numberField({
-                        field: "lead", label: "Anticipación mínima (horas)", hint: "Con cuánto tiempo de antelación se puede reservar.",
+                        field: "lead", label: t("lead"), hint: t("leadHint"),
                         min: 0, max: 336, step: 0.5, testId: "online-booking-lead",
                     })}
                     {numberField({
-                        field: "horizon", label: "Reservar hasta (días)", hint: "Cuántos días hacia adelante se puede reservar, contando hoy.",
+                        field: "horizon", label: t("horizon"), hint: t("horizonHint"),
                         min: 1, max: 365, testId: "online-booking-horizon",
                     })}
                 </div>
                 {selfServeEnabled && <fieldset className="form-stack form-fieldset-plain">
-                    <legend className="form-label form-fieldset-legend">Reprogramación por pacientes</legend>
+                    <legend className="form-label form-fieldset-legend">{t("rescheduling")}</legend>
                     <div className="form-grid-2">
                         {numberField({
-                            field: "reschedules", label: "Reprogramaciones por cita",
-                            hint: "Cuántas veces un paciente puede mover en línea una cita que reservó. Con 0 no puede reprogramar; siempre puede cancelar.",
+                            field: "reschedules", label: t("reschedules"),
+                            hint: t("reschedulesHint"),
                             min: 0, max: MAX_PATIENT_RESCHEDULES, step: 1, testId: "online-booking-max-reschedules",
                         })}
                         {numberField({
-                            field: "notice", label: "Aviso mínimo para reprogramar (horas)",
-                            hint: "Después de este momento antes de la cita, el paciente ya no puede reprogramarla en línea.",
+                            field: "notice", label: t("notice"),
+                            hint: t("noticeHint"),
                             min: 0, max: MAX_RESCHEDULE_NOTICE_HOURS, step: 1, testId: "online-booking-reschedule-notice",
                         })}
                     </div>
                 </fieldset>}
                 <fieldset className="form-stack form-fieldset-plain">
-                    <legend className="form-label form-fieldset-legend">Recordatorio al paciente</legend>
+                    <legend className="form-label form-fieldset-legend">{t("reminder")}</legend>
                     <div className="form-grid-2">
                         <label className="form-label" data-testid="online-booking-reminder-timing">
-                            Enviar recordatorio
+                            {t("sendReminder")}
                             <CustomSelect
                                 value={form.reminderTiming}
                                 onChange={(v) => change({ reminderTiming: v as PortalReminderTiming })}
-                                options={PORTAL_REMINDER_TIMINGS.map(({ value, type }) => ({ value, label: REMINDER_TYPE_CONFIG[ type ].label }))}
+                                options={PORTAL_REMINDER_TIMINGS.map(({ value, type }) => ({ value, label: labels.reminderType(type) }))}
                             />
-                            <span className="form-input-hint">{reminderTimingHint(form.reminderTiming)}</span>
+                            <span className="form-input-hint">{reminderTimingHint(form.reminderTiming, t, (minutes) => formatTime(minutes, timeFormat, language))}</span>
                         </label>
                     </div>
                 </fieldset>
                 {invalid && (
-                    <WarningHint testId="online-booking-rules-unsaved">Corrige los campos marcados para guardar los cambios.</WarningHint>
+                    <WarningHint testId="online-booking-rules-unsaved">{t("fixToSave")}</WarningHint>
                 )}
                 {autosave.error && <InlineError message={autosave.error} />}
             </div>

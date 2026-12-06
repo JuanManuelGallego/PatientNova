@@ -2,6 +2,7 @@
 
 import type { MouseEvent } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { usePendingRequests } from "@/src/providers/PendingRequestsContext";
@@ -9,7 +10,7 @@ import { useMediaQuery } from "@/src/hooks/useMediaQuery";
 import { NAV_ICONS } from "@/src/config/icons";
 import { DESKTOP_NAV_QUERY, isNavItemActive, tabBarItems } from "@/src/config/navigation";
 import { isPlainClick } from "@/src/components/OverlayLink";
-import { PendingCountBadge, pendingCountText } from "@/src/components/Info/PendingCountBadge";
+import { PendingCountBadge } from "@/src/components/Info/PendingCountBadge";
 
 function scrollToTopIfHere(event: MouseEvent<HTMLAnchorElement>) {
     if (!isPlainClick(event) || event.currentTarget.href !== window.location.href) return;
@@ -19,6 +20,7 @@ function scrollToTopIfHere(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function BottomTabBar({ inert = false }: { inert?: boolean }) {
+    const t = useTranslations();
     const pathname = usePathname();
     const { user } = useAuthContext();
     const inbox = usePendingRequests();
@@ -29,7 +31,7 @@ export function BottomTabBar({ inert = false }: { inert?: boolean }) {
     const items = tabBarItems({ user, inboxEnabled: inbox.enabled });
 
     return (
-        <nav className="bottom-tabbar" aria-label="Accesos directos" data-testid="bottom-tabbar" inert={inert}>
+        <nav className="bottom-tabbar" aria-label={t("Shell.shortcuts")} data-testid="bottom-tabbar" inert={inert}>
             <ul className="bottom-tabbar__list">
                 {items.map((item) => {
                     const Icon = NAV_ICONS[ item.id ];
@@ -48,8 +50,8 @@ export function BottomTabBar({ inert = false }: { inert?: boolean }) {
                                     <Icon size={22} aria-hidden="true" />
                                     <PendingCountBadge count={pending} testId="tabbar-requests-badge" className="bottom-tabbar__badge" announce={false} />
                                 </span>
-                                <span className="bottom-tabbar__label">{item.label}</span>
-                                {pending > 0 && <span className="sr-only">{pendingCountText(pending)}</span>}
+                                <span className="bottom-tabbar__label">{t(`Nav.${item.label}`)}</span>
+                                {pending > 0 && <span className="sr-only">{t("Shell.pending", { count: pending })}</span>}
                             </Link>
                         </li>
                     );

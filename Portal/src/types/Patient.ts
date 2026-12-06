@@ -10,14 +10,6 @@ export enum PatientStatus {
   INACTIVE = "INACTIVE",
 }
 
-export const PATIENT_STATUS_CONFIG: Record<
-  PatientStatus,
-  { label: string; color: string; bg: string; icon: string }
-> = {
-  ACTIVE: { label: "Activo", color: "#16A34A", bg: "#F0FDF4", icon: "" },
-  INACTIVE: { label: "Inactivo", color: "#D97706", bg: "#FFFBEB", icon: "" },
-};
-
 export interface Patient {
   id: string;
 

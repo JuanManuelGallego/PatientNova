@@ -17,6 +17,7 @@ import { useDebouncedSave } from "@/src/hooks/useDebouncedSave";
 import { Switch } from "@/src/components/Form/Switch";
 import { PROFILE_SECTION_ID, type SaveFn } from "./shared";
 import { SettingsSection } from "../SettingsSection";
+import { useTranslations } from "next-intl";
 
 type ProfileForm = {
     specialty: string;
@@ -40,7 +41,7 @@ function profileFormOf(s: BookingSettings): ProfileForm {
     };
 }
 
-const PHONE_FORMAT_ERROR = "Revisa el número: parece incompleto o demasiado largo.";
+const PHONE_FORMAT_ERROR = "phoneFormat" as const;
 
 function parseProfile(form: ProfileForm) {
     const publicPhone = normalizePhone(form.publicPhone);
@@ -62,6 +63,7 @@ function parseProfile(form: ProfileForm) {
 }
 
 function SearchVisibilityToggle({ settings, save, onSaved }: { settings: BookingSettings; save: SaveFn; onSaved: (s: BookingSettings) => void }) {
+    const t = useTranslations("Booking.profile");
     const [ saving, setSaving ] = useState(false);
     const [ error, setError ] = useState<string | null>(null);
 
@@ -71,7 +73,7 @@ function SearchVisibilityToggle({ settings, save, onSaved }: { settings: Booking
         try {
             onSaved(await save({ searchIndexable }));
         } catch {
-            setError("No pudimos guardar este cambio. Inténtalo de nuevo.");
+            setError(t("saveFailed"));
         } finally {
             setSaving(false);
         }
@@ -80,19 +82,17 @@ function SearchVisibilityToggle({ settings, save, onSaved }: { settings: Booking
     return (
         <div style={{ borderBottom: "1px solid var(--c-gray-100)", paddingBottom: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                <span style={{ fontWeight: 600, color: "var(--c-gray-900)" }}>Aparecer en Google</span>
+                <span style={{ fontWeight: 600, color: "var(--c-gray-900)" }}>{t("searchIndexable")}</span>
                 <Switch
                     checked={settings.searchIndexable}
                     disabled={saving}
                     onChange={handleChange}
-                    label="Aparecer en Google"
+                    label={t("searchIndexable")}
                     testId="online-booking-search-indexable"
                 />
             </div>
             <span className="form-input-hint" style={{ display: "block", marginTop: 8 }}>
-                Permite que Google y otros buscadores muestren tu página de reservas, con tu nombre, especialidad y presentación,
-                mientras las reservas estén abiertas. Desactivado, solo la encuentra quien tiene tu enlace.
-                Los buscadores pueden tardar algunos días en reflejar el cambio.
+                {t("searchHint")}
             </span>
             {error && <InlineError message={error} />}
         </div>
@@ -100,6 +100,8 @@ function SearchVisibilityToggle({ settings, save, onSaved }: { settings: Booking
 }
 
 export function PublicProfileSection({ settings, save, onSaved }: { settings: BookingSettings; save: SaveFn; onSaved: (s: BookingSettings) => void }) {
+    const tProblems = useTranslations("Booking.problems");
+    const t = useTranslations("Booking.profile");
     const [ form, setForm ] = useState<ProfileForm>(() => profileFormOf(settings));
     const [ initial ] = useState(() => parseProfile(profileFormOf(settings)).body);
     const autosave = useDebouncedSave<BookingSettingsUpdate>(async (body) => onSaved(await save(body)), { initial });
@@ -127,54 +129,54 @@ export function PublicProfileSection({ settings, save, onSaved }: { settings: Bo
                     aria-describedby={err ? errId : undefined}
                     data-testid={testId}
                 />
-                {err ? <FieldError id={errId} message={err} /> : <span className="form-input-hint">{hint}</span>}
+                {err ? <FieldError id={errId} message={tProblems(err)} /> : <span className="form-input-hint">{hint}</span>}
             </label>
         );
     }
 
     return (
-        <SettingsSection title="Tu página pública" status={<SaveStatusIndicator saving={autosave.saving} status={autosave.status} error={autosave.error} testId="online-booking-profile-save-state" />} id={PROFILE_SECTION_ID}>
+        <SettingsSection title={t("title")} status={<SaveStatusIndicator saving={autosave.saving} status={autosave.status} error={autosave.error} testId="online-booking-profile-save-state" />} id={PROFILE_SECTION_ID}>
             <div className="form-stack" data-testid="online-booking-profile">
                 <span className="form-input-hint" style={{ alignSelf: "flex-start" }}>
-                    Todo lo que escribas aquí es visible para cualquier persona con tu enlace de reserva.
+                    {t("visible")}
                 </span>
                 <SearchVisibilityToggle settings={settings} save={save} onSaved={onSaved} />
                 <label className="form-label">
-                    Especialidad
+                    {t("specialty")}
                     <input className="form-input" maxLength={MAX_SPECIALTY_LENGTH}
                         value={form.specialty} onChange={(e) => change({ specialty: e.target.value })} data-testid="online-booking-specialty" />
                 </label>
                 <label className="form-label">
-                    Presentación
+                    {t("bio")}
                     <textarea className="form-input form-input--textarea" rows={4} maxLength={MAX_BIO_LENGTH}
                         value={form.bio} onChange={(e) => change({ bio: e.target.value })} data-testid="online-booking-bio" />
-                    <span className="form-input-hint">Cuéntales a tus pacientes a quién atiendes y cómo trabajas.</span>
-                    <span className="form-input-hint">{form.bio.length} de {MAX_BIO_LENGTH} caracteres</span>
+                    <span className="form-input-hint">{t("bioHint")}</span>
+                    <span className="form-input-hint">{t("bioCount", { count: form.bio.length, max: MAX_BIO_LENGTH })}</span>
                 </label>
                 <div className="form-grid-2">
-                    {phoneField("publicPhone", "Teléfono público", "Es independiente del teléfono de tu perfil.", "online-booking-public-phone")}
-                    {phoneField("publicWhatsapp", "WhatsApp público", "Abre un chat contigo desde tu página de reservas.", "online-booking-public-whatsapp")}
+                    {phoneField("publicPhone", t("publicPhone"), t("publicPhoneHint"), "online-booking-public-phone")}
+                    {phoneField("publicWhatsapp", t("publicWhatsapp"), t("publicWhatsappHint"), "online-booking-public-whatsapp")}
                 </div>
                 <span className="form-input-hint" style={{ alignSelf: "flex-start" }}>
-                    Obligatorio para abrir las reservas: el paciente ve quién responde por sus datos y cómo contactarte sin usar el portal. Agrega también un teléfono o WhatsApp público.
+                    {t("legalHint")}
                 </span>
                 <label className="form-label">
-                    Nombre legal del responsable
+                    {t("legalName")}
                     <input className="form-input" maxLength={MAX_LEGAL_TEXT_LENGTH}
                         value={form.legalName} onChange={(e) => change({ legalName: e.target.value })} data-testid="online-booking-legal-name" />
-                    <span className="form-input-hint">Tu nombre completo o el de tu consultorio.</span>
+                    <span className="form-input-hint">{t("legalNameHint")}</span>
                 </label>
                 <label className="form-label">
-                    Contacto de privacidad
+                    {t("privacyContact")}
                     <input className="form-input" maxLength={MAX_LEGAL_TEXT_LENGTH}
                         value={form.privacyContact} onChange={(e) => change({ privacyContact: e.target.value })} data-testid="online-booking-privacy-contact" />
-                    <span className="form-input-hint">Correo o teléfono para solicitudes sobre datos.</span>
+                    <span className="form-input-hint">{t("privacyContactHint")}</span>
                 </label>
                 <label className="form-label">
-                    Horario de atención directa
+                    {t("contactHours")}
                     <input className="form-input" maxLength={MAX_CONTACT_HOURS_LENGTH}
                         value={form.contactHours} onChange={(e) => change({ contactHours: e.target.value })} data-testid="online-booking-contact-hours" />
-                    <span className="form-input-hint">Por ejemplo: lunes a viernes, 8:00 a 17:00.</span>
+                    <span className="form-input-hint">{t("contactHoursHint")}</span>
                 </label>
                 {autosave.error && <InlineError message={autosave.error} />}
             </div>

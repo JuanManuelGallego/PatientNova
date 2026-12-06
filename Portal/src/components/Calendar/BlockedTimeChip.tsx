@@ -1,8 +1,10 @@
 import { fmtTime } from "@/src/utils/TimeUtils";
 import { BlockedTimeChipProps } from "./types";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useTranslations } from "next-intl";
 
 export function BlockedTimeChip({ bt, onSelectBlockedTime, style }: BlockedTimeChipProps) {
+  const t = useTranslations("Calendar");
   const timezone = useDisplayTimezone();
   return (
     <div
@@ -15,7 +17,7 @@ export function BlockedTimeChip({ bt, onSelectBlockedTime, style }: BlockedTimeC
         width: "100%",
         ...style,
       }}
-      title={bt.description || "Horario bloqueado"}
+      title={bt.description || t("blockedTime")}
     >
       <span
         style={{
@@ -26,10 +28,10 @@ export function BlockedTimeChip({ bt, onSelectBlockedTime, style }: BlockedTimeC
           display: "inline-block",
           verticalAlign: "middle",
         }}
-        title="Horario bloqueado"
+        title={t("blockedTime")}
       />
       {" "}
-      {fmtTime(bt.startTimeUtc, timezone)} {bt.description?.trim() || "Bloqueado"}
+      {fmtTime(bt.startTimeUtc, timezone)} {bt.description?.trim() || t("blocked")}
     </div>
   );
 }

@@ -8,7 +8,6 @@ import {
 import {
   ReminderType,
   Channel,
-  REMINDER_TYPE_CONFIG,
   RELATIVE_REMINDER_TYPES,
   CLOCK_REMINDER_TYPES,
 } from "@/src/types/Reminder";
@@ -22,7 +21,6 @@ import { ConfirmDialog } from "@/src/components/Modals/ConfirmDialog";
 import Link from "next/link";
 import { settingsHref } from "@/src/config/navigation";
 import { ChannelBanner } from "@/src/components/Info/ChannelBanner";
-import { LBL_NO_REMINDER } from "@/src/constants/ui";
 import React, { useState, useCallback } from "react";
 import { SetField } from "./types";
 import { useCreateGoogleMeet } from "@/src/api/google/useCreateGoogleMeet";
@@ -32,6 +30,8 @@ import { useGoogleOAuthPopup } from "@/src/hooks/useGoogleOAuthPopup";
 import { ApiMutationError } from "@/src/api/base/useApiMutation";
 import { validateHttpUrl } from "@/src/utils/DataValidator";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 interface Props {
   form: AppointmentForm;
@@ -52,6 +52,10 @@ export function LocationAndTimeStep({
   locations,
   linkMayWait = false,
 }: Props) {
+  const tGoogle = useTranslations("Settings.google");
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Modals.appointment");
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const setField = (field: keyof AppointmentForm) => (value: string) =>
     setForm((f) => ({ ...f, [field]: value }));
@@ -86,22 +90,22 @@ export function LocationAndTimeStep({
     } catch (cause) {
       if (cause instanceof ApiMutationError && cause.status === 409) {
         setNeedsReconnect(true);
-        setActionError("La conexión con Google debe renovarse antes de generar el enlace.");
+        setActionError(t("renewFirst"));
       } else {
-        setActionError(cause instanceof Error ? cause.message : "No se pudo generar el enlace de Google Meet.");
+        setActionError(cause instanceof Error ? cause.message : t("meetFailed"));
       }
     }
-  }, [ createMeet, setForm ]);
+  }, [ createMeet, setForm, t ]);
 
   const { openOAuth, mode: oauthMode, waiting: waitingForOAuth, error: popupError } = useGoogleOAuthPopup(
     useCallback(async (result) => {
       if (!result.success) {
-        setActionError(result.error ?? "Error al conectar con Google.");
+        setActionError(result.error ?? tGoogle("connectFailed"));
         return;
       }
       setNeedsReconnect(false);
       await generateMeet();
-    }, [ generateMeet ]),
+    }, [ generateMeet, tGoogle ]),
   );
 
   const runGenerateMeet = useCallback(async () => {
@@ -136,19 +140,19 @@ export function LocationAndTimeStep({
   const googleError = actionError || popupError || oauthStartError || createMeetError || connectionError;
   const isGoogleBusy = creatingMeet || startingOAuth || waitingForOAuth;
   const googleMeetActionLabel = isGoogleBusy
-    ? "Generando enlace de Google Meet"
+    ? t("generating")
     : mustReconnect
-      ? "Reconectar y generar Google Meet"
+      ? t("reconnectGenerate")
       : form.meetingUrl
-        ? "Regenerar Google Meet"
+        ? t("regenerate")
         : isConnected
-          ? "Generar Google Meet"
-          : "Conectar y generar Google Meet";
+          ? t("generate")
+          : t("connectGenerate");
 
   return (
     <div className="form-stack">
       <label className="form-label">
-        <RequiredField label="Duración" />
+        <RequiredField label={t("duration")} />
         <CustomSelect
           value={form.duration}
           data-testid="appointment-duration-select"
@@ -161,18 +165,18 @@ export function LocationAndTimeStep({
       </label>
 
       <label className="form-label">
-        <RequiredField label="Ubicación" />
+        <RequiredField label={t("location")} />
         {locations.length > 0 ? (
           <CustomSelect
             value={form.locationId}
-            placeholder="Seleccionar ubicación…"
+            placeholder={t("pickLocation")}
             data-testid="appointment-location-select"
             options={locations.map((d) => ({ value: d.id, label: d.name }))}
             onChange={setField("locationId")}
           />
         ) : (
           <div className="error-inline" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <STATUS_ICONS.warning size={14} /> No hay ubicaciones disponibles.
+            <STATUS_ICONS.warning size={14} /> {t("noLocations")}
           </div>
         )}
       </label>
@@ -181,7 +185,7 @@ export function LocationAndTimeStep({
         <div className="form-field-group">
           <div className="form-label">
             <label htmlFor="appointment-meeting-url">
-              {linkMayWait ? "URL de videollamada" : <RequiredField label="URL de videollamada" />}
+              {linkMayWait ? t("meetingUrl") : <RequiredField label={t("meetingUrl")} />}
             </label>
             <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
               <input
@@ -210,27 +214,26 @@ export function LocationAndTimeStep({
               </button>
             </div>
             <p id="appointment-meeting-url-hint" className="form-input-hint" style={{ marginTop: 4 }}>
-              Enlace de Google Meet, Zoom u otro servicio.
+              {t("meetingUrlHint")}
             </p>
             {installedNeedsConnect && !loadingConnection && (
               <p className="form-input-hint" style={{ marginTop: 4 }} data-testid="google-installed-hint">
-                Para generar enlaces de Meet desde la app instalada,{" "}
-                <Link href={settingsHref("integrations")}>conecta Google en Configuración</Link>.
+                {t.rich("installedHint", { link: (chunks) => <Link href={settingsHref("integrations")}>{chunks}</Link> })}
               </p>
             )}
             {linkMayWait && !form.meetingUrl && (
               <p className="form-input-hint" style={{ marginTop: 4 }} data-testid="meeting-link-may-wait-hint">
-                Esta cita en línea aún no tiene enlace. Agrégalo cuando lo tengas: le enviaremos un correo al paciente.
+                {t("mayWait")}
               </p>
             )}
             {meetingUrlInvalid && (
               <div id="appointment-meeting-url-error" role="alert" className="error-inline" style={{ marginTop: 4 }}>
-                Ingresa una URL completa que comience con http:// o https://.
+                {t("badUrl")}
               </div>
             )}
             {mustReconnect && !googleError && !installedNeedsConnect && (
               <p id="google-expired-hint" className="form-input-hint" style={{ marginTop: 4 }} data-testid="google-expired-hint">
-                Tu conexión con Google expiró. Reconéctala con el botón junto al campo o pega el enlace de tu propia sala.
+                {t("googleExpired")}
               </p>
             )}
             {googleError && (
@@ -242,14 +245,14 @@ export function LocationAndTimeStep({
           {confirmingReplace && (
             <ConfirmDialog
               icon={DETAIL_ICONS.link}
-              title="¿Reemplazar el enlace de videollamada?"
-              confirmLabel="Reemplazar"
+              title={t("replaceTitle")}
+              confirmLabel={t("replace")}
               nested
               testId="replace-meet-link-dialog"
               onClose={() => setConfirmingReplace(false)}
               onConfirm={confirmReplace}
             >
-              Generaremos un nuevo enlace de Google Meet en lugar del que ya tiene esta cita.
+              {t("replaceBody")}
             </ConfirmDialog>
           )}
         </div>
@@ -258,22 +261,22 @@ export function LocationAndTimeStep({
       {hasAnyContact ? (
         <div>
           <label className="form-label">
-            Recordatorio
+            {t("reminder")}
             <CustomSelect
               value={form.reminderType}
               data-testid="appointment-reminder-select"
               options={[
-                { value: ReminderType.NONE, label: LBL_NO_REMINDER },
+                { value: ReminderType.NONE, label: tCommon("noReminder") },
                 {
                   value: ReminderType.MANUAL,
-                  label: REMINDER_TYPE_CONFIG[ReminderType.MANUAL].label,
+                  label: labels.reminderType(ReminderType.MANUAL),
                 },
-                { value: ReminderType.IMMEDIATE, label: "Enviar ahora" },
+                { value: ReminderType.IMMEDIATE, label: labels.reminderType(ReminderType.IMMEDIATE) },
                 ...[...RELATIVE_REMINDER_TYPES, ...CLOCK_REMINDER_TYPES]
                   .filter((type) => isReminderTypeFeasible(form.startAt, type, timezone))
                   .map((type) => ({
                     value: type,
-                    label: `${REMINDER_TYPE_CONFIG[type].label} · ${fmtSendTime(form.startAt, type, timezone)}`,
+                    label: `${labels.reminderType(type)} · ${fmtSendTime(form.startAt, type, timezone)}`,
                   })),
               ]}
               onChange={setField("reminderType")}
@@ -283,7 +286,7 @@ export function LocationAndTimeStep({
           {form.reminderType === ReminderType.MANUAL && (
             <div style={{ marginTop: 10 }}>
               <DateTimeField
-                label={<RequiredField label="Fecha y hora del recordatorio" />}
+                label={<RequiredField label={t("reminderWhen")} />}
                 when="future"
                 value={form.reminderSendAt}
                 testId="appointment-reminder-sendat-input"
@@ -298,11 +301,9 @@ export function LocationAndTimeStep({
         </div>
       ) : (
         <div>
-          <label className="form-label">Recordatorio</label>
+          <label className="form-label">{t("reminder")}</label>
           <div className="error-inline" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <STATUS_ICONS.warning size={14} /> El paciente no tiene forma de
-            contacto registrada, por lo que no se podrán enviar recordatorios
-            automáticos.
+            <STATUS_ICONS.warning size={14} /> {t("noContact")}
           </div>
         </div>
       )}

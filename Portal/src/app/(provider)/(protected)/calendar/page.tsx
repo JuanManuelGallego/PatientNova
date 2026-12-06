@@ -27,11 +27,13 @@ import { RequestDrawer } from "@/src/components/Drawers/RequestDrawer";
 import { Agenda, AgendaToolbar, CompactMonth, agendaPeriodLabel } from "@/src/components/Calendar/Agenda";
 import { Fab, FAB_REPLACED_CLASS } from "@/src/components/Fab";
 import { usePhoneLayout } from "@/src/hooks/usePhoneLayout";
+import { useTranslations } from "next-intl";
 
 /** The provider cap on live requests is 50, so one page covers any visible range. */
 const HOLDS_PAGE_SIZE = 100;
 
 function CalendarContent() {
+  const t = useTranslations("Calendar");
   // One timezone for the whole calendar: fetch window, day buckets, "today" and click-to-create.
   const timezone = useDisplayTimezone();
   const phone = usePhoneLayout();
@@ -119,7 +121,7 @@ function CalendarContent() {
     <>
       <PageLayout>
         <PageHeader
-          title="Calendario"
+          title={t("title")}
           subtitle={todayString(timezone)}
           actions={
             <div style={{ display: "flex", gap: 8 }}>
@@ -236,7 +238,7 @@ function CalendarContent() {
           )}
         </div>
         <Fab
-          label="Nueva cita"
+          label={t("newAppointment")}
           onClick={() => (dayDate === todayFormattedString(timezone) ? setShowCreate(true) : openCreateOnDay(dayDate))}
           testId="calendar-fab-new-appointment"
         />

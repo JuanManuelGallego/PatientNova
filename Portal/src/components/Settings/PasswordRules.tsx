@@ -1,19 +1,21 @@
 import { ACTION_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 export const PW_RULES = [
-    { label: "Mínimo 8 caracteres", test: (p: string) => p.length >= 8 },
-    { label: "Al menos una mayúscula", test: (p: string) => /[A-Z]/.test(p) },
-    { label: "Al menos una minúscula", test: (p: string) => /[a-z]/.test(p) },
-    { label: "Al menos un número", test: (p: string) => /[0-9]/.test(p) },
+    { label: "minLength", test: (p: string) => p.length >= 8 },
+    { label: "upper", test: (p: string) => /[A-Z]/.test(p) },
+    { label: "lower", test: (p: string) => /[a-z]/.test(p) },
+    { label: "digit", test: (p: string) => /[0-9]/.test(p) },
     {
-        label: "Al menos un símbolo especial",
+        label: "symbol",
         test: (p: string) => /[!@#$%^&*(),.?":{}|<>]/.test(p),
     },
-];
+] as const;
 
 export const meetsPasswordRules = (p: string) => PW_RULES.every((r) => r.test(p));
 
 export function PasswordRules({ password, id }: { password: string; id?: string }) {
+    const t = useTranslations("Settings.passwordRules");
     return (
         <div
             id={id}
@@ -30,7 +32,7 @@ export function PasswordRules({ password, id }: { password: string; id?: string 
                     marginBottom: 8,
                 }}
             >
-                Requisitos
+                {t("title")}
             </div>
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {PW_RULES.map((r) => {
@@ -51,8 +53,8 @@ export function PasswordRules({ password, id }: { password: string; id?: string 
                                 {ok ? <ACTION_ICONS.confirm size={12} /> : "○"}
                             </span>
                             <span>
-                                {r.label}
-                                <span className="sr-only">{ok ? ": cumplido" : ": pendiente"}</span>
+                                {t(r.label)}
+                                <span className="sr-only">{ok ? t("met") : t("pending")}</span>
                             </span>
                         </li>
                     );

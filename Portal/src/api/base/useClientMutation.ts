@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { ApiClientError, portalApi, publicApi } from "./apiClients";
-import { toSpanishMessage } from "./errorMessages";
+import { apiErrorMessage } from "./errorMessages";
 
 type PostClient = { post: <T>(path: string, body?: unknown) => Promise<T> };
 
@@ -17,7 +17,7 @@ function useClientMutation<TOutput>(client: PostClient) {
         try {
             return await client.post<TOutput>(path, body);
         } catch (err) {
-            const normalized = err instanceof ApiClientError ? err : new ApiClientError(toSpanishMessage(0), 0);
+            const normalized = err instanceof ApiClientError ? err : new ApiClientError(apiErrorMessage(0), 0);
             setError(normalized.message);
             throw normalized;
         } finally {

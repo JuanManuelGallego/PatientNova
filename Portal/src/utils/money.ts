@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, FORMAT_LOCALE } from "@/src/i18n/languages";
+import { displayLocale } from "@/src/i18n/displayLocale";
 
 const formats = new Map<string, Intl.NumberFormat>();
 
@@ -12,7 +12,7 @@ function moneyFormat(locale: string): Intl.NumberFormat {
 }
 
 /** Without the currency sign, for text that already writes it. */
-export function fmtAmount(n: number, locale = FORMAT_LOCALE[ DEFAULT_LANGUAGE ]): string {
+export function fmtAmount(n: number, locale = displayLocale()): string {
     return moneyFormat(locale).format(n);
 }
 

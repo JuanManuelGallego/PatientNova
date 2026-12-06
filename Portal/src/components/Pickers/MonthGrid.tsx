@@ -3,18 +3,23 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CustomSelect } from "@/src/components/CustomSelect";
-import { MONTH_NAMES_ES } from "@/src/utils/TimeUtils";
+import { monthNames } from "@/src/utils/TimeUtils";
 import { addCalendarDays, addMonths, fmtMonth, lastDayOfMonth, monthGrid } from "@/src/utils/publicBooking";
-import { DEFAULT_LANGUAGE, FORMAT_LOCALE } from "@/src/i18n/languages";
+import { displayLocale } from "@/src/i18n/displayLocale";
 import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 import styles from "./Pickers.module.css";
+import { useTranslations } from "next-intl";
 
-const WEEKDAYS = [
-    [ "L", "lunes" ], [ "M", "martes" ], [ "X", "miércoles" ], [ "J", "jueves" ], [ "V", "viernes" ], [ "S", "sábado" ],
-    [ "D", "domingo" ],
-] as const;
+/** Monday first: the letter shown (`Pickers.weekdayLetters`) and the full name read aloud. */
+function weekdays(letters: string, locale: string): [ string, string ][] {
+    const shown = letters.split(",");
+    return Array.from({ length: 7 }, (_, i) => [
+        shown[ i ] ?? "",
+        new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" }),
+    ]);
+}
 
-export function fmtDayLabel(day: string, locale = FORMAT_LOCALE[ DEFAULT_LANGUAGE ]): string {
+export function fmtDayLabel(day: string, locale = displayLocale()): string {
     return new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, {
         timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric",
     });
@@ -37,6 +42,7 @@ export interface MonthGridProps {
 }
 
 export function MonthGrid({ month, selected, today, isDisabled, minMonth, maxMonth, years, onSelect, onMonth, autoFocus = false }: MonthGridProps) {
+    const t = useTranslations("Pickers");
     const locale = useFormatLocale();
     const clamp = (next: string) =>
         minMonth && next < minMonth ? minMonth : maxMonth && next > maxMonth ? maxMonth : next;
@@ -112,27 +118,27 @@ export function MonthGrid({ month, selected, today, isDisabled, minMonth, maxMon
     return (
         <div ref={container} className={styles.calendar}>
             <div className={styles.calendarHead}>
-                <button type="button" className={styles.iconButton} aria-label="Mes anterior"
+                <button type="button" className={styles.iconButton} aria-label={t("prevMonth")}
                     disabled={!!minMonth && month <= minMonth} onClick={() => onMonth(clamp(addMonths(month, -1)))}>
                     <ChevronLeft size={20} aria-hidden="true" />
                 </button>
                 {years ? (
                     <div className={styles.monthSelects}>
-                        <CustomSelect className={styles.monthSelect} aria-label="Mes" value={String(monthIndex)}
-                            options={MONTH_NAMES_ES.map((name, i) => {
+                        <CustomSelect className={styles.monthSelect} aria-label={t("month")} value={String(monthIndex)}
+                            options={monthNames(locale).map((name, i) => {
                                 const value = `${year}-${pad(i + 1)}`;
                                 const outside = (!!minMonth && value < minMonth) || (!!maxMonth && value > maxMonth);
                                 return { value: String(i + 1), label: name, disabled: outside };
                             })}
                             onChange={(next) => onMonth(clamp(`${year}-${pad(Number(next))}`))} />
-                        <CustomSelect className={styles.yearSelect} aria-label="Año" value={String(year)}
+                        <CustomSelect className={styles.yearSelect} aria-label={t("year")} value={String(year)}
                             options={yearOptions.map((y) => ({ value: String(y), label: String(y) }))}
                             onChange={(next) => onMonth(clamp(`${next}-${pad(monthIndex)}`))} />
                     </div>
                 ) : (
                     <span className={styles.monthName} aria-live="polite">{fmtMonth(month, locale)}</span>
                 )}
-                <button type="button" className={styles.iconButton} aria-label="Mes siguiente"
+                <button type="button" className={styles.iconButton} aria-label={t("nextMonth")}
                     disabled={!!maxMonth && month >= maxMonth} onClick={() => onMonth(clamp(addMonths(month, 1)))}>
                     <ChevronRight size={20} aria-hidden="true" />
                 </button>
@@ -140,7 +146,7 @@ export function MonthGrid({ month, selected, today, isDisabled, minMonth, maxMon
             <table aria-label={fmtMonth(month, locale)} className={styles.grid}>
                 <thead>
                     <tr>
-                        {WEEKDAYS.map(([ short, full ]) => (
+                        {weekdays(t("weekdayLetters"), locale).map(([ short, full ]) => (
                             <th key={full} scope="col" abbr={full} aria-label={full} className={styles.weekday}>{short}</th>
                         ))}
                     </tr>

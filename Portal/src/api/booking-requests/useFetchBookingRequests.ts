@@ -1,3 +1,4 @@
+import { apiFallback } from "@/src/api/base/errorMessages";
 import { useApiPaginatedQuery } from "@/src/api/base/useApiPaginatedQuery";
 import { API_BASE } from "@/src/config/api";
 import { buildQueryString } from "@/src/utils/ApiUtils";
@@ -18,7 +19,7 @@ export function bookingRequestsUrl(filters: FetchBookingRequestsFilters): string
 export const useFetchBookingRequests = (filters: FetchBookingRequestsFilters, enabled = true) => {
     const { items, total, totalPages, loading, error, refetch } = useApiPaginatedQuery<BookingRequest>(
         enabled ? bookingRequestsUrl(filters) : null,
-        "No pudimos cargar las solicitudes",
+        apiFallback("loadRequests"),
     );
     return { requests: items, total, totalPages, loading, error, fetchRequests: refetch };
 };

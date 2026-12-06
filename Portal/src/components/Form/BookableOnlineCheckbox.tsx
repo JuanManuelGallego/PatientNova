@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 export function BookableOnlineCheckbox({
   checked,
   onChange,
@@ -11,6 +13,7 @@ export function BookableOnlineCheckbox({
   hint: string;
   testId: string;
 }) {
+  const t = useTranslations("Widgets");
   return (
     <label
       style={{
@@ -32,7 +35,7 @@ export function BookableOnlineCheckbox({
         data-testid={testId}
       />
       <span>
-        Disponible para reserva en línea
+        {t("bookableOnline")}
         <span
           style={{
             display: "block",

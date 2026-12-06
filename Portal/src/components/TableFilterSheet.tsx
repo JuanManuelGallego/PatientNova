@@ -1,5 +1,6 @@
 "use client";
 import { useId } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Check, SlidersHorizontal } from "lucide-react";
 import { Sheet } from "./Sheet/Sheet";
 import { FilterBody, clearFilter, isFilterActive, type ColumnDef } from "./tableColumns";
@@ -19,8 +20,8 @@ function sortableColumns(columns: ColumnDef[], onSort: TableSortState["onSort"])
 function sheetTitle(columns: ColumnDef[], onSort: TableSortState["onSort"]) {
   const hasFilters = columns.some((col) => col.filter);
   const hasSort = sortableColumns(columns, onSort).length > 0;
-  if (hasFilters && hasSort) return "Filtros y orden";
-  return hasFilters ? "Filtros" : "Ordenar";
+  if (hasFilters && hasSort) return "filtersAndSort";
+  return hasFilters ? "filters" : "sort";
 }
 
 export function TableCardToolbar({
@@ -31,12 +32,13 @@ export function TableCardToolbar({
   onOpen,
   testId,
 }: TableSortState & { columns: ColumnDef[]; onOpen: () => void; testId?: string }) {
+  const t = useTranslations("Table");
   const hasFilters = columns.some((col) => col.filter);
   const sortable = sortableColumns(columns, onSort);
   if (!hasFilters && sortable.length === 0) return null;
 
   const active = columns.filter((col) => isFilterActive(col.filter)).length;
-  const label = hasFilters ? "Filtros" : "Ordenar";
+  const label = hasFilters ? t("filters") : t("sort");
   const sorted = sortable.find((col) => col.sortKey === orderBy);
 
   return (
@@ -44,7 +46,7 @@ export function TableCardToolbar({
       <button
         type="button"
         className={`table-card-toolbar__button${active > 0 ? " table-card-toolbar__button--active" : ""}`}
-        aria-label={active > 0 ? `${label}, ${active} ${active === 1 ? "activo" : "activos"}` : label}
+        aria-label={active > 0 ? t("activeFilters", { label, count: active }) : label}
         aria-haspopup="dialog"
         onClick={onOpen}
         data-testid={testId ? `${testId}-filters-button` : undefined}
@@ -57,7 +59,7 @@ export function TableCardToolbar({
         <span className="table-card-toolbar__sort">
           {order === "desc" ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
           <span className="text-ellipsis">{sorted.label}</span>
-          <span className="sr-only">, {order === "desc" ? "descendente" : "ascendente"}</span>
+          <span className="sr-only">{order === "desc" ? t("descendingShort") : t("ascendingShort")}</span>
         </span>
       )}
     </div>
@@ -72,6 +74,7 @@ export function TableFilterSheet({
   onClose,
   testId,
 }: TableSortState & { columns: ColumnDef[]; onClose: () => void; testId?: string }) {
+  const t = useTranslations("Table");
   const baseId = useId();
   const filtered = columns.filter((col) => col.filter);
   const sortable = sortableColumns(columns, onSort);
@@ -88,7 +91,7 @@ export function TableFilterSheet({
           onClick={() => filtered.forEach((col) => clearFilter(col.filter!))}
           data-testid={testId ? `${testId}-filters-clear` : undefined}
         >
-          Limpiar
+          {t("clear")}
         </button>
       )}
       <button
@@ -97,14 +100,14 @@ export function TableFilterSheet({
         onClick={onClose}
         data-testid={testId ? `${testId}-filters-apply` : undefined}
       >
-        Ver resultados
+        {t("showResults")}
       </button>
     </>
   );
 
   return (
     <Sheet
-      title={sheetTitle(columns, onSort)}
+      title={t(sheetTitle(columns, onSort))}
       onClose={onClose}
       footer={footer}
       testId={testId ? `${testId}-filters-sheet` : undefined}
@@ -121,7 +124,7 @@ export function TableFilterSheet({
         })}
         {sortable.length > 0 && (
           <section className="table-filter-sheet__section" aria-labelledby={`${baseId}-sort`}>
-            <h3 id={`${baseId}-sort`} className="table-filter-sheet__heading">Ordenar por</h3>
+            <h3 id={`${baseId}-sort`} className="table-filter-sheet__heading">{t("sortByHeading")}</h3>
             <div role="radiogroup" aria-labelledby={`${baseId}-sort`} className="table-filter-sheet__options">
               {sortable.map((col) => {
                 const checked = col.sortKey === orderBy;
@@ -149,7 +152,7 @@ export function TableFilterSheet({
               })}
             </div>
             {sorted && (
-              <div className="table-filter-sheet__direction" role="group" aria-label="Dirección">
+              <div className="table-filter-sheet__direction" role="group" aria-label={t("direction")}>
                 {(["asc", "desc"] as const).map((dir) => {
                   const pressed = (order ?? "asc") === dir;
                   return (
@@ -163,7 +166,7 @@ export function TableFilterSheet({
                       }}
                     >
                       {dir === "asc" ? <ArrowUp size={16} aria-hidden="true" /> : <ArrowDown size={16} aria-hidden="true" />}
-                      {dir === "asc" ? "Ascendente" : "Descendente"}
+                      {dir === "asc" ? t("ascending") : t("descending")}
                     </button>
                   );
                 })}

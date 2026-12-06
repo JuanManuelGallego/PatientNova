@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useBulkSend } from "@/src/api/notify/useBulkSend";
 import { Patient, getPatientContact } from "@/src/types/Patient";
 import { ReminderMode } from "@/src/types/Reminder";
-import { TWILIO_CONFIG } from "@/src/utils/twilioConfig";
+import { useTwilioTemplates } from "@/src/utils/twilioConfig";
 import { STATUS_ICONS } from "@/src/config/icons";
 import { WizardStepper } from "./WizardStepper";
 import { StepChannel } from "./StepChannel";
@@ -13,6 +13,7 @@ import { StepPatients } from "./StepPatients";
 import { StepTemplate } from "./StepTemplate";
 
 export function BulkSendWizard({ patients }: { patients: Patient[] }) {
+  const templates = useTwilioTemplates();
   const { bulkSend } = useBulkSend();
   const router = useRouter();
   const [step, setStep] = useState(1);
@@ -53,7 +54,7 @@ export function BulkSendWizard({ patients }: { patients: Patient[] }) {
     try {
       // Patients on SMS/EMAIL have no WhatsApp content template: always send the
       // raw message text and let the server render {{N}} placeholders per patient.
-      const body = TWILIO_CONFIG[selectedTemplate]?.template ?? "";
+      const body = templates[selectedTemplate]?.template ?? "";
       await bulkSend({
         templateKey: selectedTemplate,
         patientIds: Array.from(selected),
@@ -75,6 +76,7 @@ export function BulkSendWizard({ patients }: { patients: Patient[] }) {
     sharedVariables,
     bulkSend,
     router,
+    templates,
   ]);
 
   return (

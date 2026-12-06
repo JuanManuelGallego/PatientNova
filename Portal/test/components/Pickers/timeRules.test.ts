@@ -1,4 +1,6 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import messages from "@/messages/es.json";
 import {
     END_OF_DAY,
     conflictAt,
@@ -128,38 +130,44 @@ describe("timeOptions", () => {
     });
 });
 
+const pickers = createTranslator({ locale: "es", messages, namespace: "Pickers" });
+const words = {
+    typeAs: (example: string) => pickers("typeAs", { example }),
+    between: (from: string, to: string, step: number) => pickers("between", { from, to, step }),
+};
+
 describe("timeProblem", () => {
     const rules = resolveRules({ min: "06:00", max: "20:00", duration: 60, unavailable: [ { start: "10:30", end: "11:30", label: "Ocupada", detail: "Se cruza con la cita de 10:30 a 11:30" } ] });
 
     it("accepts an allowed time on the step", () => {
-        expect(timeProblem(rules, at("09:25"), { format: "24h" })).toBeNull();
+        expect(timeProblem(rules, at("09:25"), { format: "24h", words })).toBeNull();
     });
 
     it("asks for the format when the text is not a time", () => {
-        expect(timeProblem(rules, null, { format: "24h" })).toBe("Escribe la hora como 9:30");
-        expect(timeProblem(rules, null, { format: "12h" })).toBe("Escribe la hora como 9:30 a. m.");
+        expect(timeProblem(rules, null, { format: "24h", words })).toBe("Escribe la hora como 9:30");
+        expect(timeProblem(rules, null, { format: "12h", words })).toBe("Escribe la hora como 9:30 a. m.");
     });
 
     it("gives the allowed range for a time outside it or off the step", () => {
         const message = "Escribe una hora entre 06:00 y 20:00, en pasos de 5 min";
-        expect(timeProblem(rules, at("05:55"), { format: "24h" })).toBe(message);
-        expect(timeProblem(rules, at("20:05"), { format: "24h" })).toBe(message);
-        expect(timeProblem(rules, at("09:32"), { format: "24h" })).toBe(message);
-        expect(timeProblem(rules, at("05:55"), { format: "12h" })).toBe("Escribe una hora entre 6:00 a. m. y 8:00 p. m., en pasos de 5 min");
+        expect(timeProblem(rules, at("05:55"), { format: "24h", words })).toBe(message);
+        expect(timeProblem(rules, at("20:05"), { format: "24h", words })).toBe(message);
+        expect(timeProblem(rules, at("09:32"), { format: "24h", words })).toBe(message);
+        expect(timeProblem(rules, at("05:55"), { format: "12h", words })).toBe("Escribe una hora entre 6:00 a. m. y 8:00 p. m., en pasos de 5 min");
     });
 
     it("explains an overlap with the span's detail", () => {
-        expect(timeProblem(rules, at("10:00"), { format: "24h" })).toBe("Se cruza con la cita de 10:30 a 11:30");
+        expect(timeProblem(rules, at("10:00"), { format: "24h", words })).toBe("Se cruza con la cita de 10:30 a 11:30");
     });
 
     it("needs an end after its start", () => {
-        expect(timeProblem(resolveRules(), at("09:00"), { from: at("09:00"), format: "24h" }))
+        expect(timeProblem(resolveRules(), at("09:00"), { from: at("09:00"), format: "24h", words }))
             .toBe("Escribe una hora entre 09:05 y 23:55, en pasos de 5 min");
     });
 
     it("accepts 24:00 only where the end of the day is allowed", () => {
-        expect(timeProblem(resolveRules({ endOfDay: true }), END_OF_DAY, { from: at("20:00"), format: "24h" })).toBeNull();
-        expect(timeProblem(resolveRules(), END_OF_DAY, { from: at("20:00"), format: "24h" })).not.toBeNull();
+        expect(timeProblem(resolveRules({ endOfDay: true }), END_OF_DAY, { from: at("20:00"), format: "24h", words })).toBeNull();
+        expect(timeProblem(resolveRules(), END_OF_DAY, { from: at("20:00"), format: "24h", words })).not.toBeNull();
     });
 });
 

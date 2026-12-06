@@ -1,14 +1,12 @@
 "use client";
 import { useMemo, useRef, useState, Suspense } from "react";
 import {
-  CHANNEL_CFG,
   FetchRemindersFilters,
   MAX_RETRIES,
   Reminder,
   ReminderStatus,
-  REMINDER_STATUS_CONFIG,
 } from "@/src/types/Reminder";
-import { fmtDateTime, fmtRelative, todayString } from "@/src/utils/TimeUtils";
+import { capitalize, fmtDateTime, fmtRelative, todayString } from "@/src/utils/TimeUtils";
 import { StatCard } from "@/src/components/Info/StatCard";
 import { ReminderModal } from "@/src/components/Modals/ReminderModal";
 import { DrawerHost, EntityActions } from "@/src/components/Drawers/DrawerHost";
@@ -54,6 +52,7 @@ import { useDrawerNavigation } from "@/src/hooks/useDrawerNavigation";
 import { toUtcRangeFromLocalDay } from "@/src/components/Calendar/constants";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useReminderError } from "@/src/hooks/useReminderError";
+import { useEnumLabels, type EnumLabels } from "@/src/i18n/enumLabels";
 
 enum ActiveTab {
   Active = "Active",
@@ -61,14 +60,16 @@ enum ActiveTab {
   Bulk = "Bulk",
 }
 
-const STATUS_ACTIVE_OPTIONS = withAllOption(
+const statusActiveOptions = (labels: EnumLabels) => withAllOption(
   [ReminderStatus.PENDING, ReminderStatus.QUEUED],
-  (v) => REMINDER_STATUS_CONFIG[v].label,
+  labels.reminderStatus,
+  labels.all(),
 );
 
-const STATUS_HISTORY_OPTIONS = withAllOption(
+const statusHistoryOptions = (labels: EnumLabels) => withAllOption(
   [ReminderStatus.CANCELLED, ReminderStatus.FAILED, ReminderStatus.SENT],
-  (v) => REMINDER_STATUS_CONFIG[v].label,
+  labels.reminderStatus,
+  labels.all(),
 );
 
 function RemindersPageContent() {
@@ -324,9 +325,7 @@ function RemindersPageContent() {
 }
 
 function relativeSendLabel(sendAt: string | undefined): string {
-  const rel = fmtRelative(sendAt);
-  if (!sendAt || rel === "Ahora mismo") return rel;
-  return new Date(sendAt).getTime() > Date.now() ? `Dentro de ${rel}` : `Hace ${rel}`;
+  return capitalize(fmtRelative(sendAt));
 }
 
 const reminderTitle = (r: Reminder) =>
@@ -335,6 +334,7 @@ const reminderTitle = (r: Reminder) =>
 function reminderCard(
   reminder: Reminder,
   timezone: string,
+  labels: EnumLabels,
   onOpen: (r: Reminder) => void,
   extraLines: ReactNode[],
 ) {
@@ -350,7 +350,7 @@ function reminderCard(
           {fmtDateTime(reminder.sendAt, timezone)}
         </span>,
         ...extraLines,
-        <span key="channel">{CHANNEL_CFG[ reminder.channel ].label}</span>,
+        <span key="channel">{labels.channel(reminder.channel)}</span>,
       ]}
     />
   );
@@ -393,6 +393,7 @@ function ActiveRemindersTab({
   order: "asc" | "desc";
   onSort: (sortKey: string) => void;
 }) {
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const columns = useMemo<ColumnDef[]>(
     () => [
@@ -403,7 +404,7 @@ function ActiveRemindersTab({
         sortKey: "status",
         filter: {
           kind: "enum",
-          options: STATUS_ACTIVE_OPTIONS,
+          options: statusActiveOptions(labels),
           value: statusFilter,
           onChange: (v: string[]) => {
             setStatusFilter(v);
@@ -431,7 +432,7 @@ function ActiveRemindersTab({
       { label: "Creado el", priority: "secondary" },
       { label: "", priority: "actions" },
     ],
-    [statusFilter, dateFilter, setStatusFilter, setDateFilter, setPage],
+    [statusFilter, dateFilter, setStatusFilter, setDateFilter, setPage, labels],
   );
 
   return (
@@ -458,7 +459,7 @@ function ActiveRemindersTab({
             </div>
             <div className="td-name__secondary">{reminder.to}</div>
           </td>
-          <td className="td td--date">{CHANNEL_CFG[ reminder.channel ].label}</td>
+          <td className="td td--date">{labels.channel(reminder.channel)}</td>
           <td className="td">
             <ReminderStatusPill status={reminder.status} />
           </td>
@@ -487,7 +488,7 @@ function ActiveRemindersTab({
         </tr>
       )}
       renderCard={(reminder) =>
-        reminderCard(reminder, timezone, setViewReminder, [
+        reminderCard(reminder, timezone, labels, setViewReminder, [
           <span key="rel">{relativeSendLabel(reminder.sendAt)}</span>,
         ])
       }
@@ -547,6 +548,7 @@ function HistoryRemindersTab({
   order: "asc" | "desc";
   onSort: (sortKey: string) => void;
 }) {
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const reminderError = useReminderError();
   const columns = useMemo<ColumnDef[]>(
@@ -558,7 +560,7 @@ function HistoryRemindersTab({
         sortKey: "status",
         filter: {
           kind: "enum",
-          options: STATUS_HISTORY_OPTIONS,
+          options: statusHistoryOptions(labels),
           value: statusFilter,
           onChange: (v: string[]) => {
             setStatusFilter(v);
@@ -591,7 +593,7 @@ function HistoryRemindersTab({
       { label: "Error" },
       { label: "", priority: "actions" },
     ],
-    [statusFilter, dateFilter, setStatusFilter, setDateFilter, setPage],
+    [statusFilter, dateFilter, setStatusFilter, setDateFilter, setPage, labels],
   );
 
   return (
@@ -618,7 +620,7 @@ function HistoryRemindersTab({
             </div>
             <div className="td-name__secondary">{reminder.to}</div>
           </td>
-          <td className="td td--date">{CHANNEL_CFG[ reminder.channel ].label}</td>
+          <td className="td td--date">{labels.channel(reminder.channel)}</td>
           <td className="td">
             <ReminderStatusPill status={reminder.status} />
           </td>
@@ -659,6 +661,7 @@ function HistoryRemindersTab({
         reminderCard(
           reminder,
           timezone,
+          labels,
           setViewReminder,
           reminder.status === ReminderStatus.FAILED && reminderError(reminder)
             ? [<span key="error" style={{ color: "var(--c-error)" }}>{reminderError(reminder)}</span>]
