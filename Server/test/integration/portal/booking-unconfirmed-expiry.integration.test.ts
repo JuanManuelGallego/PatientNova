@@ -117,8 +117,8 @@ describe('unconfirmed hold expiry', () => {
     expect(mocks.dispatch).toHaveBeenCalledTimes(1);
     const [ channel, opts ] = mocks.dispatch.mock.calls[0]!;
     expect(channel).toBe(Channel.WHATSAPP);
-    expect(opts.contentSid).toBe(WHATSAPP_TEMPLATES.patientPortal.unconfirmedExpiredSid);
-    expect(opts.contentSid).not.toBe(WHATSAPP_TEMPLATES.patientPortal.requestExpiredSid);
+    expect(opts.contentSid).toBe(WHATSAPP_TEMPLATES.es.patientPortal.unconfirmedExpiredSid);
+    expect(opts.contentSid).not.toBe(WHATSAPP_TEMPLATES.es.patientPortal.requestExpiredSid);
   });
 
   it('skips the expiry message when the confirmation link was never sent', async () => {

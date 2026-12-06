@@ -19,6 +19,7 @@ export const publicBookingRepository = {
         lastName: true,
         jobTitle: true,
         timezone: true,
+        language: true,
         slotIntervalMinutes: true,
         bufferMinutes: true,
         minLeadMinutes: true,

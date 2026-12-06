@@ -27,7 +27,7 @@ export async function sendReminderWorker([ job ]: Array<{
   const reminder = await prisma.reminder.findUnique({
     where: { id: reminderId },
     include: {
-      user: { select: { status: true, isDeleted: true, displayName: true, firstName: true, lastName: true } },
+      user: { select: { status: true, isDeleted: true, displayName: true, firstName: true, lastName: true, language: true } },
       appointment: { select: { status: true, isDeleted: true } },
       patient: { select: { messagesStoppedAt: true } },
     },
@@ -96,6 +96,7 @@ export async function sendReminderWorker([ job ]: Array<{
       body: reminder.body,
       subject: reminder.subject,
       providerName: providerDisplayName(reminder.user),
+      language: reminder.user.language,
       ...(reminder.channel === Channel.EMAIL && { attachments: await consentAttachments(reminder.body, reminder.userId) }),
       contentSid: reminder.contentSid,
       contentVariables,

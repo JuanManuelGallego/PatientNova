@@ -1,9 +1,9 @@
 import { Channel } from '../../generated/prisma/enums.js';
 import { config } from '../utils/config/config.js';
-import { WHATSAPP_TEMPLATES } from '../twilio/whatsapp-templates.js';
-import { MEETING_LINK_PENDING_TEXT } from '../appointments/appointment-reminder.renderer.js';
+import { whatsappTemplates } from '../twilio/whatsapp-templates.js';
 import { formatDate, formatTime, formatWhen, zoneLabel } from '../i18n/format.js';
-import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
+import type { Language } from '../i18n/languages.js';
+import { messages } from '../i18n/messages.js';
 import {
   renderBookingConfirmationEmail,
   renderBookingRequestExpiredEmail,
@@ -34,6 +34,8 @@ export function confirmationUrl(token: string): string {
 }
 
 interface Timed {
+  /** Until patients have a language of their own (localization phase 4), the provider's. */
+  language: Language;
   providerName: string;
   at: Date;
   timezone: string;
@@ -66,86 +68,90 @@ interface NoticeTemplate<P> {
 
 const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
 
+const when = (p: Timed, at: Date = p.at) => formatWhen(p.language, at, p.timezone);
+
 const emailTimes = (p: Timed) => ({
   providerName: p.providerName,
-  whenLocal: p.patientZoneUnknown ? `${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} (${zoneLabel(DEFAULT_LANGUAGE, p.timezone)})` : formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone),
+  whenLocal: p.patientZoneUnknown ? `${when(p)} (${zoneLabel(p.language, p.timezone)})` : when(p),
 });
 
 const slotVariables = (p: Timed) => ({
   '1': oneLine(p.providerName),
-  '2': formatDate(DEFAULT_LANGUAGE, p.at, p.timezone, true),
-  '3': formatTime(DEFAULT_LANGUAGE, p.at, p.timezone),
+  '2': formatDate(p.language, p.at, p.timezone, true),
+  '3': formatTime(p.language, p.at, p.timezone),
 });
 
-function placeText(p: PlaceParams): string {
+const sids = (p: Timed) => whatsappTemplates(p.language);
+const sms = (p: Timed) => messages(p.language).sms;
+
+function placeText(p: Timed & PlaceParams): string {
   if (p.meetingUrl) return p.meetingUrl;
-  if (p.meetingPending) return MEETING_LINK_PENDING_TEXT;
-  return oneLine([ p.locationName, p.address ].filter(Boolean).join(', ')) || 'Por confirmar';
+  const place = messages(p.language).place;
+  if (p.meetingPending) return place.meetingLinkPending;
+  return oneLine([ p.locationName, p.address ].filter(Boolean).join(', ')) || place.toBeConfirmed;
 }
 
 const NOTICES: { [K in PatientNoticeKind]: NoticeTemplate<PatientNoticeParams[K]> } = {
   confirmation: {
-    email: (p) => renderBookingConfirmationEmail({ ...p, ...emailTimes(p) }),
+    email: (p) => renderBookingConfirmationEmail(p.language, { ...p, ...emailTimes(p) }),
     whatsapp: (p) => ({
-      contentSid: WHATSAPP_TEMPLATES.patientPortal.confirmationSid,
+      contentSid: sids(p).patientPortal.confirmationSid,
       contentVariables: { ...slotVariables(p), '4': placeText(p) },
     }),
-    sms: (p) => `Tu cita con ${p.providerName} quedó confirmada: ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} - Lugar: ${placeText(p)}`,
+    sms: (p) => sms(p).confirmation(p.providerName, when(p), placeText(p)),
   },
   cancellation: {
-    email: (p) => renderPortalCancellationEmail({ ...p, ...emailTimes(p) }),
-    whatsapp: (p) => ({ contentSid: WHATSAPP_TEMPLATES.patientPortal.cancelSid, contentVariables: slotVariables(p) }),
-    sms: (p) => `Tu cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} quedó cancelada.`,
+    email: (p) => renderPortalCancellationEmail(p.language, { ...p, ...emailTimes(p) }),
+    whatsapp: (p) => ({ contentSid: sids(p).patientPortal.cancelSid, contentVariables: slotVariables(p) }),
+    sms: (p) => sms(p).cancellation(p.providerName, when(p)),
   },
   reschedule: {
-    email: (p) => renderPortalRescheduleEmail({ ...p, ...emailTimes(p), previousLocal: formatWhen(DEFAULT_LANGUAGE, p.previousAt, p.timezone) }),
+    email: (p) => renderPortalRescheduleEmail(p.language, { ...p, ...emailTimes(p), previousLocal: when(p, p.previousAt) }),
     whatsapp: (p) => ({
-      contentSid: WHATSAPP_TEMPLATES.patientPortal.rescheduleSid,
+      contentSid: sids(p).patientPortal.rescheduleSid,
       contentVariables: {
         '1': oneLine(p.providerName),
-        '2': formatWhen(DEFAULT_LANGUAGE, p.previousAt, p.timezone),
-        '3': formatDate(DEFAULT_LANGUAGE, p.at, p.timezone, true),
-        '4': formatTime(DEFAULT_LANGUAGE, p.at, p.timezone),
+        '2': when(p, p.previousAt),
+        '3': formatDate(p.language, p.at, p.timezone, true),
+        '4': formatTime(p.language, p.at, p.timezone),
         '5': placeText(p),
       },
     }),
-    sms: (p) => `Tu cita con ${p.providerName} pasó del ${formatWhen(DEFAULT_LANGUAGE, p.previousAt, p.timezone)} al ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} - Lugar: ${placeText(p)}`,
+    sms: (p) => sms(p).reschedule(p.providerName, when(p, p.previousAt), when(p), placeText(p)),
   },
   'meeting-link': {
-    email: (p) => renderPortalMeetingLinkEmail({ ...p, ...emailTimes(p) }),
+    email: (p) => renderPortalMeetingLinkEmail(p.language, { ...p, ...emailTimes(p) }),
     whatsapp: (p) => ({
-      contentSid: WHATSAPP_TEMPLATES.appointmentMeetingLinkSid,
+      contentSid: sids(p).appointmentMeetingLinkSid,
       contentVariables: { '1': oneLine(p.providerName), '2': p.meetingUrl },
     }),
-    sms: (p) => `Enlace de tu cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)}: ${p.meetingUrl}`,
+    sms: (p) => sms(p).meetingLink(p.providerName, when(p), p.meetingUrl),
   },
   'request-rejected': {
-    email: (p) => renderBookingRequestRejectedEmail({ ...p, ...emailTimes(p) }),
-    whatsapp: (p) => ({ contentSid: WHATSAPP_TEMPLATES.patientPortal.requestRejectedSid, contentVariables: slotVariables(p) }),
-    sms: (p) => `Tu solicitud de cita con ${p.providerName} para el ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} no fue confirmada.`,
+    email: (p) => renderBookingRequestRejectedEmail(p.language, { ...p, ...emailTimes(p) }),
+    whatsapp: (p) => ({ contentSid: sids(p).patientPortal.requestRejectedSid, contentVariables: slotVariables(p) }),
+    sms: (p) => sms(p).requestRejected(p.providerName, when(p)),
   },
   'request-expired': {
-    email: (p) => renderBookingRequestExpiredEmail({ ...p, ...emailTimes(p) }),
-    whatsapp: (p) => ({ contentSid: WHATSAPP_TEMPLATES.patientPortal.requestExpiredSid, contentVariables: slotVariables(p) }),
-    sms: (p) => `Tu solicitud de cita con ${p.providerName} para el ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} venció sin ser confirmada.`,
+    email: (p) => renderBookingRequestExpiredEmail(p.language, { ...p, ...emailTimes(p) }),
+    whatsapp: (p) => ({ contentSid: sids(p).patientPortal.requestExpiredSid, contentVariables: slotVariables(p) }),
+    sms: (p) => sms(p).requestExpired(p.providerName, when(p)),
   },
   'confirm-link': {
-    email: (p) => renderConfirmLinkEmail({ ...p, ...emailTimes(p) }),
+    email: (p) => renderConfirmLinkEmail(p.language, { ...p, ...emailTimes(p) }),
     whatsapp: (p) => ({
-      contentSid: WHATSAPP_TEMPLATES.patientPortal.confirmLinkSid,
+      contentSid: sids(p).patientPortal.confirmLinkSid,
       contentVariables: { ...slotVariables(p), '4': p.token },
     }),
-    sms: (p) => p.approvalRequired
-      ? `Tu solicitud de cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} todavía no se ha enviado. Confírmala en los próximos 15 minutos: ${p.confirmUrl}`
-      : `Tu cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} todavía no está confirmada. Confírmala en los próximos 15 minutos: ${p.confirmUrl}`,
+    sms: (p) => sms(p).confirmLink(p.providerName, when(p), p.confirmUrl, p.approvalRequired),
   },
   'unconfirmed-expired': {
-    email: (p) => renderUnconfirmedExpiredEmail({ ...p, ...emailTimes(p) }),
+    email: (p) => renderUnconfirmedExpiredEmail(p.language, { ...p, ...emailTimes(p) }),
     whatsapp: (p) => ({
-      contentSid: WHATSAPP_TEMPLATES.patientPortal.unconfirmedExpiredSid,
+      contentSid: sids(p).patientPortal.unconfirmedExpiredSid,
       contentVariables: slotVariables(p),
     }),
-    sms: (p) => `No confirmaste tu cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)}, así que el horario quedó libre. Puedes reservar de nuevo: ${p.bookingUrl}`,
+    sms: (p) => sms(p).unconfirmedExpired(p.providerName, when(p), p.bookingUrl),
   },
 };
 
@@ -157,6 +163,6 @@ export function renderPatientNotice<K extends PatientNoticeKind>(kind: K, params
     case Channel.SMS:
       return { to: route.to, body: notice.sms(params) };
     case Channel.EMAIL:
-      return { to: route.to, providerName: params.providerName, ...notice.email(params) };
+      return { to: route.to, providerName: params.providerName, language: params.language, ...notice.email(params) };
   }
 }

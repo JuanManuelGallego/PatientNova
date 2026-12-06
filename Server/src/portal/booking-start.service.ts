@@ -76,6 +76,7 @@ interface ConfirmLink {
 async function sendConfirmLink(link: ConfirmLink): Promise<boolean> {
   try {
     const opts = renderPatientNotice('confirm-link', {
+      language: link.provider.language,
       providerName: providerDisplayName(link.provider),
       at: link.startAt,
       timezone: link.patientTimezone,

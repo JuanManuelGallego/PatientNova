@@ -43,7 +43,7 @@ const mockBlockedTimeRepo = vi.mocked(blockedTimeRepository);
 function mockTx(existingOverride?: Record<string, unknown>) {
   const tx = {
     patient: { findFirst: vi.fn().mockResolvedValue({ id: 'patient-1', userId: 'user-1', name: 'John', lastName: 'Doe' }) },
-    user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ displayName: 'Dr. Test', firstName: 'Test', lastName: 'Doctor' }) },
+    user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ displayName: 'Dr. Test', firstName: 'Test', lastName: 'Doctor', language: 'es' }) },
     appointmentLocation: { findFirst: vi.fn().mockResolvedValue({ id: 'loc-1', isVirtual: false }) },
     appointmentType: { findFirst: vi.fn().mockResolvedValue({ id: 'type-1' }) },
     bookingRequest: { findFirst: vi.fn().mockResolvedValue(null) },
@@ -116,7 +116,7 @@ beforeEach(() => {
   mockPrisma.appointment.findFirst.mockResolvedValue(null);
   mockPrisma.patient.findFirst.mockResolvedValue({ id: 'patient-1', userId: 'user-1' });
   mockPrisma.appointmentLocation.findFirst.mockResolvedValue({ id: 'loc-1', isVirtual: false });
-  mockPrisma.user.findUniqueOrThrow.mockResolvedValue({ displayName: 'Dr. Test', firstName: 'Test', lastName: 'Doctor' });
+  mockPrisma.user.findUniqueOrThrow.mockResolvedValue({ displayName: 'Dr. Test', firstName: 'Test', lastName: 'Doctor', language: 'es' });
   mockBlockedTimeRepo.hasBlockedTimeOverlap.mockResolvedValue(null);
 });
 

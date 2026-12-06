@@ -321,7 +321,7 @@ describe('booking confirmation, reminder and provider notice', () => {
     expect(channel).toBe(Channel.WHATSAPP);
     expect(opts).toEqual({
       to: '+573009998877',
-      contentSid: WHATSAPP_TEMPLATES.portalBookingSid,
+      contentSid: WHATSAPP_TEMPLATES.es.portalBookingSid,
       contentVariables: { '1': expect.any(String), '2': expect.any(String), '3': timeIn(start!, ZONE) },
     });
     expect(JSON.stringify(opts)).not.toMatch(/Lucia|Rojas/);

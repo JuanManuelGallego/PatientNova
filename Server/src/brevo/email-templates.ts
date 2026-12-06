@@ -1,8 +1,11 @@
 /**
- * Spanish (es-CO) email templates for patient-facing transactional mail. Plain text only; the
- * client derives the HTML part. The confirmation-link email is the only one whose link carries a
- * secret (the booking token in `confirmUrl`); every other link is public.
+ * Patient-facing transactional mail, in the language passed first. Plain text only; the client derives the HTML
+ * part. The confirmation-link email is the only one whose link carries a secret (the booking token in
+ * `confirmUrl`); every other link is public.
  */
+import type { Language } from '../i18n/languages.js';
+import { messages } from '../i18n/messages.js';
+
 export interface RenderedEmail {
   subject: string;
   body: string;
@@ -15,14 +18,15 @@ export interface PlaceParams {
   meetingPending?: boolean;
 }
 
-export const MEETING_LINK_PENDING_LINE = 'Te enviaremos el enlace de la videollamada en un correo aparte.';
+const email = (lang: Language) => messages(lang).email;
 
-function placeLines(p: PlaceParams): string[] {
+function placeLines(lang: Language, p: PlaceParams): string[] {
+  const m = email(lang);
   return [
-    ...(p.locationName ? [ `Lugar: ${p.locationName}` ] : []),
-    ...(p.address ? [ `Dirección: ${p.address}` ] : []),
-    ...(p.meetingUrl ? [ `Enlace de la videollamada: ${p.meetingUrl}` ] : []),
-    ...(p.meetingPending && !p.meetingUrl ? [ MEETING_LINK_PENDING_LINE ] : []),
+    ...(p.locationName ? [ m.detail(m.labels.place, p.locationName) ] : []),
+    ...(p.address ? [ m.detail(m.labels.address, p.address) ] : []),
+    ...(p.meetingUrl ? [ m.detail(m.labels.meetingLink, p.meetingUrl) ] : []),
+    ...(p.meetingPending && !p.meetingUrl ? [ m.meetingPendingLine ] : []),
   ];
 }
 
@@ -31,144 +35,141 @@ export interface EmailProviderContact {
   whatsapp: string | null;
 }
 
-function contactProviderLine(providerName: string, contact?: EmailProviderContact): string[] {
+function contactBlock(lang: Language, providerName: string, contact?: EmailProviderContact): string[] {
   if (!contact) return [];
-  const parts = [ contact.phone, contact.whatsapp ? `WhatsApp ${contact.whatsapp}` : null ].filter(Boolean);
-  if (parts.length === 0) return [];
-  return [ `Para cancelar o cambiar tu cita, comunícate directamente con ${providerName}: ${parts.join(' o ')}` ];
+  const m = email(lang);
+  const parts = [ contact.phone, contact.whatsapp ? m.whatsappContact(contact.whatsapp) : null ].filter((part): part is string => !!part);
+  return parts.length ? [ '', m.contactProvider(providerName, parts) ] : [];
 }
 
-function appointmentsLines(appointmentsUrl?: string): string[] {
-  return appointmentsUrl ? [ '', APPOINTMENTS_LINK_LINE, appointmentsUrl ] : [];
+function appointmentsLines(lang: Language, appointmentsUrl?: string): string[] {
+  return appointmentsUrl ? [ '', email(lang).appointmentsLink, appointmentsUrl ] : [];
 }
 
-function contactBlock(providerName: string, contact?: EmailProviderContact): string[] {
-  const line = contactProviderLine(providerName, contact);
-  return line.length ? [ '', ...line ] : [];
-}
-
-export function renderBookingConfirmationEmail(params: PlaceParams & {
+export function renderBookingConfirmationEmail(lang: Language, params: PlaceParams & {
   providerName: string;
   whenLocal: string;
   appointmentsUrl?: string;
   providerContact?: EmailProviderContact;
 }): RenderedEmail {
+  const m = email(lang);
   return {
-    subject: `Cita confirmada con ${params.providerName}`,
+    subject: m.confirmation.subject(params.providerName),
     body: [
-      'Hola,',
+      m.hello,
       '',
-      `Tu cita con ${params.providerName} quedó confirmada.`,
+      m.confirmation.lead(params.providerName),
       '',
-      `Fecha y hora: ${params.whenLocal}`,
-      ...placeLines(params),
-      ...contactBlock(params.providerName, params.providerContact),
-      ...appointmentsLines(params.appointmentsUrl),
+      m.detail(m.labels.when, params.whenLocal),
+      ...placeLines(lang, params),
+      ...contactBlock(lang, params.providerName, params.providerContact),
+      ...appointmentsLines(lang, params.appointmentsUrl),
     ].join('\n'),
   };
 }
 
-export function renderPortalMeetingLinkEmail(params: {
+export function renderPortalMeetingLinkEmail(lang: Language, params: {
   providerName: string;
   whenLocal: string;
   meetingUrl: string;
   appointmentsUrl?: string;
   providerContact?: EmailProviderContact;
 }): RenderedEmail {
+  const m = email(lang);
   return {
-    subject: `Enlace de tu videollamada con ${params.providerName}`,
+    subject: m.meetingLink.subject(params.providerName),
     body: [
-      'Hola,',
+      m.hello,
       '',
-      `Ya está listo el enlace de tu cita virtual con ${params.providerName}.`,
+      m.meetingLink.lead(params.providerName),
       '',
-      `Fecha y hora: ${params.whenLocal}`,
-      `Enlace de la videollamada: ${params.meetingUrl}`,
-      ...contactBlock(params.providerName, params.providerContact),
-      ...appointmentsLines(params.appointmentsUrl),
+      m.detail(m.labels.when, params.whenLocal),
+      m.detail(m.labels.meetingLink, params.meetingUrl),
+      ...contactBlock(lang, params.providerName, params.providerContact),
+      ...appointmentsLines(lang, params.appointmentsUrl),
     ].join('\n'),
   };
 }
 
-const APPOINTMENTS_LINK_LINE = 'Puedes ver, cancelar o reprogramar tus citas aquí:';
-
 /** Patient confirmation of a cancellation made in the portal. `whenLocal` is in the patient's zone. */
-export function renderPortalCancellationEmail(params: {
+export function renderPortalCancellationEmail(lang: Language, params: {
   providerName: string;
   whenLocal: string;
   bookingUrl: string;
 }): RenderedEmail {
+  const m = email(lang);
   return {
-    subject: `Cita cancelada con ${params.providerName}`,
+    subject: m.cancellation.subject(params.providerName),
     body: [
-      'Hola,',
+      m.hello,
       '',
-      `Tu cita con ${params.providerName} del ${params.whenLocal} quedó cancelada.`,
+      m.cancellation.lead(params.providerName, params.whenLocal),
       '',
-      'Si quieres, puedes reservar una nueva cita aquí:',
+      m.cancellation.bookNew,
       params.bookingUrl,
     ].join('\n'),
   };
 }
 
 /** Patient confirmation of a reschedule made in the portal. Both times are in the patient's zone. */
-export function renderPortalRescheduleEmail(params: PlaceParams & {
+export function renderPortalRescheduleEmail(lang: Language, params: PlaceParams & {
   providerName: string;
   whenLocal: string;
   previousLocal: string;
   appointmentsUrl?: string;
   providerContact?: EmailProviderContact;
 }): RenderedEmail {
+  const m = email(lang);
   return {
-    subject: `Cita reprogramada con ${params.providerName}`,
+    subject: m.reschedule.subject(params.providerName),
     body: [
-      'Hola,',
+      m.hello,
       '',
-      `Tu cita con ${params.providerName} quedó reprogramada.`,
+      m.reschedule.lead(params.providerName),
       '',
-      `Nueva fecha y hora: ${params.whenLocal}`,
-      `Fecha anterior: ${params.previousLocal}`,
-      ...placeLines(params),
-      ...contactBlock(params.providerName, params.providerContact),
-      ...appointmentsLines(params.appointmentsUrl),
+      m.detail(m.labels.newWhen, params.whenLocal),
+      m.detail(m.labels.previousWhen, params.previousLocal),
+      ...placeLines(lang, params),
+      ...contactBlock(lang, params.providerName, params.providerContact),
+      ...appointmentsLines(lang, params.appointmentsUrl),
     ].join('\n'),
   };
 }
 
-const ANOTHER_TIME_LINE = 'Si quieres, puedes solicitar otro horario aquí:';
-
 /** Neutral by design: the patient never learns why the provider did not confirm. */
-export function renderBookingRequestRejectedEmail(params: {
+export function renderBookingRequestRejectedEmail(lang: Language, params: {
   providerName: string;
   whenLocal: string;
   bookingUrl: string;
 }): RenderedEmail {
+  const m = email(lang);
   return {
-    subject: `Tu solicitud de cita con ${params.providerName} no fue confirmada`,
+    subject: m.requestRejected.subject(params.providerName),
     body: [
-      'Hola,',
+      m.hello,
       '',
-      `Tu solicitud de cita con ${params.providerName} del ${params.whenLocal} no fue confirmada.`,
+      m.requestRejected.lead(params.providerName, params.whenLocal),
       '',
-      ANOTHER_TIME_LINE,
+      m.anotherTime,
       params.bookingUrl,
     ].join('\n'),
   };
 }
 
-export function renderBookingRequestExpiredEmail(params: {
+export function renderBookingRequestExpiredEmail(lang: Language, params: {
   providerName: string;
   whenLocal: string;
   bookingUrl: string;
 }): RenderedEmail {
+  const m = email(lang);
   return {
-    subject: `Tu solicitud de cita con ${params.providerName} venció`,
+    subject: m.requestExpired.subject(params.providerName),
     body: [
-      'Hola,',
+      m.hello,
       '',
-      `Tu solicitud de cita con ${params.providerName} del ${params.whenLocal} venció sin ser confirmada.`,
+      m.requestExpired.lead(params.providerName, params.whenLocal),
       '',
-      ANOTHER_TIME_LINE,
+      m.anotherTime,
       params.bookingUrl,
     ].join('\n'),
   };
@@ -176,7 +177,7 @@ export function renderBookingRequestExpiredEmail(params: {
 
 export const CONFIRM_LINK_MINUTES = 15;
 
-export function renderConfirmLinkEmail(params: {
+export function renderConfirmLinkEmail(lang: Language, params: {
   providerName: string;
   whenLocal: string;
   locationName?: string | null;
@@ -185,42 +186,38 @@ export function renderConfirmLinkEmail(params: {
   approvalRequired: boolean;
   providerContact?: EmailProviderContact;
 }): RenderedEmail {
-  const when = params.whenLocal;
-  const lead = params.approvalRequired
-    ? `Tu solicitud de cita del ${when} todavía no se ha enviado. Confírmala en los próximos ${CONFIRM_LINK_MINUTES} minutos con este enlace; si no, el horario quedará libre.`
-    : `Tu cita del ${when} todavía no está confirmada. Confírmala en los próximos ${CONFIRM_LINK_MINUTES} minutos con este enlace; si no, el horario quedará libre.`;
+  const m = email(lang);
   return {
-    subject: params.approvalRequired
-      ? `Confirma tu solicitud de cita con ${params.providerName}`
-      : `Confirma tu cita con ${params.providerName}`,
+    subject: m.confirmLink.subject(params.providerName, params.approvalRequired),
     body: [
-      'Hola,',
+      m.hello,
       '',
-      lead,
+      m.confirmLink.lead(params.whenLocal, CONFIRM_LINK_MINUTES, params.approvalRequired),
       '',
       params.confirmUrl,
       ...(params.locationName || params.address ? [ '' ] : []),
-      ...placeLines({ ...(params.locationName && { locationName: params.locationName }), ...(params.address && { address: params.address }) }),
-      ...contactBlock(params.providerName, params.providerContact),
+      ...placeLines(lang, { ...(params.locationName && { locationName: params.locationName }), ...(params.address && { address: params.address }) }),
+      ...contactBlock(lang, params.providerName, params.providerContact),
       '',
-      'Si no hiciste esta reserva, ignora este mensaje.',
+      m.confirmLink.notYou,
     ].join('\n'),
   };
 }
 
-export function renderUnconfirmedExpiredEmail(params: {
+export function renderUnconfirmedExpiredEmail(lang: Language, params: {
   providerName: string;
   whenLocal: string;
   bookingUrl: string;
 }): RenderedEmail {
+  const m = email(lang);
   return {
-    subject: `Tu reserva con ${params.providerName} no se confirmó`,
+    subject: m.unconfirmedExpired.subject(params.providerName),
     body: [
-      'Hola,',
+      m.hello,
       '',
-      `No confirmaste tu cita del ${params.whenLocal}, así que el horario quedó libre.`,
+      m.unconfirmedExpired.lead(params.whenLocal),
       '',
-      'Puedes reservar de nuevo aquí:',
+      m.unconfirmedExpired.bookAgain,
       params.bookingUrl,
     ].join('\n'),
   };

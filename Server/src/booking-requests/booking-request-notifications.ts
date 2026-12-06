@@ -2,13 +2,13 @@ import { fromPrisma } from 'pg-boss';
 import { AdminStatus, BookingRequestStatus, Channel } from '../../generated/prisma/enums.js';
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
 import { config } from '../utils/config/config.js';
-import { WHATSAPP_TEMPLATES } from '../twilio/whatsapp-templates.js';
+import { whatsappTemplates } from '../twilio/whatsapp-templates.js';
 import { logger } from '../utils/api/logger.js';
 import type { PatientRoute } from '../portal/patient-route.js';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { dispatchMessage, type DispatchOpts } from '../scheduler/dispatch.js';
 import { formatDate, formatTime, formatWhen } from '../i18n/format.js';
-import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
+import { messages } from '../i18n/messages.js';
 import { providerDisplayName } from '../public-booking/public-booking.service.js';
 import { bookingUrl } from '../booking-settings/booking-settings.service.js';
 import { providerDestination } from '../portal/portal-booking-notifications.js';
@@ -46,7 +46,7 @@ async function loadRequest(requestId: string) {
       patientTimezone: true,
       user: {
         select: {
-          displayName: true, firstName: true, lastName: true, timezone: true, bookingSlug: true,
+          displayName: true, firstName: true, lastName: true, timezone: true, language: true, bookingSlug: true,
           reminderActive: true, reminderChannel: true, whatsappNumber: true, phoneNumber: true, email: true,
         },
       },
@@ -81,7 +81,12 @@ function requestRoute(request: LoadedRequest): PatientRoute | null {
 }
 
 function noticeTimes(request: LoadedRequest) {
-  return { providerName: providerDisplayName(request.user), at: request.startAt, timezone: request.patientTimezone };
+  return {
+    language: request.user.language,
+    providerName: providerDisplayName(request.user),
+    at: request.startAt,
+    timezone: request.patientTimezone,
+  };
 }
 
 function patientMessage(request: LoadedRequest, event: BookingRequestEvent): Message | null {
@@ -100,34 +105,24 @@ function providerMessage(request: LoadedRequest, event: BookingRequestEvent): Me
   if (!destination) return null;
   const { channel, to } = destination;
   const name = providerDisplayName(user);
-  const tz = user.timezone;
+  const { timezone: tz, language } = user;
+  const release = formatWhen(language, request.holdExpiresAt, tz);
   if (channel === Channel.WHATSAPP) {
-    const slot = { '1': name, '2': formatDate(DEFAULT_LANGUAGE, request.startAt, tz, true), '3': formatTime(DEFAULT_LANGUAGE, request.startAt, tz) };
+    const sids = whatsappTemplates(language);
+    const slot = { '1': name, '2': formatDate(language, request.startAt, tz, true), '3': formatTime(language, request.startAt, tz) };
     // The nudge has its own template so it reads as a reminder, not as a second new request.
     const opts = event === 'nudge'
-      ? { contentSid: WHATSAPP_TEMPLATES.portalRequestNudgeSid, contentVariables: { ...slot, '4': formatWhen(DEFAULT_LANGUAGE, request.holdExpiresAt, tz) } }
-      : { contentSid: WHATSAPP_TEMPLATES.portalRequestSid, contentVariables: slot };
+      ? { contentSid: sids.portalRequestNudgeSid, contentVariables: { ...slot, '4': release } }
+      : { contentSid: sids.portalRequestSid, contentVariables: slot };
     return { channel, opts: { to, ...opts } };
   }
-  const when = formatWhen(DEFAULT_LANGUAGE, request.startAt, tz);
-  const lines = event === 'nudge'
-    ? [
-      `Una solicitud de cita en línea para el ${when} sigue pendiente de revisión.`,
-      `Si no la revisas, el horario se liberará el ${formatWhen(DEFAULT_LANGUAGE, request.holdExpiresAt, tz)}`,
-    ]
-    : [
-      `Tienes una nueva solicitud de cita en línea para el ${when}`,
-      'Confírmala o recházala antes de que venza.',
-    ];
-  const body = [
-    `Hola, ${name}.`,
-    '',
-    ...lines,
-    '',
-    `Revísala en PatientNova: ${portalBase()}/requests`,
-  ].join('\n');
-  const subject = event === 'nudge' ? 'Solicitud de cita pendiente de revisión' : 'Nueva solicitud de cita en línea';
-  return { channel, opts: { to, body, ...(channel === Channel.EMAIL && { subject }) } };
+  const m = messages(language).providerNotice;
+  const when = formatWhen(language, request.startAt, tz);
+  const notice = event === 'nudge'
+    ? { subject: m.nudge.subject, lines: m.nudge.lines(when, release) }
+    : { subject: m.request.subject, lines: m.request.lines(when) };
+  const body = [ m.hello(name), '', ...notice.lines, '', m.review(`${portalBase()}/requests`) ].join('\n');
+  return { channel, opts: { to, body, ...(channel === Channel.EMAIL && { subject: notice.subject, language }) } };
 }
 
 export async function deliverBookingRequestNotification(job: BookingRequestNotificationJob): Promise<void> {

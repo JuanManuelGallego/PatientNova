@@ -457,11 +457,11 @@ describe('booking-request-notify', () => {
     const [ receivedChannel, received ] = mocks.dispatch.mock.calls[ 0 ]!;
     const [ nudgeChannel, nudge ] = mocks.dispatch.mock.calls[ 1 ]!;
     expect(receivedChannel).toBe(Channel.WHATSAPP);
-    expect(received.contentSid).toBe(WHATSAPP_TEMPLATES.portalRequestSid);
+    expect(received.contentSid).toBe(WHATSAPP_TEMPLATES.es.portalRequestSid);
     expect(Object.keys(received.contentVariables)).toEqual([ '1', '2', '3' ]);
     expect(nudgeChannel).toBe(Channel.WHATSAPP);
-    expect(nudge.contentSid).toBe(WHATSAPP_TEMPLATES.portalRequestNudgeSid);
-    expect(nudge.contentSid).not.toBe(WHATSAPP_TEMPLATES.portalRequestSid);
+    expect(nudge.contentSid).toBe(WHATSAPP_TEMPLATES.es.portalRequestNudgeSid);
+    expect(nudge.contentSid).not.toBe(WHATSAPP_TEMPLATES.es.portalRequestSid);
     expect(Object.keys(nudge.contentVariables)).toEqual([ '1', '2', '3', '4' ]);
   });
 

@@ -10,6 +10,7 @@ import { patientService } from '../patients/patient.service.js';
 import { logger } from '../utils/api/logger.js';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { BULK_TEMPLATE_CONFIG } from './bulk-template-config.js';
+import { loadUserLanguage } from '../users/user-language.js';
 import { BULK_SEND_STAGGER_MS, BULK_SEND_CHUNK_SIZE } from '../utils/config/constants.js';
 import { apiError } from '../utils/api/api-utils.js';
 import { prisma } from '../utils/prisma/prisma-client.js';
@@ -108,6 +109,8 @@ notifyRouter.post(
       return;
     }
 
+    const contentSid = templateConfig.contentSid[ await loadUserLanguage(userId) ];
+
     // Resolve patients and build reminder DTOs before any writes
     type ReminderDto = {
       channel: Channel;
@@ -168,7 +171,7 @@ notifyRouter.post(
 
       reminderDtos.push({
         channel,
-        contentSid: usesBody ? null : templateConfig.contentSid,
+        contentSid: usesBody ? null : contentSid,
         contentVariables,
         ...(usesBody ? { body: renderBody(body, contentVariables) } : {}),
         ...(isEmail && subject ? { subject: renderBody(subject, contentVariables) } : {}),

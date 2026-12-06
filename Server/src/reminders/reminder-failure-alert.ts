@@ -1,7 +1,8 @@
 import { AdminStatus, Channel } from '../../generated/prisma/client.ts';
 import { dispatchMessage } from '../scheduler/dispatch.js';
 import { prisma } from '../utils/prisma/prisma-client.js';
-import { WHATSAPP_TEMPLATES } from '../twilio/whatsapp-templates.js';
+import { whatsappTemplates } from '../twilio/whatsapp-templates.js';
+import { messages } from '../i18n/messages.js';
 import { logger } from '../utils/api/logger.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import { runInAuditContext } from '../audit-log/audit-log-context.js';
@@ -80,6 +81,7 @@ export async function sendReminderFailureAlert(reminderId: string): Promise<void
             displayName: true,
             firstName: true,
             lastName: true,
+            language: true,
             reminderActive: true,
             reminderChannel: true,
             whatsappNumber: true,
@@ -139,13 +141,16 @@ export async function sendReminderFailureAlert(reminderId: string): Promise<void
       result = await dispatchMessage(user.reminderChannel, isWhatsApp
         ? {
             to,
-            contentSid: WHATSAPP_TEMPLATES.reminderFailedSid,
+            contentSid: whatsappTemplates(user.language).reminderFailedSid,
             contentVariables: { '1': userName, '2': patientName },
           }
         : {
             to,
-            body: `Hola, ${userName}.\n\nLe informamos que el recordatorio del paciente ${patientName} falló. Por favor, verifique la información en el sistema.\n\nFeliz día`,
-            ...(user.reminderChannel === Channel.EMAIL && { subject: `Recordatorio fallido — ${patientName}` }),
+            body: messages(user.language).failureAlert.body(userName, patientName),
+            ...(user.reminderChannel === Channel.EMAIL && {
+              subject: messages(user.language).failureAlert.subject(patientName),
+              language: user.language,
+            }),
           });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Alert dispatch threw';

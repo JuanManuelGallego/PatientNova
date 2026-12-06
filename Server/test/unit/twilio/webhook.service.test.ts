@@ -230,7 +230,7 @@ describe('TwilioWebhookService.cancelAppointment', () => {
 
   describe('rebooking reply', () => {
     const reminder = { id: 'rem-1', appointmentId: 'appt-1', userId: 'user-1' } as Parameters<typeof service.cancelAppointment>[0];
-    const provider = { displayName: 'Dra. Ana', firstName: 'Ana', lastName: 'Pérez', bookingSlug: 'ana', publicWhatsapp: null, publicPhone: null };
+    const provider = { language: 'es', displayName: 'Dra. Ana', firstName: 'Ana', lastName: 'Pérez', bookingSlug: 'ana', publicWhatsapp: null, publicPhone: null };
     const GENERIC = '❌ Tu cita ha sido cancelada. Para agendar una nueva, por favor comunícate con tu profesional de la salud.';
 
     beforeEach(() => {
@@ -315,6 +315,7 @@ describe('TwilioWebhookService.notifyUserOfStatusUpdate', () => {
     user: {
       id: 'user-1',
       displayName: 'Dr. Smith',
+      language: 'es',
       reminderActive: true,
       reminderChannel: 'WHATSAPP',
       whatsappNumber: '+15559876543',
@@ -331,7 +332,7 @@ describe('TwilioWebhookService.notifyUserOfStatusUpdate', () => {
 
     expect(mockSendWhatsApp).toHaveBeenCalledWith(expect.objectContaining({
       to: '+15559876543',
-      contentSid: WHATSAPP_TEMPLATES.appointmentStatusUpdateSid,
+      contentSid: WHATSAPP_TEMPLATES.es.appointmentStatusUpdateSid,
     }));
   });
 

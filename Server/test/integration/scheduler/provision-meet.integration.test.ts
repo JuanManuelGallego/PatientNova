@@ -14,7 +14,9 @@ import { appointmentService } from '../../../src/appointments/appointment.servic
 import { provisionMeetWorker } from '../../../src/scheduler/workers/provision-meet.js';
 import { sweepPendingMeetingsWorker } from '../../../src/scheduler/workers/sweep-pending-meetings.js';
 import { deliverBookingNotification } from '../../../src/portal/portal-booking-notifications.js';
-import { MEETING_LINK_PENDING_LINE } from '../../../src/brevo/email-templates.js';
+import { messages } from '../../../src/i18n/messages.js';
+
+const MEETING_LINK_PENDING_LINE = messages('es').email.meetingPendingLine;
 import { ActionSource, AdminStatus, AppointmentStatus, Channel, MeetingStatus } from '../../../generated/prisma/enums.js';
 import { createTestLocation, unique } from '../helpers.js';
 import { bookViaConfirmation, createLiveProvider, sessionFor, slotStarts } from '../portal/portal-helpers.js';

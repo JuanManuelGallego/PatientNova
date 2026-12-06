@@ -28,6 +28,8 @@ import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { config } from '../utils/config/config.ts';
 import { renderAppointmentReminder } from './appointment-reminder.renderer.ts';
+import type { Language } from '../i18n/languages.ts';
+import { messages } from '../i18n/messages.ts';
 import { deliverPortalNotificationsNow, enqueuePortalNotifications, type PortalEvent } from '../portal/portal-booking-notifications.js';
 
 const REMINDER_QUEUE = 'send-reminder';
@@ -104,15 +106,17 @@ async function validateReminder(
 interface ReminderContext {
   doctorName: string;
   timezone: string;
+  language: Language;
 }
 
 async function getReminderContext(tx: TransactionClient, userId: string): Promise<ReminderContext> {
   const user = await tx.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { displayName: true, firstName: true, lastName: true, timezone: true },
+    select: { displayName: true, firstName: true, lastName: true, timezone: true, language: true },
   });
-  const doctorName = user.displayName ?? ([user.firstName, user.lastName].filter(Boolean).join(' ') || 'su profesional de salud');
-  return { doctorName, timezone: user.timezone };
+  const doctorName = user.displayName
+    ?? ([user.firstName, user.lastName].filter(Boolean).join(' ') || messages(user.language).reminder.providerFallback);
+  return { doctorName, timezone: user.timezone, language: user.language };
 }
 
 async function renderLinkedReminder(
@@ -120,7 +124,7 @@ async function renderLinkedReminder(
   context: ReminderContext,
   tx: TransactionClient,
 ): Promise<AppointmentWithRelations> {
-  const payload = renderAppointmentReminder(appointment, context.doctorName, appointment.patientTimezone ?? context.timezone);
+  const payload = renderAppointmentReminder(appointment, context.doctorName, appointment.patientTimezone ?? context.timezone, context.language);
   if (!appointment.reminder || !payload) return appointment;
   await tx.reminder.update({ where: { id: appointment.reminder.id }, data: payload });
   return { ...appointment, reminder: { ...appointment.reminder, ...payload } };

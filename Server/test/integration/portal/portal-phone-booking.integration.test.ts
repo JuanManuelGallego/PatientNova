@@ -320,8 +320,8 @@ describe('requests from a phone session', () => {
   });
 
   it.each([
-    [ 'REJECTED', 'rejected', WHATSAPP_TEMPLATES.patientPortal.requestRejectedSid ],
-    [ 'EXPIRED', 'expired', WHATSAPP_TEMPLATES.patientPortal.requestExpiredSid ],
+    [ 'REJECTED', 'rejected', WHATSAPP_TEMPLATES.es.patientPortal.requestRejectedSid ],
+    [ 'EXPIRED', 'expired', WHATSAPP_TEMPLATES.es.patientPortal.requestExpiredSid ],
   ] as const)('a %s request goes to the proven number on its channel', async (status, event, contentSid) => {
     const provider = await approvalProvider();
     const phone = newPhone();

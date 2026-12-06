@@ -31,9 +31,9 @@ async function deliver(message: ImmediateMessage, userId: string): Promise<Notif
     case Channel.WHATSAPP: return sendWhatsApp(message);
     case Channel.SMS: return sendSms(message);
     case Channel.EMAIL: {
-      const provider = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true, firstName: true, lastName: true } });
+      const provider = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true, firstName: true, lastName: true, language: true } });
       const attachments = await consentAttachments(message.body, userId);
-      return sendEmail({ ...message, providerName: providerDisplayName(provider), attachments });
+      return sendEmail({ ...message, providerName: providerDisplayName(provider), attachments, language: provider.language });
     }
   }
 }

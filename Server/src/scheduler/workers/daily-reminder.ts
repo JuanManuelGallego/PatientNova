@@ -1,9 +1,10 @@
 import { AdminStatus, Channel, AppointmentStatus } from "../../../generated/prisma/client.ts";
 import { prisma } from "../../utils/prisma/prisma-client.js";
 import { config } from "../../utils/config/config.ts";
-import { APPT_SID_MAP, WHATSAPP_TEMPLATES } from "../../twilio/whatsapp-templates.js";
+import { tomorrowAppointmentsSid } from "../../twilio/whatsapp-templates.js";
 import { formatDayMonth, formatTime } from "../../i18n/format.ts";
-import { DEFAULT_LANGUAGE } from "../../i18n/languages.ts";
+import type { Language } from "../../i18n/languages.ts";
+import { messages } from "../../i18n/messages.ts";
 import { logger } from "../../utils/api/logger.ts";
 import { getLocalDateString, getLocalTimeParts, getTomorrowUTCRange } from "../../utils/time/time-utils.ts";
 import { dispatchMessage, type DispatchOpts } from "../dispatch.js";
@@ -14,40 +15,32 @@ import { EntityType, ActionType, ActionSource } from '../../../generated/prisma/
 
 const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker' };
 
-function buildAppointmentsPayload(appointments: AppointmentWithDetails[], timezone: string): string[] {
+function buildAppointmentsPayload(appointments: AppointmentWithDetails[], timezone: string, language: Language): string[] {
   return appointments
     .sort((a, b) => a.startAt.getTime() - b.startAt.getTime())
     .map((appt) => {
       const icon = appt.status === AppointmentStatus.CONFIRMED ? "✅" : "⏳";
-      const time = formatTime(DEFAULT_LANGUAGE, appt.startAt, timezone);
+      const time = formatTime(language, appt.startAt, timezone);
       const name = `${appt.patient.name} ${appt.patient.lastName}`;
-      const location = appt.appointmentLocation?.name ?? "No location specified";
+      const location = appt.appointmentLocation?.name ?? messages(language).daily.noLocation;
       return `${icon} • ${name} — ${time} — ${location}`;
     });
 }
 
-function buildTextSummary(userName: string, tomorrowDate: string, payload: string[]): string {
-  return [
-    `Buenas tardes, ${userName}:`,
-    `\nLe informamos que a continuación encontrará su horario de citas para mañana el ${tomorrowDate}:\n`,
-    payload.join("\n"),
-    "\nQue tenga un excelente día!",
-  ].join("\n");
-}
-
 function buildDispatchOpts(
   channel: Channel,
-  user: { whatsappNumber: string | null; phoneNumber: string | null; email: string },
+  user: { whatsappNumber: string | null; phoneNumber: string | null; email: string; language: Language },
   userName: string,
   tomorrowDate: string,
   payload: string[]
 ): DispatchOpts | null {
+  const daily = messages(user.language).daily;
   switch (channel) {
     case Channel.WHATSAPP: {
       if (!user.whatsappNumber) return null;
-      const contentSid = APPT_SID_MAP[ payload.length ] ?? WHATSAPP_TEMPLATES.tomorrowAppointmentsReminderSid;
+      const { sid: contentSid, perAppointment } = tomorrowAppointmentsSid(user.language, payload.length);
       const base = { "1": userName, "2": tomorrowDate };
-      const contentVariables = APPT_SID_MAP[ payload.length ]
+      const contentVariables = perAppointment
         ? payload.reduce((acc, item, i) => ({ ...acc, [ String(i + 3) ]: item || "N/A" }), base)
         : { ...base, "3": payload.join(" | ") };
       return { to: user.whatsappNumber, contentSid, contentVariables };
@@ -55,15 +48,16 @@ function buildDispatchOpts(
 
     case Channel.SMS: {
       if (!user.phoneNumber) return null;
-      return { to: user.phoneNumber, body: buildTextSummary(userName, tomorrowDate, payload) };
+      return { to: user.phoneNumber, body: daily.text(userName, tomorrowDate, payload) };
     }
 
     case Channel.EMAIL: {
       if (!user.email) return null;
       return {
         to: user.email,
-        subject: `Citas de mañana — ${tomorrowDate}`,
-        body: buildTextSummary(userName, tomorrowDate, payload),
+        subject: daily.subject(tomorrowDate),
+        body: daily.text(userName, tomorrowDate, payload),
+        language: user.language,
       };
     }
 
@@ -79,6 +73,7 @@ export async function dailyReminderWorker(): Promise<void> {
     select: {
       id: true,
       timezone: true,
+      language: true,
       reminderChannel: true,
       whatsappNumber: true,
       phoneNumber: true,
@@ -127,9 +122,9 @@ export async function dailyReminderWorker(): Promise<void> {
 
       // Calendar arithmetic in the user's zone (luxon) — safe across DST
       const tomorrowLocalDate = getLocalDateString(user.timezone, new Date(), 1);
-      const tomorrowDate = formatDayMonth(DEFAULT_LANGUAGE, new Date(tomorrowLocalDate + "T12:00:00Z"), "UTC", true);
+      const tomorrowDate = formatDayMonth(user.language, new Date(tomorrowLocalDate + "T12:00:00Z"), "UTC", true);
 
-      const payload = buildAppointmentsPayload(appointments, user.timezone);
+      const payload = buildAppointmentsPayload(appointments, user.timezone, user.language);
       const opts = buildDispatchOpts(channel, user, userName, tomorrowDate, payload);
 
       if (!opts) {

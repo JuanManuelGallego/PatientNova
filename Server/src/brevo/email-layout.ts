@@ -4,8 +4,11 @@
  * Styles are inline because many mail clients drop stylesheets; the `<style>` block only adds dark mode.
  */
 import { config } from '../utils/config/config.js';
+import { DEFAULT_LANGUAGE, type Language } from '../i18n/languages.js';
+import { messages } from '../i18n/messages.js';
 
-const DETAIL_LINE = /^(\p{L}[\p{L} ]{0,29}): (\S.*)$/u;
+// French puts a space before the colon ("Lieu : …").
+const DETAIL_LINE = /^(\p{L}[\p{L}' ]{0,29}?) ?: (\S.*)$/u;
 const URL_LINE = /^https?:\/\/\S+$/;
 const INLINE_URL = /(https?:\/\/\S*[^\s.,;:!?)])/;
 
@@ -58,12 +61,13 @@ const textLink = (url: string) =>
 const linkify = (line: string) =>
   line.split(INLINE_URL).map((part, i) => (i % 2 ? textLink(part) : escapeHtml(part))).join('');
 
-function buttonLabel(url: string): string {
-  if (url.includes('/book/confirmar/')) return 'Confirmar mi cita';
-  if (url.includes('/consent-document/')) return 'Descargar documento';
-  if (/\/book\/[^/]+\/appointments$/.test(url)) return 'Ver mis citas';
-  if (/\/book\/[^/]+$/.test(url)) return 'Ver horarios';
-  return 'Abrir enlace';
+function buttonLabel(url: string, lang: Language): string {
+  const labels = messages(lang).email.buttons;
+  if (url.includes('/book/confirmar/')) return labels.confirm;
+  if (url.includes('/consent-document/')) return labels.download;
+  if (/\/book\/[^/]+\/appointments$/.test(url)) return labels.appointments;
+  if (/\/book\/[^/]+$/.test(url)) return labels.slots;
+  return labels.open;
 }
 
 function detailsBlock(lines: string[]): Block {
@@ -127,11 +131,11 @@ function toBlocks(body: string): Block[] {
 }
 
 // The button is a table cell because Outlook ignores padding on links.
-function renderButton(url: string): string {
+function renderButton(url: string, lang: Language): string {
   return '<div data-block="button" style="margin:0 0 20px;">'
     + '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
     + `<td align="center" bgcolor="${COLOR.brand}" style="background:${COLOR.brand};border-radius:8px;mso-padding-alt:14px 28px;">`
-    + `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-weight:700;line-height:20px;text-decoration:none;">${buttonLabel(url)}</a>`
+    + `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-weight:700;line-height:20px;text-decoration:none;">${buttonLabel(url, lang)}</a>`
     + '</td></tr></table>'
     + `<div style="margin-top:10px;font-size:13px;">${textLink(url)}</div></div>`;
 }
@@ -146,14 +150,14 @@ function renderDetails(rows: [ label: string, value: string ][]): string {
     + `<tr><td class="pn-box" style="padding:16px;background:${COLOR.box};border-radius:8px;">${items}</td></tr></table>`;
 }
 
-function renderBlock(block: Block): string {
+function renderBlock(block: Block, lang: Language): string {
   switch (block.kind) {
     case 'text':
       return `<p style="margin:0 0 16px;">${block.lines.map(linkify).join('<br>')}</p>`;
     case 'details':
       return renderDetails(block.rows);
     case 'button':
-      return renderButton(block.url);
+      return renderButton(block.url, lang);
   }
 }
 
@@ -183,15 +187,16 @@ function renderHeader(providerName?: string): string {
 }
 
 /** `providerName` heads patient emails; emails to the professional leave it out. */
-export function renderEmailHtml({ subject, body, providerName }: {
+export function renderEmailHtml({ subject, body, providerName, language = DEFAULT_LANGUAGE }: {
   subject: string;
   body: string;
   providerName?: string | undefined;
+  language?: Language | undefined;
 }): string {
   const blocks = toBlocks(body);
   return [
     '<!doctype html>',
-    '<html lang="es">',
+    `<html lang="${language}">`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -210,10 +215,10 @@ export function renderEmailHtml({ subject, body, providerName }: {
     renderHeader(providerName?.trim()),
     '<tr><td style="padding:24px 24px 8px;">',
     `<h1 style="margin:0 0 20px;font-size:20px;line-height:1.3;">${escapeHtml(subject)}</h1>`,
-    ...blocks.map(renderBlock),
+    ...blocks.map((block) => renderBlock(block, language)),
     '</td></tr></table>',
     '<!--[if mso]></td></tr></table><![endif]-->',
-    `<div class="pn-muted" style="padding:16px 12px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${COLOR.muted};">Mensaje enviado a través de Patient Nova</div>`,
+    `<div class="pn-muted" style="padding:16px 12px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${COLOR.muted};">${escapeHtml(messages(language).email.footer)}</div>`,
     '</td></tr></table>',
     '</body></html>',
   ].join('\n');

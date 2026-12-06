@@ -113,6 +113,7 @@ describe('bulkSendWorker (integration, mocked dispatch)', () => {
       body: null,
       subject: null,
       providerName: 'Test User',
+      language: 'es',
       contentSid: 'HXbulktest',
       contentVariables: { '1': 'Maria Garcia' },
     });

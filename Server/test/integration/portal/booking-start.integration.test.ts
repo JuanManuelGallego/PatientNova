@@ -156,7 +156,7 @@ describe('POST /v1/public/providers/:slug/bookings', () => {
     const [ channel, opts ] = mocks.dispatch.mock.calls[0]!;
     expect(channel).toBe(Channel.WHATSAPP);
     expect(opts.to).toBe('+573009998877');
-    expect(opts.contentSid).toBe(WHATSAPP_TEMPLATES.patientPortal.confirmLinkSid);
+    expect(opts.contentSid).toBe(WHATSAPP_TEMPLATES.es.patientPortal.confirmLinkSid);
     expect(opts.contentVariables['4']).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const row = await prisma.bookingRequest.findFirstOrThrow({ where: { userId: provider.id } });
     expect(row).toMatchObject({ contactChannel: Channel.WHATSAPP, verifiedPhone: '+573009998877', email: null });

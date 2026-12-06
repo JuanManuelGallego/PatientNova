@@ -79,7 +79,7 @@ describe('provider notice', () => {
 
     expect(mocks.dispatch).toHaveBeenCalledWith(Channel.WHATSAPP, {
       to: '+573001112233',
-      contentSid: WHATSAPP_TEMPLATES.portalBookingSid,
+      contentSid: WHATSAPP_TEMPLATES.es.portalBookingSid,
       contentVariables: { '1': 'Dra. Ana Pública', '2': 'miércoles, 20 de enero de 2027', '3': '10:00 a. m.' },
     });
   });
@@ -149,7 +149,7 @@ describe('cancellation notices', () => {
 
     expect(mocks.dispatch).toHaveBeenCalledWith(Channel.WHATSAPP, {
       to: '+573001112233',
-      contentSid: WHATSAPP_TEMPLATES.portalCancelSid,
+      contentSid: WHATSAPP_TEMPLATES.es.portalCancelSid,
       contentVariables: { '1': 'Dra. Ana Pública', '2': 'miércoles, 20 de enero de 2027', '3': '10:00 a. m.' },
     });
   });
@@ -200,7 +200,7 @@ describe('reschedule notices', () => {
 
     expect(mocks.dispatch).toHaveBeenCalledWith(Channel.WHATSAPP, {
       to: '+573001112233',
-      contentSid: WHATSAPP_TEMPLATES.portalRescheduleSid,
+      contentSid: WHATSAPP_TEMPLATES.es.portalRescheduleSid,
       contentVariables: {
         '1': 'Dra. Ana Pública',
         '2': 'miércoles, 20 de enero de 2027, 10:00 a. m.',

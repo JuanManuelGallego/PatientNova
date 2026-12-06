@@ -25,7 +25,7 @@ let patientId: string;
 beforeEach(async () => {
   bossMocks.getBoss.mockReset().mockReturnValue({ send: bossMocks.send });
   bossMocks.send.mockReset().mockResolvedValue(undefined);
-  BULK_TEMPLATE_CONFIG[TEST_TEMPLATE_KEY] = { contentSid: 'HXbulktest', canBulkSend: true };
+  BULK_TEMPLATE_CONFIG[TEST_TEMPLATE_KEY] = { contentSid: { es: 'HXbulktest', en: 'HXbulktest', fr: 'HXbulktest' }, canBulkSend: true };
 
   const user = await createTestUser();
   userId = user.id;

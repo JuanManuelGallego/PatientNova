@@ -72,7 +72,7 @@ export const bulkSendSchema = z.object({
   // their own reminderChannel: SMS/EMAIL patients get this body rendered per patient
   // (shared variables + patient name); WhatsApp patients get the Content template.
   body: z.string().min(1, 'body cannot be empty').max(1600, 'body exceeds 1600 characters'),
-  // EMAIL only; falls back to DEFAULT_EMAIL_SUBJECT when omitted.
+  // EMAIL only; falls back to the catalog's `email.defaultSubject` when omitted.
   subject: z.string().max(255).optional(),
 }).refine(
   (d) => d.sendMode === ReminderMode.IMMEDIATE || !!d.sendAt,
