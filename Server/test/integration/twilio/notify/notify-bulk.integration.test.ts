@@ -158,12 +158,14 @@ describe('POST /notify/bulk (integration, mocked boss)', () => {
     const res = await invokeBulk(bulkBody({ templateKey: 'DOES_NOT_EXIST' }));
     expect(res.statusCode).toBe(400);
     expect((res.body as any).error).toContain('not found');
+    expect(res.body).toMatchObject({ code: 'TEMPLATE_NOT_FOUND', params: { templateKey: 'DOES_NOT_EXIST' } });
     expect(await prisma.reminder.count()).toBe(0);
   });
 
   it('returns 403 for a template not enabled for bulk send', async () => {
     const res = await invokeBulk(bulkBody({ templateKey: 'PATIENT_WELCOME_MESSAGE' }));
     expect(res.statusCode).toBe(403);
+    expect(res.body).toMatchObject({ code: 'TEMPLATE_NOT_BULK_SENDABLE', params: { templateKey: 'PATIENT_WELCOME_MESSAGE' } });
     expect(await prisma.reminder.count()).toBe(0);
   });
 

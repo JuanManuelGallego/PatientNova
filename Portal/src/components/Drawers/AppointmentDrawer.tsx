@@ -160,8 +160,8 @@ export function AppointmentDrawer({
       </Section>
 
       <Section title="Fecha y hora" testId="appointment-drawer-section-fecha-hora">
-        <Row icon={DETAIL_ICONS.calendar} label="Fecha" value={fmtDate(appointment.startAt, timezone)} testId="appointment-drawer-date" />
-        <Row icon={DETAIL_ICONS.clock} label="Hora" value={fmtTime(appointment.startAt, timezone)} testId="appointment-drawer-time" />
+        <Row icon={DETAIL_ICONS.calendar} label="Fecha" value={fmtDate(appointment.startAt, timezone, locale)} testId="appointment-drawer-date" />
+        <Row icon={DETAIL_ICONS.clock} label="Hora" value={fmtTime(appointment.startAt, timezone, locale)} testId="appointment-drawer-time" />
         <Row icon={DETAIL_ICONS.timer} label="Duración" value={getDuration(appointment.startAt, appointment.endAt)} testId="appointment-drawer-duration" />
       </Section>
 
@@ -199,7 +199,7 @@ export function AppointmentDrawer({
       </Section>
 
       <Section title="Pago" testId="appointment-drawer-section-pago">
-        <Row icon={DETAIL_ICONS.dollar} label="Precio" value={fmtMoney(Number(appointment.price))} testId="appointment-drawer-price" />
+        <Row icon={DETAIL_ICONS.dollar} label="Precio" value={fmtMoney(Number(appointment.price), locale)} testId="appointment-drawer-price" />
         <div className="drawer-action-row">
           <Row icon={DETAIL_ICONS.creditCard} label="Estado" value={<PayStatusPill paid={appointment.paid} />} testId="appointment-drawer-paid-status" />
           {!appointment.paid && appointment.status !== AppointmentStatus.CANCELLED && onPay && (
@@ -225,7 +225,7 @@ export function AppointmentDrawer({
               <span className="linked-card__header">
                 <span className="linked-card__copy">
                   <span className="linked-card__title">{CHANNEL_CFG[appointment.reminder.channel].label}</span>
-                  <span className="linked-card__meta">{fmtDateTime(appointment.reminder.sendAt.toString(), timezone)}</span>
+                  <span className="linked-card__meta">{fmtDateTime(appointment.reminder.sendAt.toString(), timezone, locale)}</span>
                 </span>
                 <ReminderStatusPill status={appointment.reminder.status} />
               </span>

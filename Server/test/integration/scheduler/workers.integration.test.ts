@@ -361,6 +361,28 @@ describe('dailyReminderWorker (integration)', () => {
     expect(updated!.lastDailyReminderDate).toBeTruthy();
   });
 
+  it('names tomorrow by the provider calendar east of UTC+12', async () => {
+    const eastTz = 'Pacific/Kiritimati';
+    (config as any).scheduler.dailyReminderHour = getLocalTimeParts(eastTz).hour;
+    await prisma.user.update({
+      where: { id: userId },
+      data: { reminderActive: true, reminderChannel: Channel.EMAIL, timezone: eastTz, lastDailyReminderDate: null },
+    });
+    const { start, end } = tomorrowRange(eastTz);
+    await prisma.appointment.create({
+      data: { userId, patientId, startAt: start, endAt: end, price: 0, status: AppointmentStatus.CONFIRMED },
+    });
+
+    await dailyReminderWorker();
+
+    const tomorrow = new Intl.DateTimeFormat('es-CO', {
+      weekday: 'long', day: 'numeric', month: 'long', timeZone: eastTz,
+    }).format(new Date(Date.now() + 24 * 60 * 60_000));
+    expect(dispatchMock).toHaveBeenCalledWith(Channel.EMAIL, expect.objectContaining({
+      subject: `Citas de mañana — ${tomorrow}`,
+    }));
+  });
+
   it('skips users with no appointments tomorrow', async () => {
     await prisma.user.update({
       where: { id: userId },

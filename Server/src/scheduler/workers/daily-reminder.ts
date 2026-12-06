@@ -127,7 +127,7 @@ export async function dailyReminderWorker(): Promise<void> {
 
       // Calendar arithmetic in the user's zone (luxon) — safe across DST
       const tomorrowLocalDate = getLocalDateString(user.timezone, new Date(), 1);
-      const tomorrowDate = formatDayMonth(DEFAULT_LANGUAGE, new Date(tomorrowLocalDate + "T12:00:00Z"), user.timezone, true);
+      const tomorrowDate = formatDayMonth(DEFAULT_LANGUAGE, new Date(tomorrowLocalDate + "T12:00:00Z"), "UTC", true);
 
       const payload = buildAppointmentsPayload(appointments, user.timezone);
       const opts = buildDispatchOpts(channel, user, userName, tomorrowDate, payload);

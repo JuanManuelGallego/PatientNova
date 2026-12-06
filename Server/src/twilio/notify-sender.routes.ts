@@ -89,11 +89,11 @@ notifyRouter.post(
 
     const templateConfig = BULK_TEMPLATE_CONFIG[templateKey];
     if (!templateConfig) {
-      apiError(res, `Template "${templateKey}" not found`, 400, { code: 'TEMPLATE_NOT_FOUND' });
+      apiError(res, `Template "${templateKey}" not found`, 400, { code: 'TEMPLATE_NOT_FOUND', params: { templateKey } });
       return;
     }
     if (!templateConfig.canBulkSend) {
-      apiError(res, `Template "${templateKey}" is not enabled for bulk send`, 403, { code: 'TEMPLATE_NOT_BULK_SENDABLE' });
+      apiError(res, `Template "${templateKey}" is not enabled for bulk send`, 403, { code: 'TEMPLATE_NOT_BULK_SENDABLE', params: { templateKey } });
       return;
     }
 

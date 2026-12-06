@@ -317,7 +317,7 @@ export class TwilioWebhookService {
     }
 
     private buildStatusUpdateText(vars: AppointmentNotificationVars): string {
-        return `Hola, ${vars.userDisplayName}. Le informamos que el/la paciente ${vars.patientName} ha ${vars.statusText} su cita programada para el día ${vars.appointmentDate} a las ${vars.appointmentTime}. Feliz dia`;
+        return `Hola, ${vars.userDisplayName}. Le informamos que el/la paciente ${vars.patientName} ha ${vars.statusText} su cita de las ${vars.appointmentTime} del día ${vars.appointmentDate}. Feliz día`;
     }
 
     /**

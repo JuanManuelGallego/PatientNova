@@ -59,6 +59,7 @@ import {
 import { useDrawerNavigation } from "@/src/hooks/useDrawerNavigation";
 import { toUtcRangeFromLocalDay } from "@/src/components/Calendar/constants";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 import { fmtMoney } from "@/src/utils/money";
 
 enum AppointmentTab {
@@ -86,6 +87,7 @@ const LOCATION_OPTIONS = (locations: { id: string; name: string }[]) =>
 
 function AppointmentsPageContent() {
   const timezone = useDisplayTimezone();
+  const locale = useFormatLocale();
   const { stats, fetchStats } = useFetchAppointmentsStats();
   const { appointmentTypes } = useFetchAppointmentTypes();
   const { locations } = useFetchLocations();
@@ -270,7 +272,7 @@ function AppointmentsPageContent() {
       <PageLayout>
         <PageHeader
           title="Citas"
-          subtitle={todayString(timezone)}
+          subtitle={todayString(timezone, locale)}
           actions={
             <>
               <button
@@ -318,7 +320,7 @@ function AppointmentsPageContent() {
           />
           <StatCard
             label="Ingresos del mes"
-            value={stats ? fmtMoney(stats.paidRevenueThisMonth) : undefined}
+            value={stats ? fmtMoney(stats.paidRevenueThisMonth, locale) : undefined}
             sub="cobrado este mes"
             accent="var(--c-success)"
             icon={DollarSign}
@@ -397,8 +399,8 @@ function AppointmentsPageContent() {
                 </span>
               </td>
               <td className="td td--datetime">
-                <div>{fmtShortDate(a.startAt, timezone)}</div>
-                <div className="td--datetime__time">{fmtTime(a.startAt, timezone)}</div>
+                <div>{fmtShortDate(a.startAt, timezone, locale)}</div>
+                <div className="td--datetime__time">{fmtTime(a.startAt, timezone, locale)}</div>
               </td>
               <td className="td td--muted col--secondary">
                 <div
@@ -520,7 +522,7 @@ function AppointmentsPageContent() {
               lines={[
                 <span key="when" className="data-card__emph">
                   <DETAIL_ICONS.clock size={14} aria-hidden="true" />
-                  {fmtDateTime(a.startAt, timezone)}
+                  {fmtDateTime(a.startAt, timezone, locale)}
                 </span>,
                 <span key="type">
                   <DETAIL_ICONS.calendar
