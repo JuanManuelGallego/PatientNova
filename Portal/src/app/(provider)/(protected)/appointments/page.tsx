@@ -28,7 +28,7 @@ import {
 } from "@/src/types/Appointment";
 import { ReminderStatus } from "@/src/types/Reminder";
 import { getAvatarColor, getInitials } from "@/src/utils/AvatarHelper";
-import { fmtDateTime, todayString } from "@/src/utils/TimeUtils";
+import { fmtDateTime, fmtShortDate, fmtTime, todayString } from "@/src/utils/TimeUtils";
 import { useRef, useState, useMemo, Suspense } from "react";
 import { useFetchAppointments } from "@/src/api/appointments/useFetchAppointments";
 import { useFetchPatient } from "@/src/api/patients/useFetchPatient";
@@ -396,7 +396,10 @@ function AppointmentsPageContent() {
                   {a.appointmentType.name}
                 </span>
               </td>
-              <td className="td td--datetime">{fmtDateTime(a.startAt, timezone)}</td>
+              <td className="td td--datetime">
+                <div>{fmtShortDate(a.startAt, timezone)}</div>
+                <div className="td--datetime__time">{fmtTime(a.startAt, timezone)}</div>
+              </td>
               <td className="td td--muted col--secondary">
                 <div
                   className="location-label"

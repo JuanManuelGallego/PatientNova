@@ -117,6 +117,15 @@ function fmtDate(d: string | undefined, timezone?: string, locale = DEFAULT_LOCA
     });
 }
 
+function fmtShortDate(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
+    if (!d) return "Invalid Date"
+
+    return new Date(toInstant(d, timezone)).toLocaleDateString(locale, {
+        timeZone: timezone ?? getDisplayTimezone(),
+        day: "numeric", month: "short", year: "numeric",
+    });
+}
+
 function fmtDatePlusOneDay(d: string | undefined, timezone?: string, locale = DEFAULT_LOCALE): string {
     if (!d) return "Invalid Date"
 
@@ -514,6 +523,7 @@ function fmtSendTime(startAt: string, type: ReminderType, timezone?: string, loc
 export {
     addDays,
     fmtDate,
+    fmtShortDate,
     fmtTime,
     fmtDateTime,
     fmtDateWeekDay,
