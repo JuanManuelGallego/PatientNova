@@ -10,12 +10,14 @@ import { patientService } from '../patients/patient.service.js';
 import { logger } from '../utils/api/logger.js';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { BULK_TEMPLATE_CONFIG } from './bulk-template-config.js';
+import { loadUserLanguage } from '../users/user-language.js';
 import { BULK_SEND_STAGGER_MS, BULK_SEND_CHUNK_SIZE } from '../utils/config/constants.js';
 import { apiError } from '../utils/api/api-utils.js';
 import { prisma } from '../utils/prisma/prisma-client.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
 import { sendReminderFailureAlert } from '../reminders/reminder-failure-alert.js';
+import { NOT_ENQUEUED_CODE } from '../reminders/reminder-error-code.js';
 
 export const notifyRouter = Router();
 
@@ -108,6 +110,8 @@ notifyRouter.post(
       return;
     }
 
+    const contentSid = templateConfig.contentSid[ await loadUserLanguage(userId) ];
+
     // Resolve patients and build reminder DTOs before any writes
     type ReminderDto = {
       channel: Channel;
@@ -168,7 +172,7 @@ notifyRouter.post(
 
       reminderDtos.push({
         channel,
-        contentSid: usesBody ? null : templateConfig.contentSid,
+        contentSid: usesBody ? null : contentSid,
         contentVariables,
         ...(usesBody ? { body: renderBody(body, contentVariables) } : {}),
         ...(isEmail && subject ? { subject: renderBody(subject, contentVariables) } : {}),
@@ -207,7 +211,7 @@ notifyRouter.post(
           entityId: reminder.id,
           userId,
           actionType: ActionType.CREATE,
-          description: `Envío masivo: recordatorio creado para ${dto.patientName}`,
+          message: { key: 'bulkReminderCreated', params: { patient: dto.patientName } },
           affectedFields: ['channel', 'contentSid', 'contentVariables', 'body', 'subject', 'sendMode', 'sendAt', 'to'],
           fieldsAfter: {
             channel: dto.channel,
@@ -255,7 +259,7 @@ notifyRouter.post(
       }, 'Bulk send enqueue failed — marking created reminders FAILED');
       await prisma.reminder.updateMany({
         where: { id: { in: createdReminders.map((r) => r.id) } },
-        data: { status: ReminderStatus.FAILED, error: 'Enqueue failed — message was not sent' },
+        data: { status: ReminderStatus.FAILED, error: 'Enqueue failed — message was not sent', errorCode: NOT_ENQUEUED_CODE },
       });
       await Promise.allSettled(createdReminders.map((reminder) => sendReminderFailureAlert(reminder.id)));
       throw err;

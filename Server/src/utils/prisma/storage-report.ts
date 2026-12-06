@@ -39,7 +39,8 @@ export async function storageReport(): Promise<StorageReport> {
     FROM "medical_documents"
     UNION ALL
     SELECT 'auditLogs', count(*)::int, NULL,
-      coalesce(sum(octet_length("description") + coalesce(octet_length("fieldsBefore"::text), 0)
+      coalesce(sum(coalesce(octet_length("description"), 0) + coalesce(octet_length("messageParams"::text), 0)
+        + coalesce(octet_length("fieldsBefore"::text), 0)
         + coalesce(octet_length("fieldsAfter"::text), 0)), 0)::float8,
       pg_total_relation_size('"AuditLog"')::float8
     FROM "AuditLog"
@@ -60,7 +61,8 @@ export async function storageReport(): Promise<StorageReport> {
     FROM "medical_documents" GROUP BY 2
     UNION ALL
     SELECT 'auditLogs', to_char("eventTimeUtc", 'YYYY-MM'), count(*)::int,
-      sum(octet_length("description") + coalesce(octet_length("fieldsBefore"::text), 0)
+      sum(coalesce(octet_length("description"), 0) + coalesce(octet_length("messageParams"::text), 0)
+        + coalesce(octet_length("fieldsBefore"::text), 0)
         + coalesce(octet_length("fieldsAfter"::text), 0))::float8
     FROM "AuditLog" GROUP BY 2
     UNION ALL

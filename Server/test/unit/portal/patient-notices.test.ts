@@ -11,7 +11,7 @@ import {
 import type { PatientRoute } from '../../../src/portal/patient-route.js';
 import type { DispatchOpts } from '../../../src/scheduler/dispatch.js';
 
-const timed = { providerName: 'Dra. Ana Pública', at: new Date('2027-01-20T15:00:00Z'), timezone: 'America/Bogota' };
+const timed = { language: 'es' as const, providerName: 'Dra. Ana Pública', at: new Date('2027-01-20T15:00:00Z'), timezone: 'America/Bogota' };
 const links = { appointmentsUrl: 'https://app.test/book/dra/appointments', bookingUrl: 'https://app.test/book/dra' };
 const place = { locationName: 'Consultorio Centro', address: 'Calle 10 # 5-20' };
 
@@ -77,14 +77,14 @@ describe('renderPatientNotice', () => {
   });
 
   it.each([
-    [ 'confirmation', WHATSAPP_TEMPLATES.patientPortal.confirmationSid ],
-    [ 'cancellation', WHATSAPP_TEMPLATES.patientPortal.cancelSid ],
-    [ 'reschedule', WHATSAPP_TEMPLATES.patientPortal.rescheduleSid ],
-    [ 'meeting-link', WHATSAPP_TEMPLATES.appointmentMeetingLinkSid ],
-    [ 'request-rejected', WHATSAPP_TEMPLATES.patientPortal.requestRejectedSid ],
-    [ 'request-expired', WHATSAPP_TEMPLATES.patientPortal.requestExpiredSid ],
-    [ 'confirm-link', WHATSAPP_TEMPLATES.patientPortal.confirmLinkSid ],
-    [ 'unconfirmed-expired', WHATSAPP_TEMPLATES.patientPortal.unconfirmedExpiredSid ],
+    [ 'confirmation', WHATSAPP_TEMPLATES.es.patientPortal.confirmationSid ],
+    [ 'cancellation', WHATSAPP_TEMPLATES.es.patientPortal.cancelSid ],
+    [ 'reschedule', WHATSAPP_TEMPLATES.es.patientPortal.rescheduleSid ],
+    [ 'meeting-link', WHATSAPP_TEMPLATES.es.appointmentMeetingLinkSid ],
+    [ 'request-rejected', WHATSAPP_TEMPLATES.es.patientPortal.requestRejectedSid ],
+    [ 'request-expired', WHATSAPP_TEMPLATES.es.patientPortal.requestExpiredSid ],
+    [ 'confirm-link', WHATSAPP_TEMPLATES.es.patientPortal.confirmLinkSid ],
+    [ 'unconfirmed-expired', WHATSAPP_TEMPLATES.es.patientPortal.unconfirmedExpiredSid ],
   ] as const)('%s uses its own template', (kind, sid) => {
     expect(render(kind, WHATSAPP).contentSid).toBe(sid);
   });
@@ -166,7 +166,7 @@ describe('renderPatientNotice', () => {
     it('confirm-link by WhatsApp uses the confirm-link template with the token as the URL-button variable', () => {
       const opts = render('confirm-link', WHATSAPP);
       expect(opts).toMatchObject({
-        contentSid: WHATSAPP_TEMPLATES.patientPortal.confirmLinkSid,
+        contentSid: WHATSAPP_TEMPLATES.es.patientPortal.confirmLinkSid,
         contentVariables: { '1': 'Dra. Ana Pública', '2': expect.any(String), '3': expect.stringMatching(/m\.$/), '4': token },
       });
       expect(Object.keys(opts.contentVariables ?? {})).toEqual([ '1', '2', '3', '4' ]);
@@ -220,8 +220,8 @@ describe('renderPatientNotice', () => {
 
     it('unconfirmed-expired by WhatsApp uses its own template, never request-expired', () => {
       const opts = render('unconfirmed-expired', WHATSAPP);
-      expect(opts.contentSid).toBe(WHATSAPP_TEMPLATES.patientPortal.unconfirmedExpiredSid);
-      expect(opts.contentSid).not.toBe(WHATSAPP_TEMPLATES.patientPortal.requestExpiredSid);
+      expect(opts.contentSid).toBe(WHATSAPP_TEMPLATES.es.patientPortal.unconfirmedExpiredSid);
+      expect(opts.contentSid).not.toBe(WHATSAPP_TEMPLATES.es.patientPortal.requestExpiredSid);
       expect(Object.keys(opts.contentVariables ?? {})).toEqual([ '1', '2', '3' ]);
     });
 

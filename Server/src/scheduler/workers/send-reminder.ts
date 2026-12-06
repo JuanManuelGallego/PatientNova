@@ -2,7 +2,7 @@ import { AdminStatus, Channel, ReminderMode, ReminderStatus } from '../../../gen
 import { prisma } from '../../utils/prisma/prisma-client.js';
 import { validateReminder } from '../validation.js';
 import { dispatchMessage } from '../dispatch.js';
-import { resolveTwilioError } from '../../twilio/twilio-errors.js';
+import { INVALID_REMINDER_CODE, sendFailureCode, thrownCode } from '../../reminders/reminder-error-code.js';
 import { ONE_MINUTE_MS, REMINDER_SEND_RETRY_LIMIT } from '../../utils/config/constants.js';
 import { logger } from '../../utils/api/logger.js';
 import { logAudit } from '../../audit-log/audit-log.utils.js';
@@ -14,7 +14,7 @@ import { consentAttachments } from '../../consent-documents/consent-attachment.j
 import { ACTIVE_STATUSES } from '../../appointments/appointment-status.js';
 import { cancelQueuedReminder } from '../cancel-queued-reminder.js';
 
-const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker' };
+const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', actorKey: 'scheduler' as const };
 
 export async function sendReminderWorker([ job ]: Array<{
   data: { reminderId: string };
@@ -27,7 +27,7 @@ export async function sendReminderWorker([ job ]: Array<{
   const reminder = await prisma.reminder.findUnique({
     where: { id: reminderId },
     include: {
-      user: { select: { status: true, isDeleted: true, displayName: true, firstName: true, lastName: true } },
+      user: { select: { status: true, isDeleted: true, displayName: true, firstName: true, lastName: true, language: true } },
       appointment: { select: { status: true, isDeleted: true } },
       patient: { select: { messagesStoppedAt: true } },
     },
@@ -43,12 +43,12 @@ export async function sendReminderWorker([ job ]: Array<{
   }
 
   if (reminder.user.isDeleted || reminder.user.status !== AdminStatus.ACTIVE) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque el profesional ya no está activo', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledProviderInactive' }, JOB_CTX);
     return;
   }
 
   if (reminder.patient.messagesStoppedAt) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque el paciente detuvo los mensajes', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledMessagesStopped' }, JOB_CTX);
     logger.info({ reminderId }, 'Patient stopped messages — reminder cancelled');
     return;
   }
@@ -57,7 +57,7 @@ export async function sendReminderWorker([ job ]: Array<{
   // remind a patient of an appointment that was cancelled, completed or deleted. Settle it as
   // CANCELLED so it does not stay PENDING forever.
   if (reminder.appointment && (reminder.appointment.isDeleted || !ACTIVE_STATUSES.has(reminder.appointment.status))) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque la cita ya no está activa', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledAppointmentInactive' }, JOB_CTX);
     logger.info({ reminderId, appointmentStatus: reminder.appointment.status }, 'Linked appointment no longer active — reminder cancelled');
     return;
   }
@@ -71,14 +71,14 @@ export async function sendReminderWorker([ job ]: Array<{
   if (!validation.isValid) {
     await prisma.reminder.update({
       where: { id: reminderId },
-      data: { status: ReminderStatus.FAILED, error: validation.error ?? null },
+      data: { status: ReminderStatus.FAILED, error: validation.error ?? null, errorCode: INVALID_REMINDER_CODE },
     });
     await runInAuditContext(JOB_CTX, () => logAudit({
       entityType: EntityType.REMINDER,
       entityId: reminderId,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Recordatorio falló validación: ${validation.error}`,
+      message: { key: 'reminderValidationFailed', params: { error: validation.error ?? '' } },
       affectedFields: [ 'status', 'error' ],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: ReminderStatus.FAILED, error: validation.error },
@@ -96,6 +96,7 @@ export async function sendReminderWorker([ job ]: Array<{
       body: reminder.body,
       subject: reminder.subject,
       providerName: providerDisplayName(reminder.user),
+      language: reminder.user.language,
       ...(reminder.channel === Channel.EMAIL && { attachments: await consentAttachments(reminder.body, reminder.userId) }),
       contentSid: reminder.contentSid,
       contentVariables,
@@ -105,14 +106,14 @@ export async function sendReminderWorker([ job ]: Array<{
     if ((job.retryCount ?? 0) >= REMINDER_SEND_RETRY_LIMIT - 1) {
       await prisma.reminder.update({
         where: { id: reminderId },
-        data: { status: ReminderStatus.FAILED, error: errorMsg },
+        data: { status: ReminderStatus.FAILED, error: errorMsg, errorCode: sendFailureCode(reminder.channel as Channel, thrownCode(err)) },
       });
       await runInAuditContext(JOB_CTX, () => logAudit({
         entityType: EntityType.REMINDER,
         entityId: reminderId,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Recordatorio falló permanentemente después del máximo de reintentos`,
+        message: { key: 'reminderFailedPermanently' },
         affectedFields: [ 'status', 'error' ],
         fieldsBefore: { status: reminder.status },
         fieldsAfter: { status: ReminderStatus.FAILED, error: errorMsg },
@@ -140,7 +141,7 @@ export async function sendReminderWorker([ job ]: Array<{
       entityId: reminderId,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Recordatorio despachado`,
+      message: { key: 'reminderDispatched' },
       affectedFields: [ 'status', 'messageId', 'sentAt' ],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: ReminderStatus.QUEUED, messageId: result.messageSid },
@@ -152,7 +153,8 @@ export async function sendReminderWorker([ job ]: Array<{
         where: { id: reminderId },
         data: {
           status: ReminderStatus.FAILED,
-          error: resolveTwilioError(result.errorCode, result.error ?? 'Dispatch failed'),
+          error: result.error ?? 'Dispatch failed',
+          errorCode: sendFailureCode(reminder.channel as Channel, result.errorCode),
         },
       });
       await runInAuditContext(JOB_CTX, () => logAudit({
@@ -160,7 +162,7 @@ export async function sendReminderWorker([ job ]: Array<{
         entityId: reminderId,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Recordatorio falló permanentemente después del máximo de reintentos`,
+        message: { key: 'reminderFailedPermanently' },
         affectedFields: [ 'status', 'error' ],
         fieldsBefore: { status: reminder.status },
         fieldsAfter: { status: ReminderStatus.FAILED, error: result.error },

@@ -32,7 +32,12 @@ const audited = (document: MedicalDocumentDto | null) => {
 type Change = (tx: TransactionClient) => Promise<{ before: MedicalDocumentDto | null; after: MedicalDocumentDto | null }>;
 
 /** Runs one attachment change under the record lock, with its audit row on the same transaction. */
-function changeDocument(recordId: string, userId: string, action: string, change: Change) {
+function changeDocument(
+  recordId: string,
+  userId: string,
+  action: 'documentAdded' | 'documentRenamed' | 'documentReplaced' | 'documentDeleted',
+  change: Change,
+) {
   return prisma.$transaction(async (tx) => {
     await lockRecord(tx, recordId);
     const record = await ownRecord(tx, recordId, userId);
@@ -43,7 +48,7 @@ function changeDocument(recordId: string, userId: string, action: string, change
       entityId: recordId,
       userId,
       actionType: ActionType.UPDATE,
-      description: `Documento ${action} en la historia clínica de ${record.name}`,
+      message: { key: action, params: { patient: record.name ?? '' } },
       affectedFields: [ 'documents' ],
       fieldsBefore: audited(before),
       fieldsAfter: audited(after),
@@ -57,7 +62,7 @@ function changeDocument(recordId: string, userId: string, action: string, change
 export const medicalDocumentService = {
   async upload(recordId: string, dto: DocumentFileDto, userId: string): Promise<MedicalDocumentDto> {
     const file = readUpload(dto.data);
-    const created = await changeDocument(recordId, userId, 'agregado', async (tx) => ({
+    const created = await changeDocument(recordId, userId, 'documentAdded', async (tx) => ({
       before: null,
       after: await tx.medicalDocument.create({
         data: { medicalRecordId: recordId, name: dto.name, ...file },
@@ -81,7 +86,7 @@ export const medicalDocumentService = {
     await ownRecord(prisma, recordId, userId);
     const current = await ownDocument(prisma, recordId, documentId);
     if (current.name === name) return current;
-    const renamed = await changeDocument(recordId, userId, 'renombrado', async (tx) => ({
+    const renamed = await changeDocument(recordId, userId, 'documentRenamed', async (tx) => ({
       before: await ownDocument(tx, recordId, documentId),
       after: await tx.medicalDocument.update({ where: { id: documentId }, data: { name }, select: documentMetadataSelect }),
     }));
@@ -90,7 +95,7 @@ export const medicalDocumentService = {
 
   async replace(recordId: string, documentId: string, dto: DocumentFileDto, userId: string): Promise<MedicalDocumentDto> {
     const file = readUpload(dto.data);
-    const replaced = await changeDocument(recordId, userId, 'reemplazado', async (tx) => ({
+    const replaced = await changeDocument(recordId, userId, 'documentReplaced', async (tx) => ({
       before: await ownDocument(tx, recordId, documentId),
       after: await tx.medicalDocument.update({
         where: { id: documentId },
@@ -102,7 +107,7 @@ export const medicalDocumentService = {
   },
 
   async delete(recordId: string, documentId: string, userId: string): Promise<{ id: string }> {
-    await changeDocument(recordId, userId, 'eliminado', async (tx) => {
+    await changeDocument(recordId, userId, 'documentDeleted', async (tx) => {
       const before = await ownDocument(tx, recordId, documentId);
       await tx.medicalDocument.delete({ where: { id: documentId }, select: { id: true } });
       return { before, after: null };

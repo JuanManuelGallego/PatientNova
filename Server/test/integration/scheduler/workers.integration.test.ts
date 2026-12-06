@@ -143,7 +143,7 @@ describe('trackDeliveryWorker (integration)', () => {
 
     const r = await prisma.reminder.findUnique({ where: { id: stale.id } });
     expect(r!.status).toBe(ReminderStatus.FAILED);
-    expect(r!.error).toBeTruthy();
+    expect(r!.errorCode).toBe('delivery:timeout');
     expect(dispatchMock).toHaveBeenCalledWith(Channel.WHATSAPP, expect.objectContaining({
       to: '+57300123456',
       contentVariables: { '1': 'Test User', '2': 'Maria Garcia' },
@@ -196,7 +196,7 @@ describe('trackDeliveryWorker (integration)', () => {
   });
 
   it('polls Twilio and marks a failed reminder FAILED', async () => {
-    (getMessageStatus as any).mockResolvedValueOnce({ sid: 'SMpoll2', status: 'failed' });
+    (getMessageStatus as any).mockResolvedValueOnce({ sid: 'SMpoll2', status: 'failed', errorCode: 63024, errorMessage: 'not a WhatsApp user' });
     await prisma.user.update({
       where: { id: userId },
       data: { reminderActive: true, whatsappNumber: '+57300123456' },
@@ -219,7 +219,8 @@ describe('trackDeliveryWorker (integration)', () => {
 
     const r = await prisma.reminder.findUnique({ where: { id: queued.id } });
     expect(r!.status).toBe(ReminderStatus.FAILED);
-    expect(r!.error).toBeTruthy();
+    expect(r!.error).toBe('not a WhatsApp user');
+    expect(r!.errorCode).toBe('twilio:63024');
     expect(dispatchMock).toHaveBeenCalledWith(Channel.WHATSAPP, expect.objectContaining({
       to: '+57300123456',
       contentVariables: { '1': 'Test User', '2': 'Maria Garcia' },

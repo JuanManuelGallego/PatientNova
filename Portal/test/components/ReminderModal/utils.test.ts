@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   computeAutoFilledVariables,
   buildPreview,
-  buildMessageBody,
+  buildMessage,
   selectTemplateForAppointment,
   templateKeysFor,
   WELCOME_TEMPLATE_KEY,
@@ -361,26 +361,34 @@ describe("real email texts", () => {
   const email = (key: string) => {
     const template = TWILIO_CONFIG[key]!;
     const vars = Object.fromEntries(template.variables.map((v) => [ v.key, `v${v.key}` ]));
-    return buildMessageBody(template, vars, Channel.EMAIL, url);
+    return buildMessage(template, vars, Channel.EMAIL, url);
   };
 
   it("sends the consent document as a link with its own subject, never as an attachment", () => {
-    expect(email("PATIENT_CONSENT_DOCUMENT")).toBe(
-      "Asunto: Documento de consentimiento\n\n¡Hola v1!\n\n"
-      + `Por favor, descarga y completa el documento de consentimiento antes de tu próxima consulta con v2:\n${url}\n\n¡Muchas gracias!`,
-    );
+    expect(email("PATIENT_CONSENT_DOCUMENT")).toEqual({
+      subject: "Documento de consentimiento",
+      body: "¡Hola v1!\n\n"
+        + `Por favor, descarga y completa el documento de consentimiento antes de tu próxima consulta con v2:\n${url}\n\n¡Muchas gracias!`,
+    });
+  });
+
+  it("takes the subject of a template whose text starts with one", () => {
+    const { subject, body } = email("PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_PRESENTIAL");
+    expect(subject).toBe("Recordatorio de cita");
+    expect(body.startsWith("Buen día v1,")).toBe(true);
   });
 
   it("lays the payment reminder out in paragraphs with one bank detail per line", () => {
-    expect(email("PATIENT_PAYMENT_REMINDER")).toBe(
-      "Asunto: Recordatorio de pago\n\n¡Hola v1!\n\nTe recordamos que tienes un pago pendiente de $v2.\n\n"
+    expect(email("PATIENT_PAYMENT_REMINDER").subject).toBe("Recordatorio de pago");
+    expect(email("PATIENT_PAYMENT_REMINDER").body).toBe(
+      "¡Hola v1!\n\nTe recordamos que tienes un pago pendiente de $v2.\n\n"
       + "Puedes cancelar con los datos siguientes:\n\n"
       + "Banco: v3\nNúmero de cuenta: v4\nA nombre de: v5\nCédula: v6\nLlave: v7\n\n¡Muchas gracias!",
     );
   });
 
   it("previews the welcome in paragraphs with the link on its own line", () => {
-    const text = email("PATIENT_WELCOME_MESSAGE");
+    const text = email("PATIENT_WELCOME_MESSAGE").body;
     expect(text).toContain("\n\nBanco: v3\nNúmero de cuenta: v4\n");
     expect(text).toContain(`primera consulta:\n${url}\n\n¡Muchas gracias!`);
   });
@@ -403,20 +411,20 @@ describe("buildMessageBody with an email/SMS text", () => {
 
   it("writes the link into the text on email and SMS, without appending it again", () => {
     for (const channel of [ Channel.EMAIL, Channel.SMS ]) {
-      expect(buildMessageBody(welcome, vars, channel, url)).toBe(`Hola Lucia, descarga el documento: ${url} Gracias`);
+      expect(buildMessage(welcome, vars, channel, url).body).toBe(`Hola Lucia, descarga el documento: ${url} Gracias`);
     }
   });
 
   it("keeps the WhatsApp template on WhatsApp", () => {
-    expect(buildMessageBody(welcome, vars, Channel.WHATSAPP, url)).toBe("Hola Lucia, documento adjunto.");
+    expect(buildMessage(welcome, vars, Channel.WHATSAPP, url)).toEqual({ subject: null, body: "Hola Lucia, documento adjunto." });
   });
 
   it("opens only the email with the template's subject line", () => {
     const withSubject = { ...welcome, emailSubject: "Documento" };
-    expect(buildMessageBody(withSubject, vars, Channel.EMAIL, url))
-      .toBe(`Asunto: Documento\n\nHola Lucia, descarga el documento: ${url} Gracias`);
-    expect(buildMessageBody(withSubject, vars, Channel.SMS, url)).toBe(`Hola Lucia, descarga el documento: ${url} Gracias`);
-    expect(buildMessageBody(withSubject, vars, Channel.WHATSAPP, url)).toBe("Hola Lucia, documento adjunto.");
+    expect(buildMessage(withSubject, vars, Channel.EMAIL, url))
+      .toEqual({ subject: "Documento", body: `Hola Lucia, descarga el documento: ${url} Gracias` });
+    expect(buildMessage(withSubject, vars, Channel.SMS, url)).toEqual({ subject: null, body: `Hola Lucia, descarga el documento: ${url} Gracias` });
+    expect(buildMessage(withSubject, vars, Channel.WHATSAPP, url)).toEqual({ subject: null, body: "Hola Lucia, documento adjunto." });
   });
 });
 

@@ -4,12 +4,14 @@ import { withProviderLock } from '../utils/prisma/provider-lock.js';
 import { runInAuditContext } from '../audit-log/audit-log-context.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import { portalActorId } from '../audit-log/audit-actors.js';
+import { ERASED_ACTOR_KEY, ERASED_MESSAGE_KEY } from '../audit-log/audit-message.js';
 
 export const ERASED_TEXT = '[Contenido suprimido]';
 
 const PRIVACY_OPERATOR = {
   actorId: 'privacy-operator',
   actorDisplayName: 'Operador de privacidad',
+  actorKey: 'privacyOperator' as const,
   source: ActionSource.JOB,
 };
 const ERASED_ACTOR = 'suprimido';
@@ -81,10 +83,13 @@ async function findAuditRows(tx: TransactionClient, patientId: string, patient: 
       orderBy: { id: 'asc' },
       take: AUDIT_BATCH,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      select: { id: true, entityId: true, actorId: true, portalPatientId: true, description: true, fieldsBefore: true, fieldsAfter: true },
+      select: {
+        id: true, entityId: true, actorId: true, portalPatientId: true,
+        description: true, messageParams: true, fieldsBefore: true, fieldsAfter: true,
+      },
     });
     for (const row of rows) {
-      const text = JSON.stringify([ row.description, row.fieldsBefore, row.fieldsAfter ]).toLowerCase();
+      const text = JSON.stringify([ row.description, row.messageParams, row.fieldsBefore, row.fieldsAfter ]).toLowerCase();
       if (
         entityIds.has(row.entityId)
         || row.portalPatientId === patientId
@@ -105,11 +110,12 @@ async function redactAuditRows(tx: TransactionClient, ids: string[]): Promise<vo
   if (ids.length === 0) return;
   await tx.$executeRaw`
     UPDATE "AuditLog"
-    SET "description" = ${ERASED_TEXT}, "fieldsBefore" = NULL, "fieldsAfter" = NULL, "ipAddress" = NULL
+    SET "description" = ${ERASED_TEXT}, "messageKey" = ${ERASED_MESSAGE_KEY}, "messageParams" = NULL,
+      "fieldsBefore" = NULL, "fieldsAfter" = NULL, "ipAddress" = NULL
     WHERE "id" = ANY(${ids}::text[])`;
   await tx.$executeRaw`
     UPDATE "AuditLog"
-    SET "actorId" = ${ERASED_ACTOR}, "actorDisplayName" = ${ERASED_TEXT}, "portalPatientId" = NULL
+    SET "actorId" = ${ERASED_ACTOR}, "actorDisplayName" = ${ERASED_TEXT}, "actorKey" = ${ERASED_ACTOR_KEY}, "portalPatientId" = NULL
     WHERE "id" = ANY(${ids}::text[]) AND "source" = 'PUBLIC_PORTAL'`;
 }
 
@@ -159,7 +165,7 @@ export async function erasePatient(patientId: string, options: { confirm?: boole
       entityId: patientId,
       userId: patient.userId,
       actionType: ActionType.DELETE,
-      description: 'Paciente suprimido por solicitud de datos personales',
+      message: { key: 'patientErased' },
       affectedFields: [],
       tx,
       required: true,

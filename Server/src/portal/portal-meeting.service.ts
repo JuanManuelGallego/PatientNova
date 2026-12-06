@@ -60,7 +60,7 @@ export async function markNeedsLink(appointmentId: string, reason: string): Prom
       entityId: appointmentId,
       userId: appt.userId,
       actionType: ActionType.UPDATE,
-      description: 'Enlace de videollamada pendiente: el profesional debe agregarlo',
+      message: { key: 'meetingLinkNeeded' },
       affectedFields: [ 'meetingStatus' ],
       fieldsBefore: { meetingStatus: MeetingStatus.PENDING },
       fieldsAfter: { meetingStatus: MeetingStatus.NEEDS_LINK },

@@ -2,13 +2,13 @@ import { fromPrisma } from 'pg-boss';
 import { AdminStatus, AppointmentStatus, Channel, MeetingStatus } from '../../generated/prisma/enums.js';
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
 import { config } from '../utils/config/config.js';
-import { WHATSAPP_TEMPLATES } from '../twilio/whatsapp-templates.js';
+import { whatsappTemplates } from '../twilio/whatsapp-templates.js';
 import { logger } from '../utils/api/logger.js';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { dispatchMessage, type DispatchOpts } from '../scheduler/dispatch.js';
 import { ACTIVE_STATUSES } from '../appointments/appointment-status.js';
 import { formatDate, formatTime, formatWhen } from '../i18n/format.js';
-import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
+import { messages } from '../i18n/messages.js';
 import { providerDisplayName } from '../public-booking/public-booking.service.js';
 import { bookingUrl } from '../booking-settings/booking-settings.service.js';
 import { patientRouteSelect, resolvePatientRoute } from './patient-route.js';
@@ -72,7 +72,7 @@ async function loadAppointment(appointmentId: string) {
       appointmentLocation: { select: { name: true, address: true, isVirtual: true } },
       user: {
         select: {
-          displayName: true, firstName: true, lastName: true, timezone: true, bookingSlug: true,
+          displayName: true, firstName: true, lastName: true, timezone: true, language: true, bookingSlug: true,
           reminderActive: true, reminderChannel: true, whatsappNumber: true, phoneNumber: true, email: true,
           publicPhone: true, publicWhatsapp: true,
         },
@@ -112,6 +112,7 @@ function patientMessage(appt: BookedAppointment, job: BookingNotificationJob): M
   const providerContact = { phone: appt.user.publicPhone, whatsapp: appt.user.publicWhatsapp };
   const links = { providerContact, ...(appointmentsUrl && { appointmentsUrl }) };
   const base = {
+    language: appt.user.language,
     providerName: providerDisplayName(appt.user),
     at: appt.startAt,
     timezone: appt.patientTimezone ?? appt.user.timezone,
@@ -144,33 +145,35 @@ interface ProviderText {
 }
 
 function providerText(appt: BookedAppointment, job: BookingNotificationJob, name: string): ProviderText | null {
-  const tz = appt.user.timezone;
-  const date = formatDate(DEFAULT_LANGUAGE, appt.startAt, tz, true);
-  const time = formatTime(DEFAULT_LANGUAGE, appt.startAt, tz);
-  const when = formatWhen(DEFAULT_LANGUAGE, appt.startAt, tz);
+  const { timezone: tz, language } = appt.user;
+  const m = messages(language).providerNotice;
+  const sids = whatsappTemplates(language);
+  const date = formatDate(language, appt.startAt, tz, true);
+  const time = formatTime(language, appt.startAt, tz);
+  const when = formatWhen(language, appt.startAt, tz);
   switch (job.kind) {
     case 'provider-cancel-notice':
       return {
-        subject: 'Cita cancelada en línea',
-        lines: [ `Un paciente canceló en línea su cita del ${when}; ese horario quedó libre en tu agenda.` ],
-        contentSid: WHATSAPP_TEMPLATES.portalCancelSid,
+        subject: m.cancelled.subject,
+        lines: m.cancelled.lines(when),
+        contentSid: sids.portalCancelSid,
         contentVariables: { '1': name, '2': date, '3': time },
       };
     case 'provider-reschedule-notice': {
       if (!job.previousStartAt) return null;
-      const previous = formatWhen(DEFAULT_LANGUAGE, new Date(job.previousStartAt), tz);
+      const previous = formatWhen(language, new Date(job.previousStartAt), tz);
       return {
-        subject: 'Cita reprogramada en línea',
-        lines: [ 'Un paciente reprogramó en línea una cita.', `Antes: ${previous}`, `Ahora: ${when}` ],
-        contentSid: WHATSAPP_TEMPLATES.portalRescheduleSid,
+        subject: m.rescheduled.subject,
+        lines: m.rescheduled.lines(previous, when),
+        contentSid: sids.portalRescheduleSid,
         contentVariables: { '1': name, '2': previous, '3': date, '4': time },
       };
     }
     default:
       return {
-        subject: 'Nueva cita reservada en línea',
-        lines: [ `Tienes una nueva cita reservada en línea: ${when}` ],
-        contentSid: WHATSAPP_TEMPLATES.portalBookingSid,
+        subject: m.booked.subject,
+        lines: m.booked.lines(when),
+        contentSid: sids.portalBookingSid,
         contentVariables: { '1': name, '2': date, '3': time },
       };
   }
@@ -204,14 +207,9 @@ function providerMessage(appt: BookedAppointment, job: BookingNotificationJob): 
   if (channel === Channel.WHATSAPP) {
     return { channel, opts: { to, contentSid: text.contentSid, contentVariables: text.contentVariables } };
   }
-  const body = [
-    `Hola, ${name}.`,
-    '',
-    ...text.lines,
-    '',
-    `Revísala en PatientNova: ${config.portal.url}/calendar`,
-  ].join('\n');
-  return { channel, opts: { to, body, ...(channel === Channel.EMAIL && { subject: text.subject }) } };
+  const m = messages(user.language).providerNotice;
+  const body = [ m.hello(name), '', ...text.lines, '', m.review(`${config.portal.url}/calendar`) ].join('\n');
+  return { channel, opts: { to, body, ...(channel === Channel.EMAIL && { subject: text.subject, language: user.language }) } };
 }
 
 export async function deliverBookingNotification(job: BookingNotificationJob): Promise<void> {

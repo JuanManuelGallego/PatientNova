@@ -3,6 +3,7 @@ import { sendSms, sendWhatsApp } from "../twilio/client.js";
 import { sendEmail } from "../brevo/email-client.js";
 import type { EmailAttachment, NotificationResult } from "../twilio/types.ts";
 import { logger } from "../utils/api/logger.ts";
+import type { Language } from "../i18n/languages.ts";
 
 export interface DispatchOpts {
   to: string;
@@ -12,6 +13,8 @@ export interface DispatchOpts {
   providerName?: string;
   /** EMAIL only. */
   attachments?: EmailAttachment[];
+  /** EMAIL only, see `SendEmailRequest.language`. */
+  language?: Language;
   contentSid?: string | null;
   contentVariables?: Record<string, string> | undefined
 };
@@ -30,7 +33,7 @@ export async function dispatchMessage(channel: Channel, opts: DispatchOpts): Pro
 
     case Channel.EMAIL:
       return sendEmail({
-        to: opts.to, body: opts.body!, subject: opts.subject ?? null, providerName: opts.providerName, attachments: opts.attachments,
+        to: opts.to, body: opts.body!, subject: opts.subject ?? null, providerName: opts.providerName, attachments: opts.attachments, language: opts.language,
       });
 
     default:

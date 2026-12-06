@@ -20,10 +20,11 @@ import { TWILIO_CONFIG } from "@/src/utils/twilioConfig";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { ERR_MSG_EMPTY } from "@/src/constants/ui";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
+import { useTranslations } from "next-intl";
 import { validateEmail, validatePhoneNumber } from "@/src/utils/DataValidator";
 import {
   computeAutoFilledVariables,
-  buildMessageBody,
+  buildMessage,
   linksConsentDocument,
   selectTemplateForAppointment,
   templateKeysFor,
@@ -94,10 +95,12 @@ const [ form, setForm ] = useState<ReminderForm>({
   const missingConsentType = selectedPatient && linksConsentDocument(selectedTemplate) && !consentUrl
     ? patientTypes.find((t) => t.id === selectedPatient.patientTypeId)?.name ?? ""
     : null;
-  const preview = useMemo(
-    () => buildMessageBody(selectedTemplate, form.contentVariables, channel, consentUrl),
+  const tModal = useTranslations("ReminderModal");
+  const message = useMemo(
+    () => buildMessage(selectedTemplate, form.contentVariables, channel, consentUrl),
     [ selectedTemplate, form.contentVariables, channel, consentUrl ],
   );
+  const preview = message.subject ? `${tModal("subjectLine", { subject: message.subject })}\n\n${message.body}` : message.body;
 
   const channelAvailable =
     (channel === Channel.WHATSAPP && !!selectedPatient?.whatsappNumber) ||
@@ -261,8 +264,9 @@ const [ form, setForm ] = useState<ReminderForm>({
         contentVariables: form.contentVariables,
       }),
       ...((channel === Channel.SMS || channel === Channel.EMAIL) && {
-        body: preview,
+        body: message.body,
       }),
+      ...(message.subject && { subject: message.subject }),
       patientId: form.patientId,
       ...(form.appointmentId && { appointmentId: form.appointmentId }),
     };

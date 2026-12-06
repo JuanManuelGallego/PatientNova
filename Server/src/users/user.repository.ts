@@ -44,7 +44,7 @@ export const userRepository = {
                     timezone: dto.timezone ?? config.defaults.timezone,
                     language: dto.language ?? config.defaults.language,
                 },
-                select: { id: true, defaultPatientTypeId: true },
+                select: { id: true, defaultPatientTypeId: true, language: true },
             }));
             return tx.user.findUniqueOrThrow({ where: { id }, select: userInclude });
         });

@@ -193,8 +193,8 @@ describe('super-admin user endpoints (integration)', () => {
     });
     expect(set!.affectedFields).toEqual(expect.arrayContaining([ 'avatar', 'firstName' ]));
     expect(set!.fieldsBefore).toMatchObject({ avatar: null });
-    expect(set!.fieldsAfter).toMatchObject({ avatar: 'Imagen', firstName: 'Lucía' });
-    expect(cleared!.fieldsBefore).toEqual({ avatar: 'Imagen' });
+    expect(set!.fieldsAfter).toMatchObject({ avatar: true, firstName: 'Lucía' });
+    expect(cleared!.fieldsBefore).toEqual({ avatar: true });
     expect(cleared!.fieldsAfter).toEqual({ avatar: null });
     expect(JSON.stringify(set!.fieldsAfter).length).toBeLessThan(1_000);
   });

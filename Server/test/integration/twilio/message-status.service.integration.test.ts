@@ -27,7 +27,7 @@ async function createQueuedReminder(messageId: string, userId: string, patientId
 }
 
 async function statusOf(id: string) {
-  const r = await prisma.reminder.findUnique({ where: { id }, select: { status: true, error: true } });
+  const r = await prisma.reminder.findUnique({ where: { id }, select: { status: true, error: true, errorCode: true } });
   return r!;
 }
 
@@ -50,6 +50,15 @@ describe('processMessageStatusCallback (integration)', () => {
     const after = await statusOf(r.id);
     expect(after.status).toBe(ReminderStatus.SENT);
     expect(after.error).toBeNull();
+    expect(after.errorCode).toBeNull();
+  });
+
+  it('codes an undelivered message without a Twilio code as a delivery failure', async () => {
+    const r = await createQueuedReminder('SMnocode', userId, patientId);
+
+    await processMessageStatusCallback({ messageSid: 'SMnocode', messageStatus: 'undelivered' });
+
+    expect(await statusOf(r.id)).toMatchObject({ status: ReminderStatus.FAILED, errorCode: 'delivery:failed' });
   });
 
   it('marks a failed message as FAILED and resolves the error', async () => {
@@ -68,8 +77,8 @@ describe('processMessageStatusCallback (integration)', () => {
 
     const after = await statusOf(r.id);
     expect(after.status).toBe(ReminderStatus.FAILED);
-    expect(typeof after.error).toBe('string');
-    expect(after.error!.length).toBeGreaterThan(0);
+    expect(after.error).toBe('undeliverable');
+    expect(after.errorCode).toBe('twilio:30003');
     expect(dispatchMock).toHaveBeenCalledWith(Channel.WHATSAPP, expect.objectContaining({
       to: '+57300123456',
       contentVariables: { '1': 'Test User', '2': 'Maria Garcia' },

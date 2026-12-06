@@ -35,7 +35,7 @@ async function createQueuedEmail(
 }
 
 async function statusOf(id: string) {
-  const r = await prisma.reminder.findUnique({ where: { id }, select: { status: true, error: true } });
+  const r = await prisma.reminder.findUnique({ where: { id }, select: { status: true, error: true, errorCode: true } });
   return r!;
 }
 
@@ -71,6 +71,7 @@ describe('processBrevoEvents (integration)', () => {
     const after = await statusOf(r.id);
     expect(after.status).toBe(ReminderStatus.FAILED);
     expect(after.error).toBe('Email hard_bounce: 550 5.1.1 The email account does not exist');
+    expect(after.errorCode).toBe('email:hard_bounce');
     expect(dispatchMock).toHaveBeenCalledWith(Channel.EMAIL, expect.objectContaining({
       subject: expect.stringContaining('Recordatorio fallido'),
     }));
@@ -81,7 +82,7 @@ describe('processBrevoEvents (integration)', () => {
 
     await processBrevoEvents([ { event, 'message-id': mid(event) } ]);
 
-    expect((await statusOf(r.id)).status).toBe(ReminderStatus.FAILED);
+    expect(await statusOf(r.id)).toMatchObject({ status: ReminderStatus.FAILED, errorCode: `email:${event}` });
   });
 
   it('ignores informational and retryable events (request, deferred, soft_bounce, opened, spam)', async () => {

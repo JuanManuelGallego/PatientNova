@@ -156,7 +156,7 @@ describe('POST /v1/public/providers/:slug/bookings', () => {
     const [ channel, opts ] = mocks.dispatch.mock.calls[0]!;
     expect(channel).toBe(Channel.WHATSAPP);
     expect(opts.to).toBe('+573009998877');
-    expect(opts.contentSid).toBe(WHATSAPP_TEMPLATES.patientPortal.confirmLinkSid);
+    expect(opts.contentSid).toBe(WHATSAPP_TEMPLATES.es.patientPortal.confirmLinkSid);
     expect(opts.contentVariables['4']).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const row = await prisma.bookingRequest.findFirstOrThrow({ where: { userId: provider.id } });
     expect(row).toMatchObject({ contactChannel: Channel.WHATSAPP, verifiedPhone: '+573009998877', email: null });
@@ -309,7 +309,7 @@ describe('POST /v1/public/providers/:slug/bookings', () => {
       const row = await prisma.bookingRequest.findFirstOrThrow({ where: { userId: provider.id } });
       expect(row).toMatchObject({ status: 'CANCELLED', resolvedBy: 'system', confirmationSentAt: null, confirmedAt: null });
       const audits = await prisma.auditLog.findMany({ where: { entityId: row.id } });
-      const released = audits.find((a) => a.description.includes('no se pudo enviar'));
+      const released = audits.find((a) => a.messageKey === 'unconfirmedReleasedLinkNotSent');
       expect(released).toMatchObject({ source: ActionSource.PUBLIC_PORTAL, actorId: PORTAL_ANONYMOUS_ACTOR_ID });
       expect((await startBooking(provider.slug, emailBody(provider, start!))).status).toBe(202);
     }
@@ -364,7 +364,7 @@ describe('POST /v1/public/booking-confirmations/release', () => {
     expect(mocks.dispatch).not.toHaveBeenCalled();
     expect((await startBooking(provider.slug, emailBody(provider, start!))).status).toBe(202);
     const audits = await prisma.auditLog.findMany({ where: { userId: provider.id } });
-    expect(audits.some((a) => a.description.includes('liberada'))).toBe(true);
+    expect(audits.some((a) => a.messageKey === 'unconfirmedReleasedByPatient')).toBe(true);
     expect((await release(res.body.data.releaseToken)).status).toBe(404);
   });
 

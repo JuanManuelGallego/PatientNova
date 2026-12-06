@@ -1,9 +1,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { ActionSource } from '../../generated/prisma/enums.js';
+import type { AuditActorKey } from './audit-message.js';
 
 export interface AuditContext {
   actorId: string;
   actorDisplayName: string;
+  /** A catalog actor (`auditActors`), read in the viewer's language; `actorDisplayName` is then its parameter. */
+  actorKey?: AuditActorKey | undefined;
   ipAddress?: string | undefined;
   userId?: string | undefined;
   source?: ActionSource | undefined;

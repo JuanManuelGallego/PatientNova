@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { e164OrEmpty, strongPassword } from '../utils/validation/middleware.js';
 import { includeDeletedQuery } from '../utils/validation/schemas.js';
 import { isValidIANATimezone } from '../utils/time/time-utils.ts';
+import { isAvailableLanguage } from '../i18n/available-languages.js';
+
+const availableLanguage = z.enum(Language).refine(isAvailableLanguage, 'Language not available yet');
 
 export const updateUserSchema = z.object({
     firstName: z.string().min(1).max(100).optional(),
@@ -20,7 +23,7 @@ export const updateUserSchema = z.object({
         tz => !tz || isValidIANATimezone(tz),
         { message: 'Invalid IANA timezone identifier' }
     ),
-    language: z.enum(Language).optional(),
+    language: availableLanguage.optional(),
     bankName: z.string().max(120).optional(),
     accountNumber: z.string().max(120).optional(),
     nationalId: z.string().max(120).optional(),
@@ -46,7 +49,7 @@ export const superAdminUpdateUserSchema = z.object({
         tz => !tz || isValidIANATimezone(tz),
         { message: 'Invalid IANA timezone identifier' }
     ),
-    language: z.enum(Language).optional(),
+    language: availableLanguage.optional(),
     bankName: z.string().max(120).optional(),
     accountNumber: z.string().max(120).optional(),
     nationalId: z.string().max(120).optional(),
@@ -73,7 +76,7 @@ export const createUserSchema = z.object({
         tz => !tz || isValidIANATimezone(tz),
         { message: 'Invalid IANA timezone identifier' }
     ),
-    language: z.enum(Language).optional(),
+    language: availableLanguage.optional(),
     bankName: z.string().max(120).optional(),
     accountNumber: z.string().max(120).optional(),
     nationalId: z.string().max(120).optional(),

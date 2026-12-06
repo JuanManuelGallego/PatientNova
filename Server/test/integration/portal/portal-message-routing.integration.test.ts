@@ -62,17 +62,17 @@ async function appointmentFor(provider: LiveProvider, patientId: string, daysAhe
 }
 
 const PATIENT_KINDS: { kind: BookingNotificationKind; prepare?: (id: string) => Promise<unknown>; job?: object; sid: string }[] = [
-  { kind: 'patient-confirmation', sid: WHATSAPP_TEMPLATES.patientPortal.confirmationSid },
+  { kind: 'patient-confirmation', sid: WHATSAPP_TEMPLATES.es.patientPortal.confirmationSid },
   {
     kind: 'patient-cancellation',
     prepare: (id) => prisma.appointment.update({ where: { id }, data: { status: 'CANCELLED' } }),
-    sid: WHATSAPP_TEMPLATES.patientPortal.cancelSid,
+    sid: WHATSAPP_TEMPLATES.es.patientPortal.cancelSid,
   },
-  { kind: 'patient-reschedule', job: { previousStartAt: new Date(Date.now() + 86_400_000).toISOString() }, sid: WHATSAPP_TEMPLATES.patientPortal.rescheduleSid },
+  { kind: 'patient-reschedule', job: { previousStartAt: new Date(Date.now() + 86_400_000).toISOString() }, sid: WHATSAPP_TEMPLATES.es.patientPortal.rescheduleSid },
   {
     kind: 'patient-meeting-link',
     prepare: (id) => prisma.appointment.update({ where: { id }, data: { meetingUrl: 'https://meet.google.com/abc', meetingStatus: 'READY' } }),
-    sid: WHATSAPP_TEMPLATES.appointmentMeetingLinkSid,
+    sid: WHATSAPP_TEMPLATES.es.appointmentMeetingLinkSid,
   },
 ];
 

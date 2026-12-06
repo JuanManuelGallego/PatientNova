@@ -96,6 +96,7 @@ model Reminder {
 
   status     ReminderStatus @default(PENDING)
   error      String?
+  errorCode  String?
   retryCount Int            @default(0)
 
   sendMode  ReminderMode
@@ -795,13 +796,16 @@ model AuditLog {
   userId            String
 
   actorId           String
-  actorDisplayName  String 
+  actorDisplayName  String
+  actorKey          String?
   eventTimeUtc      DateTime  @default(now())
   entityType        EntityType
   entityId          String
   actionType        ActionType
   source            ActionSource
-  description       String
+  description       String?
+  messageKey        String?
+  messageParams     Json?
   affectedFields    String[]
   fieldsBefore      Json?
   fieldsAfter       Json?

@@ -3,6 +3,7 @@ import { getAuditContext } from './audit-log-context.js';
 import { auditLogService } from './audit-log.service.js';
 import { EntityType, ActionType, ActionSource } from '../../generated/prisma/enums';
 import type { TransactionClient } from '../utils/prisma/prisma-client.js';
+import type { AuditActorKey, AuditMessage } from './audit-message.js';
 
 export function computeDiff(
   before: Record<string, unknown>,
@@ -30,20 +31,25 @@ export function computeDiff(
   };
 }
 
-type AuditEntryOverrides = Omit<Partial<CreateAuditLogDto>, 'userId'> & Pick<CreateAuditLogDto, 'userId'>;
+type AuditEntryOverrides = Omit<Partial<CreateAuditLogDto>, 'userId' | 'description' | 'messageKey' | 'messageParams' | 'actorKey'>
+  & Pick<CreateAuditLogDto, 'userId'>
+  & { message?: AuditMessage; actorKey?: AuditActorKey | null };
 
-export function buildAuditEntry(overrides: AuditEntryOverrides): CreateAuditLogDto {
+export function buildAuditEntry({ message, ...overrides }: AuditEntryOverrides): CreateAuditLogDto {
   const ctx = getAuditContext();
+  const ownActor = overrides.actorId !== undefined || overrides.actorDisplayName !== undefined;
   const source = overrides.source ?? ctx?.source ?? (ctx ? ActionSource.API : ActionSource.JOB);
   const portalPatientId = ctx?.portalPatientId
     ?? (source === ActionSource.PUBLIC_PORTAL && overrides.entityType === EntityType.PATIENT ? overrides.entityId : undefined);
   return {
     actorId: ctx?.actorId ?? 'system',
     actorDisplayName: ctx?.actorDisplayName ?? 'Sistema',
+    actorKey: ownActor ? null : ctx ? ctx.actorKey ?? null : 'system',
     entityType: EntityType.USER,
     entityId: '',
     actionType: ActionType.CREATE,
-    description: '',
+    messageKey: message?.key ?? null,
+    messageParams: message?.params ?? null,
     ...overrides,
     source,
     affectedFields: overrides.affectedFields ?? [],
@@ -57,10 +63,11 @@ export async function logAudit(params: {
   entityType: EntityType;
   entityId: string;
   actionType: ActionType;
-  description: string;
+  message: AuditMessage;
   source?: ActionSource;
   actorId?: string;
   actorDisplayName?: string;
+  actorKey?: AuditActorKey;
   affectedFields?: string[];
   fieldsBefore?: Record<string, unknown> | null;
   fieldsAfter?: Record<string, unknown> | null;

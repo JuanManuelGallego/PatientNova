@@ -28,6 +28,8 @@ import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { config } from '../utils/config/config.ts';
 import { renderAppointmentReminder } from './appointment-reminder.renderer.ts';
+import type { Language } from '../i18n/languages.ts';
+import { messages } from '../i18n/messages.ts';
 import { deliverPortalNotificationsNow, enqueuePortalNotifications, type PortalEvent } from '../portal/portal-booking-notifications.js';
 
 const REMINDER_QUEUE = 'send-reminder';
@@ -104,15 +106,17 @@ async function validateReminder(
 interface ReminderContext {
   doctorName: string;
   timezone: string;
+  language: Language;
 }
 
 async function getReminderContext(tx: TransactionClient, userId: string): Promise<ReminderContext> {
   const user = await tx.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { displayName: true, firstName: true, lastName: true, timezone: true },
+    select: { displayName: true, firstName: true, lastName: true, timezone: true, language: true },
   });
-  const doctorName = user.displayName ?? ([user.firstName, user.lastName].filter(Boolean).join(' ') || 'su profesional de salud');
-  return { doctorName, timezone: user.timezone };
+  const doctorName = user.displayName
+    ?? ([user.firstName, user.lastName].filter(Boolean).join(' ') || messages(user.language).reminder.providerFallback);
+  return { doctorName, timezone: user.timezone, language: user.language };
 }
 
 async function renderLinkedReminder(
@@ -120,7 +124,7 @@ async function renderLinkedReminder(
   context: ReminderContext,
   tx: TransactionClient,
 ): Promise<AppointmentWithRelations> {
-  const payload = renderAppointmentReminder(appointment, context.doctorName, appointment.patientTimezone ?? context.timezone);
+  const payload = renderAppointmentReminder(appointment, context.doctorName, appointment.patientTimezone ?? context.timezone, context.language);
   if (!appointment.reminder || !payload) return appointment;
   await tx.reminder.update({ where: { id: appointment.reminder.id }, data: payload });
   return { ...appointment, reminder: { ...appointment.reminder, ...payload } };
@@ -131,7 +135,7 @@ async function createLinkedReminder(
   patientId: string,
   userId: string,
   patientName: string,
-  auditDescriptionPrefix: string,
+  via: 'create' | 'update' | 'reschedule',
   tx: TransactionClient,
 ): Promise<Reminder> {
   const createdReminder = await tx.reminder.create({
@@ -154,7 +158,7 @@ async function createLinkedReminder(
     entityId: createdReminder.id,
     userId,
     actionType: ActionType.CREATE,
-    description: `Recordatorio creado para el paciente ${patientName} via ${auditDescriptionPrefix}`,
+    message: { key: 'reminderCreatedWith', params: { patient: patientName, via } },
     affectedFields: [ 'channel', 'to', 'sendMode', 'contentSid', 'contentVariables', 'sendAt', 'status', 'body', 'patientId' ],
     fieldsAfter: {
       channel: createdReminder.channel,
@@ -200,7 +204,7 @@ async function handleReminderUpdate(
       entityId: existing.reminder.id,
       userId,
       actionType: ActionType.UPDATE,
-      description: 'Recordatorio desvinculado de la cita reprogramada (se vincula uno nuevo)',
+      message: { key: 'reminderUnlinkedRescheduled' },
       affectedFields: [ 'appointmentId' ],
       fieldsBefore: { appointmentId: existing.id },
       fieldsAfter: { appointmentId: null },
@@ -213,7 +217,7 @@ async function handleReminderUpdate(
       existing.patientId,
       userId,
       `${existing.patient.name} ${existing.patient.lastName}`,
-      'reprogramación de cita',
+      'reschedule',
       tx,
     );
     return { reminderId: createdReminder.id, reminder: createdReminder };
@@ -231,7 +235,7 @@ async function handleReminderUpdate(
         entityId: existing.reminder.id,
         userId,
         actionType: ActionType.UPDATE,
-        description: `Recordatorio cancelado para el paciente ${existing.patient.name} ${existing.patient.lastName} via actualización de cita`,
+        message: { key: 'reminderCancelledWithAppointment', params: { patient: `${existing.patient.name} ${existing.patient.lastName}` } },
         affectedFields: [ 'status' ],
         fieldsBefore: { status: existing.reminder.status },
         fieldsAfter: { status: ReminderStatus.CANCELLED },
@@ -252,7 +256,7 @@ async function handleReminderUpdate(
       existing.patientId,
       userId,
       `${existing.patient.name} ${existing.patient.lastName}`,
-      'actualización de cita',
+      'update',
       tx,
     );
     return { reminderId: createdReminder.id, reminder: createdReminder };
@@ -280,7 +284,7 @@ async function handleReminderUpdate(
         entityId: existing.reminder.id,
         userId,
         actionType: ActionType.UPDATE,
-        description: `Recordatorio actualizado para el paciente ${existing.patient.name} ${existing.patient.lastName} via actualización de cita`,
+        message: { key: 'reminderUpdatedWithAppointment', params: { patient: `${existing.patient.name} ${existing.patient.lastName}` } },
         ...diff,
         tx,
         required: true,
@@ -359,7 +363,7 @@ export async function cancelLinkedReminder(tx: TransactionClient, appointmentId:
     entityId: reminder.id,
     userId,
     actionType: ActionType.UPDATE,
-    description: 'Recordatorio cancelado porque la cita fue cancelada',
+    message: { key: 'reminderCancelledAppointmentCancelled' },
     affectedFields: [ 'status' ],
     fieldsBefore: { status: ReminderStatus.PENDING },
     fieldsAfter: { status: ReminderStatus.CANCELLED },
@@ -409,7 +413,7 @@ export async function createWithin(
         dto.patientId,
         userId,
         `${patient.name} ${patient.lastName}`,
-        'creación de cita',
+        'create',
         tx,
       );
 
@@ -430,7 +434,7 @@ export async function createWithin(
        entityId: created.id,
        userId,
        actionType: ActionType.CREATE,
-      description: `Cita creada para el paciente ${patient.name} ${patient.lastName}`,
+      message: { key: 'appointmentCreated', params: { patient: `${patient.name} ${patient.lastName}` } },
       affectedFields: Object.keys(dto),
       fieldsAfter: {
         patientId: created.patientId,
@@ -461,7 +465,7 @@ export async function createWithin(
          entityId: linkedReminder.id,
          userId,
          actionType: ActionType.UPDATE,
-        description: `Recordatorio vinculado a la cita del paciente ${patient.name} ${patient.lastName}`,
+        message: { key: 'reminderLinked', params: { patient: `${patient.name} ${patient.lastName}` } },
         affectedFields: [ 'appointmentId' ],
         fieldsBefore: { appointmentId: null },
         fieldsAfter: { appointmentId: created.id },
@@ -575,7 +579,7 @@ export async function updateWithin(
     entityId: id,
     userId,
     actionType: ActionType.UPDATE,
-    description: `Cita actualizada para el paciente ${updated.patient.name} ${updated.patient.lastName}`,
+    message: { key: 'appointmentUpdated', params: { patient: `${updated.patient.name} ${updated.patient.lastName}` } },
     ...diff,
     tx,
     required: true,
@@ -593,7 +597,7 @@ export async function updateWithin(
        entityId: newlyLinkedReminder.id,
        userId,
        actionType: ActionType.UPDATE,
-      description: `Recordatorio vinculado a la cita del paciente ${updated.patient.name} ${updated.patient.lastName}`,
+      message: { key: 'reminderLinked', params: { patient: `${updated.patient.name} ${updated.patient.lastName}` } },
       affectedFields: [ 'appointmentId' ],
       fieldsBefore: { appointmentId: null },
       fieldsAfter: { appointmentId: id },
@@ -718,7 +722,7 @@ export const appointmentService = {
         entityId: id,
         userId,
         actionType: ActionType.UPDATE,
-        description: `Estado de la cita cambiado de ${appt.status} a ${status} para el paciente ${updated.patient.name} ${updated.patient.lastName}`,
+        message: { key: 'appointmentStatusChanged', params: { patient: `${updated.patient.name} ${updated.patient.lastName}`, from: appt.status, to: status } },
         affectedFields: [ 'status' ],
         fieldsBefore: { status: appt.status },
         fieldsAfter: { status },
@@ -746,7 +750,7 @@ export const appointmentService = {
         entityId: id,
         userId,
         actionType: ActionType.UPDATE,
-        description: `Cita del paciente ${updated.patient.name} ${updated.patient.lastName} marcada como pagada`,
+        message: { key: 'appointmentPaid', params: { patient: `${updated.patient.name} ${updated.patient.lastName}` } },
         affectedFields: [ 'paid' ],
         fieldsBefore: { paid: false },
         fieldsAfter: { paid: true },
@@ -765,7 +769,7 @@ export const appointmentService = {
         entityId: id,
         userId,
         actionType: ActionType.DELETE,
-        description: `Cita eliminada para el paciente ${deleted.patient.name} ${deleted.patient.lastName}`,
+        message: { key: 'appointmentDeleted', params: { patient: `${deleted.patient.name} ${deleted.patient.lastName}` } },
         affectedFields: [ 'isDeleted' ],
         fieldsBefore: { isDeleted: false },
         fieldsAfter: { isDeleted: true },
@@ -791,7 +795,7 @@ export const appointmentService = {
         entityId: id,
         userId,
         actionType: ActionType.RESTORE,
-        description: `Cita restaurada para el paciente ${restored.patient.name} ${restored.patient.lastName}`,
+        message: { key: 'appointmentRestored', params: { patient: `${restored.patient.name} ${restored.patient.lastName}` } },
         affectedFields: [ 'isDeleted' ],
         fieldsBefore: { isDeleted: true },
         fieldsAfter: { isDeleted: false },

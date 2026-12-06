@@ -227,7 +227,7 @@ describe('hold overlap backstop and expiry', () => {
     expect(reloaded.status).toBe(BookingRequestStatus.EXPIRED);
     expect(reloaded.resolvedAt).not.toBeNull();
     const audits = await prisma.auditLog.findMany({ where: { entityType: EntityType.BOOKING_REQUEST, entityId: old.id } });
-    expect(audits.map((a) => a.description)).toContain('Solicitud de reserva vencida');
+    expect(audits.map((a) => a.messageKey)).toContain('bookingRequestExpired');
   });
 
   it('creating a hold reports the stale holds it expired', async () => {
@@ -255,7 +255,7 @@ describe('hold overlap backstop and expiry', () => {
 
     // `description` is encrypted at rest, so it cannot be used in `where`.
     const audits = await prisma.auditLog.findMany({ where: { entityType: EntityType.BOOKING_REQUEST, entityId: old.id } });
-    const expiry = audits.find((a) => a.description === 'Solicitud de reserva vencida');
+    const expiry = audits.find((a) => a.messageKey === 'bookingRequestExpired');
     expect(expiry).toMatchObject({ actorId: 'booking-request-expiry', source: ActionSource.JOB, ipAddress: null });
   });
 

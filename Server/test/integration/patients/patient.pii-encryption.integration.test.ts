@@ -225,6 +225,16 @@ describe('sorting by encrypted fields', () => {
     expect(desc.data[ 0 ]!.name).toBe('Zoe');
   });
 
+  it('sorts names by the provider language', async () => {
+    for (const name of [ 'Ñandú', 'Nube', 'Oso' ]) await newPatient({ name, lastName: 'A', email: null, whatsappNumber: null });
+    const names = async () => (await patientRepository.findMany(listPatientsSchema.parse({ orderBy: 'name', order: 'asc' }), userId))
+      .data.map((x) => x.name);
+
+    expect(await names()).toEqual([ 'Nube', 'Ñandú', 'Oso' ]);
+    await prisma.user.update({ where: { id: userId }, data: { language: 'en' } });
+    expect(await names()).toEqual([ 'Ñandú', 'Nube', 'Oso' ]);
+  });
+
   it('puts patients without email last when sorting by email', async () => {
     await newPatient({ email: null, whatsappNumber: null });
     await newPatient({ email: 'b@test.local' });

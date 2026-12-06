@@ -1,4 +1,5 @@
 import type { Channel } from '../../generated/prisma/client.ts';
+import type { Language } from '../i18n/languages.ts';
 
 export interface SendWhatsAppRequest {
   to: string;
@@ -19,6 +20,8 @@ export interface SendEmailRequest {
   /** The professional a patient email comes from; unset on emails to the professional. */
   providerName?: string | undefined;
   attachments?: EmailAttachment[] | undefined;
+  /** The language the email is written in, for its layout (`<html lang>`, button labels, footer, fallback subject). */
+  language?: Language | undefined;
 }
 
 export interface EmailAttachment {

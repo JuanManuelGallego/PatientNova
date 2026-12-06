@@ -114,7 +114,7 @@ describe('buildAuditEntry', () => {
       entityType: 'PATIENT',
       entityId: 'p-1',
       actionType: 'CREATE',
-      description: 'Created patient',
+      message: { key: 'patientCreated', params: { patient: 'Ana Ruiz' } },
       userId: 'owner-1',
     });
     expect(entry.actorId).toBe('system');
@@ -123,7 +123,9 @@ describe('buildAuditEntry', () => {
     expect(entry.entityId).toBe('p-1');
     expect(entry.actionType).toBe('CREATE');
     expect(entry.source).toBe('JOB');
-    expect(entry.description).toBe('Created patient');
+    expect(entry.actorKey).toBe('system');
+    expect(entry.messageKey).toBe('patientCreated');
+    expect(entry.messageParams).toEqual({ patient: 'Ana Ruiz' });
     expect(entry.userId).toBe('owner-1');
     expect(entry.affectedFields).toEqual([]);
   });
@@ -136,7 +138,7 @@ describe('buildAuditEntry', () => {
          entityType: 'APPOINTMENT',
          entityId: 'a-1',
          actionType: 'UPDATE',
-         description: 'Updated',
+         message: { key: 'appointmentUpdated', params: { patient: 'Ana Ruiz' } },
          userId: 'u-1',
         });
         expect(entry.actorId).toBe('user-1');
@@ -156,7 +158,7 @@ describe('buildAuditEntry', () => {
           entityId: 'r-1',
           actionType: 'DELETE',
           source: 'JOB',
-          description: 'Deleted reminder',
+          message: { key: 'reminderDeleted', params: { patient: 'Ana Ruiz' } },
           affectedFields: ['status'],
           fieldsBefore: { status: 'PENDING' },
           ipAddress: '192.168.1.1',

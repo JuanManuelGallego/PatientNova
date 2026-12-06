@@ -10,15 +10,14 @@ import { schemaKeys } from '../utils/validation/schema-keys.js';
 const USER_DIFF_FIELDS = schemaKeys(updateUserSchema);
 const ADMIN_USER_DIFF_FIELDS = schemaKeys(superAdminUpdateUserSchema);
 
-/** Images are base64 data URLs: the audit row records that one is set, never its bytes. */
+/** Images are base64 data URLs: the audit row records only whether one is set, never its bytes. */
 const IMAGE_FIELDS = [ 'avatar', 'logo', 'altLogo' ] as const;
-const IMAGE_SET = 'Imagen';
 
 function withoutImages(values: Record<string, unknown> | null): Record<string, unknown> | null {
   if (!values) return values;
   const result = { ...values };
   for (const field of IMAGE_FIELDS) {
-    if (field in result) result[ field ] = result[ field ] ? IMAGE_SET : null;
+    if (field in result) result[ field ] = result[ field ] ? true : null;
   }
   return result;
 }
@@ -39,7 +38,7 @@ export const userService = {
       entityId: user.id,
       userId: auditUserId,
       actionType: ActionType.CREATE,
-      description: `Usuario creado ${user.email}`,
+      message: { key: 'userCreated', params: { email: user.email } },
       affectedFields: Object.keys(dto),
       fieldsAfter: {
         email: user.email,
@@ -75,7 +74,7 @@ export const userService = {
       entityId: id,
       userId: auditUserId,
       actionType: ActionType.UPDATE,
-      description: `Usuario actualizado ${user.email}`,
+      message: { key: 'userUpdated', params: { email: user.email } },
       ...diff,
     });
     logger.info({ userId: id, fields: Object.keys(dto) }, 'User updated');
@@ -94,7 +93,7 @@ export const userService = {
       entityId: id,
       userId: actorId,
       actionType: ActionType.UPDATE,
-      description: `Usuario actualizado ${user.email}`,
+      message: { key: 'userUpdated', params: { email: user.email } },
       ...diff,
     });
     logger.info({ userId: id, fields: Object.keys(dto) }, 'User updated by super admin');
@@ -110,7 +109,7 @@ export const userService = {
       entityId: id,
       userId: actorId,
       actionType: ActionType.DELETE,
-      description: `Usuario eliminado ${before.email}`,
+      message: { key: 'userDeleted', params: { email: before.email } },
       affectedFields: ['isDeleted', 'email', 'firstName', 'lastName', 'displayName', 'role', 'status'],
       fieldsBefore: {
         isDeleted: false,
@@ -143,7 +142,7 @@ export const userService = {
       entityId: id,
       userId: auditUserId,
       actionType: ActionType.RESTORE,
-      description: `Usuario restaurado ${user.email}`,
+      message: { key: 'userRestored', params: { email: user.email } },
       affectedFields: ['isDeleted', 'email', 'firstName', 'lastName', 'displayName', 'role', 'status', 'avatar', 'logo', 'altLogo', 'jobTitle', 'phoneNumber', 'whatsappNumber', 'reminderActive', 'reminderChannel', 'timezone', 'language', 'bankName', 'accountNumber', 'nationalId', 'bankingKey'],
       fieldsBefore: {
         isDeleted: true,

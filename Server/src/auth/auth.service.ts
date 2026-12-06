@@ -90,7 +90,7 @@ export const authService = {
       source: ActionSource.API,
       actorId: user.id,
       actorDisplayName: user.email,
-      description: `Usuario ${user.email} inició sesión`,
+      message: { key: 'userLoggedIn', params: { email: user.email } },
       affectedFields: ['lastLoginAt'],
       fieldsAfter: { lastLoginAt: updatedUser.lastLoginAt },
     });
@@ -113,7 +113,7 @@ export const authService = {
       entityId: userId,
       userId,
       actionType: ActionType.UPDATE,
-      description: `Usuario ${userId} cerró sesión`,
+      message: { key: 'userLoggedOut' },
       affectedFields: ['refreshTokenVersion'],
     });
     logger.info({ userId }, 'User logged out');
@@ -174,7 +174,7 @@ export const authService = {
       entityId: userId,
       userId,
       actionType: ActionType.UPDATE,
-      description: `Usuario ${userId} cambió contraseña`,
+      message: { key: 'passwordChanged' },
       affectedFields: ['passwordHash'],
     });
     logger.info({ userId }, 'Password changed');

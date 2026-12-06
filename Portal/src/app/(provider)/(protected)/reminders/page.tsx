@@ -53,6 +53,7 @@ import {
 import { useDrawerNavigation } from "@/src/hooks/useDrawerNavigation";
 import { toUtcRangeFromLocalDay } from "@/src/components/Calendar/constants";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useReminderError } from "@/src/hooks/useReminderError";
 
 enum ActiveTab {
   Active = "Active",
@@ -547,6 +548,7 @@ function HistoryRemindersTab({
   onSort: (sortKey: string) => void;
 }) {
   const timezone = useDisplayTimezone();
+  const reminderError = useReminderError();
   const columns = useMemo<ColumnDef[]>(
     () => [
       { label: "Destinatario" },
@@ -630,8 +632,8 @@ function HistoryRemindersTab({
             )}
           </td>
           <td className="td td--error-cell">
-            {reminder.error ? (
-              <span className="td-error__text">{reminder.error}</span>
+            {reminderError(reminder) ? (
+              <span className="td-error__text">{reminderError(reminder)}</span>
             ) : (
               <span className="td-error__empty">—</span>
             )}
@@ -658,8 +660,8 @@ function HistoryRemindersTab({
           reminder,
           timezone,
           setViewReminder,
-          reminder.status === ReminderStatus.FAILED && reminder.error
-            ? [<span key="error" style={{ color: "var(--c-error)" }}>{reminder.error}</span>]
+          reminder.status === ReminderStatus.FAILED && reminderError(reminder)
+            ? [<span key="error" style={{ color: "var(--c-error)" }}>{reminderError(reminder)}</span>]
             : [],
         )
       }

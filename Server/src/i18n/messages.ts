@@ -1,9 +1,10 @@
+import { en } from './catalog/en.js';
 import { es, type Catalog } from './catalog/es.js';
-import { DEFAULT_LANGUAGE, type Language } from './languages.js';
+import { fr } from './catalog/fr.js';
+import type { Language } from './languages.js';
 
-const CATALOGS: Partial<Record<Language, Catalog>> = { es };
+const CATALOGS: Record<Language, Catalog> = { es, en, fr };
 
-/** The catalog of a language; one not written yet falls back to Spanish. */
 export function messages(lang: Language): Catalog {
-  return CATALOGS[ lang ] ?? CATALOGS[ DEFAULT_LANGUAGE ]!;
+  return CATALOGS[ lang ];
 }

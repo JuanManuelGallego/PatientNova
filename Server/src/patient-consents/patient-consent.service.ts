@@ -36,7 +36,7 @@ export async function ensureCurrentConsent(
       entityId: consent.id,
       userId: patient.userId,
       actionType: ActionType.CREATE,
-      description: `Consentimiento de tratamiento de datos aceptado (política ${policyVersion})`,
+      message: { key: 'consentAccepted', params: { policy: policyVersion } },
       affectedFields: [ 'kind', 'policyVersion', 'acceptedAt', 'patientId' ],
       fieldsAfter: {
         kind: consent.kind,

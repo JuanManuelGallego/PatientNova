@@ -48,7 +48,7 @@ describe('required audit writes', () => {
         entityId: userId,
         userId,
         actionType: ActionType.UPDATE,
-        description: 'best effort',
+        message: { key: 'userUpdated', params: { email: 'best effort' } },
       }),
     ).resolves.toBeUndefined();
   });
@@ -77,7 +77,7 @@ describe('portal audit actor and enum values', () => {
         entityId: userId,
         userId,
         actionType: ActionType.CREATE,
-        description: 'Consentimiento aceptado',
+        message: { key: 'consentAccepted', params: { policy: '1' } },
         required: true,
       }),
     );
@@ -87,7 +87,7 @@ describe('portal audit actor and enum values', () => {
         entityId: userId,
         userId,
         actionType: ActionType.CREATE,
-        description: 'Solicitud creada',
+        message: { key: 'unconfirmedBookingCreated' },
         required: true,
       }),
     );

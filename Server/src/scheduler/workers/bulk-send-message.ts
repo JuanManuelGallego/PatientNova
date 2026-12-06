@@ -2,7 +2,7 @@ import { AdminStatus, Channel, ReminderStatus } from '../../../generated/prisma/
 import { prisma } from '../../utils/prisma/prisma-client.js';
 import { validateReminder } from '../validation.js';
 import { dispatchMessage } from '../dispatch.js';
-import { resolveTwilioError } from '../../twilio/twilio-errors.js';
+import { INVALID_REMINDER_CODE, sendFailureCode, thrownCode } from '../../reminders/reminder-error-code.js';
 import { REMINDER_SEND_RETRY_LIMIT } from '../../utils/config/constants.js';
 import { logger } from '../../utils/api/logger.js';
 import { logAudit } from '../../audit-log/audit-log.utils.js';
@@ -13,7 +13,7 @@ import { providerDisplayName } from '../../public-booking/public-booking.service
 import { consentAttachments } from '../../consent-documents/consent-attachment.js';
 import { cancelQueuedReminder } from '../cancel-queued-reminder.js';
 
-const JOB_CTX = { actorId: 'bulk-send-worker', actorDisplayName: 'Bulk Send Worker' };
+const JOB_CTX = { actorId: 'bulk-send-worker', actorDisplayName: 'Bulk Send Worker', actorKey: 'bulkSend' as const };
 
 export async function bulkSendWorker([job]: Array<{
   data: { reminderId: string };
@@ -25,7 +25,7 @@ export async function bulkSendWorker([job]: Array<{
   const reminder = await prisma.reminder.findUnique({
     where: { id: reminderId },
     include: {
-      user: { select: { status: true, isDeleted: true, displayName: true, firstName: true, lastName: true } },
+      user: { select: { status: true, isDeleted: true, displayName: true, firstName: true, lastName: true, language: true } },
       patient: { select: { messagesStoppedAt: true } },
     },
   });
@@ -40,12 +40,12 @@ export async function bulkSendWorker([job]: Array<{
   }
 
   if (reminder.user.isDeleted || reminder.user.status !== AdminStatus.ACTIVE) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque el profesional ya no está activo', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledProviderInactive' }, JOB_CTX);
     return;
   }
 
   if (reminder.patient.messagesStoppedAt) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque el paciente detuvo los mensajes', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledMessagesStopped' }, JOB_CTX);
     return;
   }
 
@@ -60,14 +60,14 @@ export async function bulkSendWorker([job]: Array<{
   if (!validation.isValid) {
     await prisma.reminder.update({
       where: { id: reminderId },
-      data: { status: ReminderStatus.FAILED, error: validation.error ?? null },
+      data: { status: ReminderStatus.FAILED, error: validation.error ?? null, errorCode: INVALID_REMINDER_CODE },
     });
     await runInAuditContext(JOB_CTX, () => logAudit({
       entityType: EntityType.REMINDER,
       entityId: reminderId,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Envío masivo falló validación: ${validation.error}`,
+      message: { key: 'bulkSendValidationFailed', params: { error: validation.error ?? '' } },
       affectedFields: ['status', 'error'],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: ReminderStatus.FAILED, error: validation.error },
@@ -85,6 +85,7 @@ export async function bulkSendWorker([job]: Array<{
       body: reminder.body,
       subject: reminder.subject,
       providerName: providerDisplayName(reminder.user),
+      language: reminder.user.language,
       ...(reminder.channel === Channel.EMAIL && { attachments: await consentAttachments(reminder.body, reminder.userId) }),
       contentSid: reminder.contentSid,
       contentVariables,
@@ -94,14 +95,14 @@ export async function bulkSendWorker([job]: Array<{
     if ((job.retryCount ?? 0) >= REMINDER_SEND_RETRY_LIMIT - 1) {
       await prisma.reminder.update({
         where: { id: reminderId },
-        data: { status: ReminderStatus.FAILED, error: errorMsg },
+        data: { status: ReminderStatus.FAILED, error: errorMsg, errorCode: sendFailureCode(reminder.channel as Channel, thrownCode(err)) },
       });
     await runInAuditContext(JOB_CTX, () => logAudit({
         entityType: EntityType.REMINDER,
         entityId: reminderId,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Envío masivo falló permanentemente después del máximo de reintentos`,
+        message: { key: 'bulkSendFailedPermanently' },
         affectedFields: ['status', 'error'],
         fieldsBefore: { status: reminder.status },
         fieldsAfter: { status: ReminderStatus.FAILED, error: errorMsg },
@@ -129,7 +130,7 @@ export async function bulkSendWorker([job]: Array<{
       entityId: reminderId,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Envío masivo despachado`,
+      message: { key: 'bulkSendDispatched' },
       affectedFields: ['status', 'messageId', 'sentAt'],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: ReminderStatus.QUEUED, messageId: result.messageSid },
@@ -141,7 +142,8 @@ export async function bulkSendWorker([job]: Array<{
         where: { id: reminderId },
         data: {
           status: ReminderStatus.FAILED,
-          error: resolveTwilioError(result.errorCode, result.error ?? 'Dispatch failed'),
+          error: result.error ?? 'Dispatch failed',
+          errorCode: sendFailureCode(reminder.channel as Channel, result.errorCode),
         },
       });
       await runInAuditContext(JOB_CTX, () => logAudit({
@@ -149,7 +151,7 @@ export async function bulkSendWorker([job]: Array<{
         entityId: reminderId,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Envío masivo falló permanentemente después del máximo de reintentos`,
+        message: { key: 'bulkSendFailedPermanently' },
         affectedFields: ['status', 'error'],
         fieldsBefore: { status: reminder.status },
         fieldsAfter: { status: ReminderStatus.FAILED, error: result.error },

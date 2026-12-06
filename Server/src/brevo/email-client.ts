@@ -1,11 +1,12 @@
 import { config } from '../utils/config/config.js';
 import { logger, maskEmail } from '../utils/api/logger.js';
-import { DEFAULT_EMAIL_SUBJECT } from '../utils/config/constants.js';
 import { Channel } from '../../generated/prisma/client.ts';
 import type { NotificationResult, SendEmailRequest } from '../twilio/types.js';
 import { validateEmail } from '../twilio/validator.js';
 import { splitSubjectLine } from '../twilio/email-subject.js';
 import { renderEmailHtml } from './email-layout.js';
+import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
+import { messages } from '../i18n/messages.js';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 // A consent PDF is up to 10 MB. Timing out after Brevo has the upload would make the retry send it twice.
@@ -42,11 +43,12 @@ export async function sendEmail(req: SendEmailRequest): Promise<NotificationResu
   }
 
   // Without an explicit subject, a leading "Asunto: ..." template line becomes the subject.
+  const language = req.language ?? DEFAULT_LANGUAGE;
   const explicitSubject = req.subject?.trim();
   const { subject: headerSubject, body } = explicitSubject
     ? { subject: null, body: req.body }
     : splitSubjectLine(req.body);
-  const subject = explicitSubject || headerSubject || DEFAULT_EMAIL_SUBJECT;
+  const subject = explicitSubject || headerSubject || messages(language).email.defaultSubject;
   logger.debug({ maskedTo: maskEmail(req.to) }, 'Sending email');
 
   const payload = JSON.stringify({
@@ -57,7 +59,7 @@ export async function sendEmail(req: SendEmailRequest): Promise<NotificationResu
     to: [ { email: req.to } ],
     subject,
     textContent: body,
-    htmlContent: renderEmailHtml({ subject, body, providerName: req.providerName }),
+    htmlContent: renderEmailHtml({ subject, body, providerName: req.providerName, language }),
     ...(req.attachments?.length && {
       attachment: req.attachments.map(({ name, content }) => ({ name, content: Buffer.from(content).toString('base64') })),
     }),

@@ -140,7 +140,7 @@ export const googleOAuthService = {
           entityType: EntityType.GOOGLE_CONNECTION,
           entityId: connection.id,
           actionType: existing ? ActionType.UPDATE : ActionType.CREATE,
-          description: existing ? 'Google connection updated' : 'Google connection created',
+          message: existing ? { key: 'googleConnectionUpdated' } : { key: 'googleConnectionCreated' },
           source: ActionSource.JOB,
           userId,
           affectedFields: ['connected', 'grantedScopes', 'connectedAt'],
@@ -160,7 +160,7 @@ export const googleOAuthService = {
       const err = error as Error & { response?: { data?: { error?: string } } };
       if (err.response?.data?.error === 'invalid_grant') {
         logger.warn({ userId }, 'Google authorization grant was rejected');
-        await markConnectionExpired(userId, 'Google connection authorization expired');
+        await markConnectionExpired(userId, { key: 'googleConnectionExpired' });
 
         throw new GoogleOAuthError(
           'Google authorization was revoked. Please reconnect your account.',
@@ -217,7 +217,7 @@ export const googleOAuthService = {
             entityType: EntityType.GOOGLE_CONNECTION,
             entityId: conn.id,
             actionType: ActionType.DELETE,
-            description: 'Google connection disconnected',
+            message: { key: 'googleConnectionDisconnected' },
             source: ActionSource.API,
             userId,
             affectedFields: ['connected'],

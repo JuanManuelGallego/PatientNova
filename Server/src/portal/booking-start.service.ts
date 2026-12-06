@@ -76,6 +76,7 @@ interface ConfirmLink {
 async function sendConfirmLink(link: ConfirmLink): Promise<boolean> {
   try {
     const opts = renderPatientNotice('confirm-link', {
+      language: link.provider.language,
       providerName: providerDisplayName(link.provider),
       at: link.startAt,
       timezone: link.patientTimezone,
@@ -114,7 +115,7 @@ async function releaseUnsent(requestId: string, userId: string, ipAddress: strin
         entityId: requestId,
         userId,
         actionType: ActionType.UPDATE,
-        description: 'Reserva sin confirmar liberada: no se pudo enviar el enlace de confirmación',
+        message: { key: 'unconfirmedReleasedLinkNotSent' },
         affectedFields: [ 'status' ],
         fieldsBefore: { status: BookingRequestStatus.UNCONFIRMED },
         fieldsAfter: { status: BookingRequestStatus.CANCELLED },
@@ -209,7 +210,7 @@ export const bookingStartService = {
           entityId: request.id,
           userId,
           actionType: ActionType.UPDATE,
-          description: 'Reserva sin confirmar liberada por el paciente',
+          message: { key: 'unconfirmedReleasedByPatient' },
           affectedFields: [ 'status' ],
           fieldsBefore: { status: BookingRequestStatus.UNCONFIRMED },
           fieldsAfter: { status: BookingRequestStatus.CANCELLED },

@@ -70,7 +70,7 @@ export const googleMeetService = {
           entityType: EntityType.GOOGLE_MEET_SPACE,
           entityId: spaceName,
           actionType: ActionType.CREATE,
-          description: 'Google Meet space created',
+          message: { key: 'meetSpaceCreated' },
           userId,
           affectedFields: ['accessType'],
           fieldsBefore: null,
@@ -90,7 +90,7 @@ export const googleMeetService = {
 
       if (isAuthorizationFailure(error)) {
         logger.warn({ userId }, 'Google Meet authorization expired');
-        await markConnectionExpired(userId, 'Google connection authorization expired');
+        await markConnectionExpired(userId, { key: 'googleConnectionExpired' });
 
         throw new GoogleOAuthError(
           'Google authorization was revoked. Please reconnect your account.',
@@ -108,7 +108,7 @@ export const googleMeetService = {
             entityType: EntityType.GOOGLE_MEET_SPACE,
             entityId: connection.id,
             actionType: ActionType.CREATE,
-            description: 'Google Meet space creation failed',
+            message: { key: 'meetSpaceFailed' },
             userId,
             affectedFields: ['outcome'],
             fieldsBefore: null,

@@ -96,7 +96,7 @@ export const reminderRepository = {
 
     const data = buildUpdateData(
       dto,
-      [ 'channel', 'contentSid', 'contentVariables', 'error', 'messageId', 'sendMode', 'sendAt', 'status', 'body', 'subject' ],
+      [ 'channel', 'contentSid', 'contentVariables', 'error', 'errorCode', 'messageId', 'sendMode', 'sendAt', 'status', 'body', 'subject' ],
     );
 
     // Handle status-based timestamp field
@@ -132,6 +132,7 @@ export const reminderRepository = {
       data: {
         status: ReminderStatus.PENDING,
         error: null,
+        errorCode: null,
         retryCount: { increment: 1 },
         messageId: null,
         sentAt: null,

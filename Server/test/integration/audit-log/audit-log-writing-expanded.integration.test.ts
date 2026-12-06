@@ -371,7 +371,7 @@ describe('Audit writing: auth (integration)', () => {
     const log = await getLatestAuditLog('USER', user.id);
     expect(log).toBeTruthy();
     expect(log!.actionType).toBe('LOGIN');
-    expect(log!.description).toContain('inició sesión');
+    expect(log!.messageKey).toBe('userLoggedIn');
     expect(log!.affectedFields).toContain('lastLoginAt');
     expect(log!.ipAddress).toBeNull();
     expect(log!.fieldsAfter).not.toHaveProperty('lastLoginIp');
@@ -385,7 +385,7 @@ describe('Audit writing: auth (integration)', () => {
     const log = await getLatestAuditLog('USER', user.id);
     expect(log).toBeTruthy();
     expect(log!.actionType).toBe('UPDATE');
-    expect(log!.description).toContain('cerró sesión');
+    expect(log!.messageKey).toBe('userLoggedOut');
     expect(log!.affectedFields).toEqual(['refreshTokenVersion']);
   });
 
@@ -398,7 +398,7 @@ describe('Audit writing: auth (integration)', () => {
     const log = await getLatestAuditLog('USER', user.id);
     expect(log).toBeTruthy();
     expect(log!.actionType).toBe('UPDATE');
-    expect(log!.description).toContain('cambió contraseña');
+    expect(log!.messageKey).toBe('passwordChanged');
     expect(log!.affectedFields).toEqual(['passwordHash']);
   });
 });
@@ -449,12 +449,12 @@ describe('Audit writing: twilio webhook (integration)', () => {
 
     const { TwilioWebhookService } = await import('../../../src/twilio/webhook.service.js');
     const svc = new TwilioWebhookService();
-    await svc.confirmAppointment(reminder as any, '+573001234567');
+    await svc.confirmAppointment(reminder as any, '+573001234567', 'es');
 
     const log = await getLatestAuditLog('APPOINTMENT', appt.id);
     expect(log).toBeTruthy();
     expect(log!.actionType).toBe('UPDATE');
-    expect(log!.description).toContain('confirmada via respuesta rápida de WhatsApp');
+    expect(log!.messageKey).toBe('appointmentConfirmedWhatsApp');
     expect(log!.userId).toBe(userId);
     expect(log!.affectedFields).toEqual(['status']);
     expect(log!.fieldsAfter).toMatchObject({ status: AppointmentStatus.CONFIRMED });
@@ -483,7 +483,7 @@ describe('Audit writing: twilio webhook (integration)', () => {
     const log = await getLatestAuditLog('APPOINTMENT', appt.id);
     expect(log).toBeTruthy();
     expect(log!.actionType).toBe('UPDATE');
-    expect(log!.description).toContain('cancelada via respuesta rápida de WhatsApp');
+    expect(log!.messageKey).toBe('appointmentCancelledWhatsApp');
     expect(log!.affectedFields).toEqual(['status', 'paid', 'cancelledBy']);
     expect(log!.fieldsAfter).toMatchObject({ status: AppointmentStatus.CANCELLED, paid: false, cancelledBy: 'PATIENT' });
   });

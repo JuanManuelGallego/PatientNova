@@ -5,9 +5,11 @@ import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js
 import { withProviderLock } from '../utils/prisma/provider-lock.js';
 import { logger, maskPhone } from '../utils/api/logger.js';
 import type { SendWhatsAppRequest } from './types';
-import { WHATSAPP_TEMPLATES } from './whatsapp-templates.js';
+import { whatsappTemplates } from './whatsapp-templates.js';
 import { formatDayMonth, formatTime } from '../i18n/format.js';
-import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
+import { DEFAULT_LANGUAGE, type Language } from '../i18n/languages.js';
+import { messages } from '../i18n/messages.js';
+import { loadUserLanguage } from '../users/user-language.js';
 import type { SendSmsRequest } from './types';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import { EntityType, ActionType, ActionSource } from '../../generated/prisma/enums.ts';
@@ -27,9 +29,15 @@ const PATIENT_MODIFIABLE_STATUSES: ReadonlySet<AppointmentStatus> = new Set([
     AppointmentStatus.CONFIRMED,
 ]);
 
-const NOT_MODIFIABLE_REPLY = 'Esta cita ya no se puede modificar desde aquí. Por favor, comunícate con tu profesional de la salud.';
-
-const CANCELLED_GENERIC_REPLY = '❌ Tu cita ha sido cancelada. Para agendar una nueva, por favor comunícate con tu profesional de la salud.';
+/** Replies go out in the provider's language; before the reminder is known, in the default one. */
+async function replyLanguage(userId: string): Promise<Language> {
+    try {
+        return await loadUserLanguage(userId);
+    } catch (err) {
+        logger.error({ err, userId }, 'Could not read the provider language for a WhatsApp reply');
+        return DEFAULT_LANGUAGE;
+    }
+}
 
 interface ProcessResult {
     success: boolean;
@@ -146,9 +154,7 @@ export class TwilioWebhookService {
                 userId: reminder.userId,
                 actionType: ActionType.UPDATE,
                 source: ActionSource.JOB,
-                description: intent === 'confirm'
-                    ? 'Cita confirmada via respuesta rápida de WhatsApp'
-                    : 'Cita cancelada via respuesta rápida de WhatsApp',
+                message: intent === 'confirm' ? { key: 'appointmentConfirmedWhatsApp' } : { key: 'appointmentCancelledWhatsApp' },
                 affectedFields: intent === 'confirm' ? [ 'status' ] : [ 'status', 'paid', 'cancelledBy' ],
                 fieldsBefore: { status: appt.status },
                 fieldsAfter: intent === 'confirm'
@@ -161,7 +167,7 @@ export class TwilioWebhookService {
         }, { timeout: 10000 });
     }
 
-    async confirmAppointment(reminder: Reminder, phoneNumber: string): Promise<boolean> {
+    async confirmAppointment(reminder: Reminder, phoneNumber: string, language: Language): Promise<boolean> {
         if (!(await this.applyPatientReply(reminder, 'confirm'))) return false;
 
         logger.info(
@@ -170,7 +176,7 @@ export class TwilioWebhookService {
         );
 
         try {
-            await sendWhatsAppFreeForm(phoneNumber, '✅ ¡Tu cita ha sido confirmada! Te esperamos.');
+            await sendWhatsAppFreeForm(phoneNumber, messages(language).replies.confirmed);
         } catch (err) {
             logger.error({ err, appointmentId: reminder.appointmentId }, 'Failed to send confirmation reply to patient');
         }
@@ -178,33 +184,35 @@ export class TwilioWebhookService {
     }
 
     private async buildCancellationReply(userId: string): Promise<string> {
+        let replies = messages(DEFAULT_LANGUAGE).replies;
         try {
             const user = await prisma.user.findUnique({
                 where: { id: userId },
                 select: {
-                    displayName: true, firstName: true, lastName: true,
+                    displayName: true, firstName: true, lastName: true, language: true,
                     bookingSlug: true, publicWhatsapp: true, publicPhone: true,
                 },
             });
-            if (!user) return CANCELLED_GENERIC_REPLY;
+            if (!user) return replies.cancelledGeneric;
+            replies = messages(user.language).replies;
 
             const provider = providerDisplayName(user);
-            if (!provider) return CANCELLED_GENERIC_REPLY;
+            if (!provider) return replies.cancelledGeneric;
 
             const url = bookingUrl(user.bookingSlug);
             if (url && await bookingSettingsService.isBookingLive(userId)) {
-                return `❌ Tu cita con ${provider} quedó cancelada. Si quieres, puedes agendar una nueva aquí: ${url}`;
+                return replies.cancelledBookAgain(provider, url);
             }
 
             const whatsappDigits = user.publicWhatsapp?.replace(/\D/g, '');
             const contact = whatsappDigits ? `https://wa.me/${whatsappDigits}` : user.publicPhone?.trim();
             if (contact) {
-                return `❌ Tu cita con ${provider} quedó cancelada. Para agendar una nueva, comunícate con ${provider}: ${contact}`;
+                return replies.cancelledContact(provider, contact);
             }
         } catch (err) {
             logger.error({ err, userId }, 'Failed to build rebooking reply after WhatsApp cancellation');
         }
-        return CANCELLED_GENERIC_REPLY;
+        return replies.cancelledGeneric;
     }
 
     /**
@@ -256,7 +264,9 @@ export class TwilioWebhookService {
             }
 
             // Format appointment date and time
+            const { language } = user;
             const notificationVars = this.buildNotificationVariables(
+                language,
                 appointment.startAt,
                 user.timezone,
                 user.displayName,
@@ -274,7 +284,7 @@ export class TwilioWebhookService {
                 // Send notification
                 const sendWhatsAppRequest: SendWhatsAppRequest = {
                     to: user.whatsappNumber,
-                    contentSid: WHATSAPP_TEMPLATES.appointmentStatusUpdateSid,
+                    contentSid: whatsappTemplates(language).appointmentStatusUpdateSid,
                     contentVariables: {
                         "1": notificationVars.userDisplayName,
                         "2": notificationVars.patientName,
@@ -293,7 +303,7 @@ export class TwilioWebhookService {
 
                 const sendSmsRequest: SendSmsRequest = {
                     to: user.phoneNumber,
-                    body: this.buildStatusUpdateText(notificationVars),
+                    body: this.buildStatusUpdateText(language, notificationVars),
                 }
 
                 await sendSms(sendSmsRequest);
@@ -301,8 +311,9 @@ export class TwilioWebhookService {
             else if (user.reminderChannel === Channel.EMAIL) {
                 await sendEmail({
                     to: user.email,
-                    subject: `Cita ${notificationVars.statusText} — ${notificationVars.patientName}`,
-                    body: this.buildStatusUpdateText(notificationVars),
+                    subject: messages(language).statusUpdate.subject(notificationVars.statusText, notificationVars.patientName),
+                    language,
+                    body: this.buildStatusUpdateText(language, notificationVars),
                 });
             }
 
@@ -316,14 +327,17 @@ export class TwilioWebhookService {
         }
     }
 
-    private buildStatusUpdateText(vars: AppointmentNotificationVars): string {
-        return `Hola, ${vars.userDisplayName}. Le informamos que el/la paciente ${vars.patientName} ha ${vars.statusText} su cita de las ${vars.appointmentTime} del día ${vars.appointmentDate}. Feliz día`;
+    private buildStatusUpdateText(language: Language, vars: AppointmentNotificationVars): string {
+        return messages(language).statusUpdate.body(
+            vars.userDisplayName, vars.patientName, vars.statusText, vars.appointmentDate, vars.appointmentTime,
+        );
     }
 
     /**
      * Build notification variables with formatted date and status text
      */
     private buildNotificationVariables(
+        language: Language,
         startAt: Date,
         timezone: string,
         userDisplayName: string | null,
@@ -333,13 +347,14 @@ export class TwilioWebhookService {
     ): AppointmentNotificationVars {
         const appointmentDate = new Date(startAt);
 
-        const fecha = formatDayMonth(DEFAULT_LANGUAGE, appointmentDate, timezone);
-        const hora = formatTime(DEFAULT_LANGUAGE, appointmentDate, timezone);
+        const m = messages(language).statusUpdate;
+        const fecha = formatDayMonth(language, appointmentDate, timezone);
+        const hora = formatTime(language, appointmentDate, timezone);
 
-        const statusText = newStatus === AppointmentStatus.CONFIRMED ? 'confirmado' : 'cancelado';
+        const statusText = newStatus === AppointmentStatus.CONFIRMED ? m.confirmed : m.cancelled;
 
         return {
-            userDisplayName: userDisplayName || 'Usuario',
+            userDisplayName: userDisplayName || m.userFallback,
             patientName: `${patientName} ${patientLastName || ''}`.trim(),
             statusText,
             appointmentDate: fecha,
@@ -347,9 +362,9 @@ export class TwilioWebhookService {
         };
     }
 
-    async sendErrorMessage(phoneNumber: string): Promise<void> {
+    async sendErrorMessage(phoneNumber: string, language: Language = DEFAULT_LANGUAGE): Promise<void> {
         try {
-            await sendWhatsAppFreeForm(phoneNumber, 'Disculpa, no puedo procesar tu mensaje. Por favor, comunícate con tu profesional de la salud.');
+            await sendWhatsAppFreeForm(phoneNumber, messages(language).replies.notUnderstood);
         } catch (err) {
             logger.error({ err, phoneLast4: maskPhone(phoneNumber) }, 'Failed to send error reply to patient');
         }
@@ -384,21 +399,23 @@ export class TwilioWebhookService {
             return { success: false, message: 'No active reminder found' };
         }
 
+        const language = await replyLanguage(reminder.userId);
+
         // Process based on intent
         let applied: boolean;
         try {
             applied = intent === 'confirm'
-                ? await this.confirmAppointment(reminder, phoneNumber!)
+                ? await this.confirmAppointment(reminder, phoneNumber!, language)
                 : await this.cancelAppointment(reminder, phoneNumber!);
         } catch (err) {
             logger.error({ err }, 'Error processing WhatsApp quick-reply');
-            await this.sendErrorMessage(phoneNumber!);
+            await this.sendErrorMessage(phoneNumber!, language);
             return { success: false, message: 'Internal error' };
         }
 
         if (!applied) {
             try {
-                await sendWhatsAppFreeForm(phoneNumber!, NOT_MODIFIABLE_REPLY);
+                await sendWhatsAppFreeForm(phoneNumber!, messages(language).replies.notModifiable);
             } catch (err) {
                 logger.error({ err, appointmentId: reminder.appointmentId }, 'Failed to send not-modifiable reply to patient');
             }

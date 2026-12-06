@@ -57,7 +57,7 @@ function appointment(overrides: Record<string, unknown> = {}): AppointmentWithRe
 
 describe('renderAppointmentReminder', () => {
   it('replaces the complete WhatsApp payload from canonical virtual data', () => {
-    const rendered = renderAppointmentReminder(appointment(), 'Dra. Rivera', 'America/Bogota');
+    const rendered = renderAppointmentReminder(appointment(), 'Dra. Rivera', 'America/Bogota', 'es');
     expect(rendered).toEqual({
       contentSid: 'HX4a988ec65d4afaec679c99b3ac218517',
       contentVariables: {
@@ -82,7 +82,7 @@ describe('renderAppointmentReminder', () => {
         address: 'Calle 1',
         instructions: 'Piso 2',
       },
-    }), 'Dra. Rivera', 'America/Bogota');
+    }), 'Dra. Rivera', 'America/Bogota', 'es');
 
     expect(rendered?.contentSid).toBeNull();
     expect(rendered?.body).toContain('Dirección: Calle 1');
@@ -93,18 +93,18 @@ describe('renderAppointmentReminder', () => {
   it('never leaves a placeholder when a virtual link is not set yet (portal booking)', () => {
     const pending = { meetingUrl: null, meetingStatus: 'NEEDS_LINK' };
     for (const channel of [ 'EMAIL', 'SMS' ]) {
-      const rendered = renderAppointmentReminder(appointment({ ...pending, reminder: { ...appointment().reminder, channel } }), 'Dra. Rivera', 'America/Bogota');
+      const rendered = renderAppointmentReminder(appointment({ ...pending, reminder: { ...appointment().reminder, channel } }), 'Dra. Rivera', 'America/Bogota', 'es');
       expect(rendered?.body).toContain('Enlace de la reunión: Te enviaremos el enlace pronto');
       expect(rendered?.body).not.toMatch(/\{\{\d+\}\}/);
     }
-    const whatsapp = renderAppointmentReminder(appointment(pending), 'Dra. Rivera', 'America/Bogota');
+    const whatsapp = renderAppointmentReminder(appointment(pending), 'Dra. Rivera', 'America/Bogota', 'es');
     expect(whatsapp?.contentVariables['5']).toBe('Te enviaremos el enlace pronto');
   });
 
   it('renders an EMAIL with the "Asunto" line as subject, not body text', () => {
     const rendered = renderAppointmentReminder(appointment({
       reminder: { ...appointment().reminder, channel: 'EMAIL' },
-    }), 'Dra. Rivera', 'America/Bogota');
+    }), 'Dra. Rivera', 'America/Bogota', 'es');
 
     expect(rendered?.contentSid).toBeNull();
     expect(rendered?.subject).toBe('Recordatorio de cita');
@@ -117,7 +117,7 @@ describe('renderAppointmentReminder', () => {
     const rendered = renderAppointmentReminder(appointment({
       source: 'PORTAL',
       reminder: { ...appointment().reminder, channel: 'SMS' },
-    }), 'Dra. Pérez', 'America/Bogota');
+    }), 'Dra. Pérez', 'America/Bogota', 'es');
 
     expect(rendered?.body).toContain('tu cita con Dra. Pérez');
     expect(rendered?.body).toContain('https://meet.google.com/final-room');
@@ -130,14 +130,14 @@ describe('renderAppointmentReminder', () => {
   it('keeps the SMS body unchanged and leaves subject null', () => {
     const rendered = renderAppointmentReminder(appointment({
       reminder: { ...appointment().reminder, channel: 'SMS' },
-    }), 'Dra. Rivera', 'America/Bogota');
+    }), 'Dra. Rivera', 'America/Bogota', 'es');
 
     expect(rendered?.subject).toBeNull();
     expect(rendered?.body?.startsWith('Asunto: Recordatorio de cita')).toBe(true);
   });
 
   it("formats date and time in the provider's timezone", () => {
-    const rendered = renderAppointmentReminder(appointment(), 'Dra. Rivera', 'Europe/Madrid');
+    const rendered = renderAppointmentReminder(appointment(), 'Dra. Rivera', 'Europe/Madrid', 'es');
     expect(rendered?.contentVariables['3']).toBe('20 de octubre de 2026');
     expect(rendered?.contentVariables['4']).toBe('05:30 p. m.');
   });

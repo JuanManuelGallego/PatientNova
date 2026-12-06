@@ -34,7 +34,7 @@ describe('sendTransactionalEmail', () => {
 describe('Spanish templates', () => {
   it('confirmation links to the appointments page without tokens', () => {
     const url = 'https://patientnova.net/book/dra-perez/appointments';
-    const e = renderBookingConfirmationEmail({
+    const e = renderBookingConfirmationEmail('es', {
       providerName: 'Dra. Pérez',
       whenLocal: 'martes, 20 de octubre de 2026, 10:30',
       locationName: 'Consultorio Centro',
@@ -46,7 +46,7 @@ describe('Spanish templates', () => {
     expect(e.body).toContain('Lugar: Consultorio Centro');
     expect(e.body).toContain('Dirección: Calle 10 # 5-20');
     expect(e.body).not.toMatch(/[?&](token|code|key)=/i);
-    const bare = renderBookingConfirmationEmail({ providerName: 'X', whenLocal: 'y', appointmentsUrl: url }).body;
+    const bare = renderBookingConfirmationEmail('es', { providerName: 'X', whenLocal: 'y', appointmentsUrl: url }).body;
     expect(bare).not.toContain('Lugar:');
     expect(bare).not.toContain('Dirección:');
   });

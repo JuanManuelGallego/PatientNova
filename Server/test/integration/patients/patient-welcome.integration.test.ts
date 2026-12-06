@@ -62,7 +62,7 @@ describe('POST /patients/:id/welcome', () => {
     expect(sendWhatsApp).toHaveBeenCalledTimes(1);
     expect(vi.mocked(sendWhatsApp).mock.calls[ 0 ]![ 0 ]).toMatchObject({
       to: '+573001112233',
-      contentSid: WHATSAPP_TEMPLATES.patientWelcomeSid,
+      contentSid: WHATSAPP_TEMPLATES.es.patientWelcomeSid,
       contentVariables: {
         '1': 'Maria', '2': 'Dra. Ana', '3': 'Bancolombia', '4': '123-456', '5': 'Test User', '6': '1020304050', '7': '@ana', '8': current.id,
       },

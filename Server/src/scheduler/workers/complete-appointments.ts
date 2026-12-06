@@ -5,7 +5,7 @@ import { logAudit } from "../../audit-log/audit-log.utils.js";
 import { runInAuditContext } from "../../audit-log/audit-log-context.js";
 import { EntityType, ActionType, ActionSource } from '../../../generated/prisma/enums.ts';
 
-const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker' };
+const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', actorKey: 'scheduler' as const };
 
 export async function completeAppointmentsWorker(): Promise<void> {
   logger.debug("Running appointment worker...");
@@ -38,7 +38,7 @@ export async function completeAppointmentsWorker(): Promise<void> {
       entityId: a.id,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Cita completada automáticamente para paciente ${a.patient.name} ${a.patient.lastName}`,
+      message: { key: 'appointmentAutoCompleted', params: { patient: `${a.patient.name} ${a.patient.lastName}` } },
       affectedFields: ['status'],
       fieldsBefore: { status: a.status },
       fieldsAfter: { status: AppointmentStatus.COMPLETED },

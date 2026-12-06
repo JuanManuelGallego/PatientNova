@@ -37,7 +37,7 @@ export const portalRequestService = {
         entityId: request.id,
         userId,
         actionType: ActionType.UPDATE,
-        description: 'Solicitud de reserva cancelada por el paciente desde el portal',
+        message: { key: 'bookingRequestCancelledByPatient' },
         affectedFields: [ 'status' ],
         fieldsBefore: { status: BookingRequestStatus.PENDING },
         fieldsAfter: { status: BookingRequestStatus.CANCELLED },

@@ -18,7 +18,7 @@ export const appointmentTypeService = {
       entityId: createdType.id,
       userId,
       actionType: ActionType.CREATE,
-      description: `Tipo de cita creado ${createdType.name}`,
+      message: { key: 'appointmentTypeCreated', params: { name: createdType.name } },
       affectedFields: Object.keys(dto),
       fieldsAfter: dto as unknown as Record<string, unknown>,
     });
@@ -34,7 +34,7 @@ export const appointmentTypeService = {
       entityId: id,
       userId,
       actionType: ActionType.UPDATE,
-      description: `Tipo de cita actualizado ${updatedType.name}`,
+      message: { key: 'appointmentTypeUpdated', params: { name: updatedType.name } },
       ...diff,
     });
     return updatedType;
@@ -47,7 +47,7 @@ export const appointmentTypeService = {
       entityId: id,
       userId,
       actionType: ActionType.DELETE,
-      description: `Tipo de cita eliminado ${deletedType.name}`,
+      message: { key: 'appointmentTypeDeleted', params: { name: deletedType.name } },
       affectedFields: ['isDeleted'],
       fieldsBefore: { isDeleted: false },
       fieldsAfter: { isDeleted: true },
@@ -62,7 +62,7 @@ export const appointmentTypeService = {
       entityId: id,
       userId,
       actionType: ActionType.RESTORE,
-      description: `Tipo de cita restaurado ${restoredType.name}`,
+      message: { key: 'appointmentTypeRestored', params: { name: restoredType.name } },
       affectedFields: ['isDeleted'],
       fieldsBefore: { isDeleted: true },
       fieldsAfter: { isDeleted: false },

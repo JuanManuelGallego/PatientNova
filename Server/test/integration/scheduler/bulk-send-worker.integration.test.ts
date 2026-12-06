@@ -113,6 +113,7 @@ describe('bulkSendWorker (integration, mocked dispatch)', () => {
       body: null,
       subject: null,
       providerName: 'Test User',
+      language: 'es',
       contentSid: 'HXbulktest',
       contentVariables: { '1': 'Maria Garcia' },
     });
@@ -220,6 +221,7 @@ describe('bulkSendWorker (integration, mocked dispatch)', () => {
     const updated = await prisma.reminder.findUnique({ where: { id: reminder.id } });
     expect(updated!.status).toBe(ReminderStatus.FAILED);
     expect(updated!.error).toContain('Missing body');
+    expect(updated!.errorCode).toBe('send:invalid');
   });
 
   it('throws on dispatch failure before the final retry and leaves the reminder PENDING', async () => {
@@ -253,6 +255,17 @@ describe('bulkSendWorker (integration, mocked dispatch)', () => {
 
     const updated = await prisma.reminder.findUnique({ where: { id: reminder.id } });
     expect(updated!.status).toBe(ReminderStatus.FAILED);
-    expect(updated!.error).toBe('Faltan parámetros variables obligatorios en la plantilla de WhatsApp.');
+    expect(updated!.error).toBe('Missing template variables');
+    expect(updated!.errorCode).toBe('twilio:63002');
+  });
+
+  it('codes a final email failure as a plain send failure', async () => {
+    const reminder = await createReminder({ channel: Channel.EMAIL, to: 'maria@example.com', contentSid: null, body: 'Hola' });
+    dispatchMock.mockResolvedValue({ success: false, error: 'Brevo 400', channel: 'EMAIL', to: 'maria@example.com' });
+
+    await bulkSendWorker([{ data: { reminderId: reminder.id }, retryCount: REMINDER_SEND_RETRY_LIMIT - 1 }]);
+
+    const updated = await prisma.reminder.findUnique({ where: { id: reminder.id } });
+    expect(updated).toMatchObject({ status: ReminderStatus.FAILED, error: 'Brevo 400', errorCode: 'send:failed' });
   });
 });

@@ -12,7 +12,9 @@ import { appointmentService } from '../../../src/appointments/appointment.servic
 import { AppointmentMeetingUrlRequiredError } from '../../../src/appointments/appointment.errors.js';
 import { googleConnectionRepository, REQUIRED_SCOPE } from '../../../src/google/google-connection.repository.js';
 import { findNeedsMeetingLink } from '../../../src/portal/portal-meeting.service.js';
-import { MEETING_LINK_PENDING_LINE } from '../../../src/brevo/email-templates.js';
+import { messages } from '../../../src/i18n/messages.js';
+
+const MEETING_LINK_PENDING_LINE = messages('es').email.meetingPendingLine;
 import { AppointmentStatus, Channel, MeetingStatus } from '../../../generated/prisma/enums.js';
 import { createTestLocation, unique } from '../helpers.js';
 import {

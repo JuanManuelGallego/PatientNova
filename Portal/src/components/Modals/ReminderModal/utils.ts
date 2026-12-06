@@ -93,16 +93,27 @@ export function linksConsentDocument(template: TwilioTemplate): boolean {
   return template.variables.some((v) => v.autoFill === "consentDocumentId");
 }
 
-export function buildMessageBody(
+const SUBJECT_LINE = /^\s*Asunto ?:(.*)\s*/;
+
+export interface BuiltMessage {
+  /** Email only: sent as the email's own subject, never as a line of the body. */
+  subject: string | null;
+  body: string;
+}
+
+export function buildMessage(
   template: TwilioTemplate,
   contentVariables: Record<string, string>,
   channel: Channel,
   consentUrl?: string | null,
-): string {
-  if (channel === Channel.WHATSAPP) return buildPreview(template, contentVariables);
+): BuiltMessage {
+  if (channel === Channel.WHATSAPP) return { subject: null, body: buildPreview(template, contentVariables) };
   const text = buildPreview({ ...template, template: template.textTemplate ?? template.template }, contentVariables)
     .replaceAll("{{9}}", consentUrl || "{{9}}");
-  return channel === Channel.EMAIL && template.emailSubject ? `Asunto: ${template.emailSubject}\n\n${text}` : text;
+  if (channel !== Channel.EMAIL) return { subject: null, body: text };
+  if (template.emailSubject) return { subject: template.emailSubject, body: text };
+  const header = SUBJECT_LINE.exec(text);
+  return header ? { subject: header[ 1 ]!.trim(), body: text.slice(header[ 0 ].length) } : { subject: null, body: text };
 }
 
 export function selectTemplateForAppointment(appointment: Appointment): string {

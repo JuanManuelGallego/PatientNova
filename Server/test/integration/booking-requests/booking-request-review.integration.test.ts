@@ -219,7 +219,7 @@ describe('POST /v1/booking-requests/:id/approve', () => {
     expect(appt.reminder).toMatchObject({ channel: Channel.EMAIL, to: req.email });
 
     const audits = await prisma.auditLog.findMany({ where: { entityType: EntityType.BOOKING_REQUEST, entityId: req.id }, orderBy: { eventTimeUtc: 'asc' } });
-    expect(audits.map((a) => a.description)).toEqual([ 'Reserva sin confirmar creada desde el portal', 'Solicitud de reserva aprobada' ]);
+    expect(audits.map((a) => a.messageKey)).toEqual([ 'unconfirmedBookingCreated', 'bookingRequestApproved' ]);
     expect(audits[ 1 ]!.source).toBe(ActionSource.API);
     expect(JSON.stringify(audits)).not.toContain(req.email);
 
@@ -457,11 +457,11 @@ describe('booking-request-notify', () => {
     const [ receivedChannel, received ] = mocks.dispatch.mock.calls[ 0 ]!;
     const [ nudgeChannel, nudge ] = mocks.dispatch.mock.calls[ 1 ]!;
     expect(receivedChannel).toBe(Channel.WHATSAPP);
-    expect(received.contentSid).toBe(WHATSAPP_TEMPLATES.portalRequestSid);
+    expect(received.contentSid).toBe(WHATSAPP_TEMPLATES.es.portalRequestSid);
     expect(Object.keys(received.contentVariables)).toEqual([ '1', '2', '3' ]);
     expect(nudgeChannel).toBe(Channel.WHATSAPP);
-    expect(nudge.contentSid).toBe(WHATSAPP_TEMPLATES.portalRequestNudgeSid);
-    expect(nudge.contentSid).not.toBe(WHATSAPP_TEMPLATES.portalRequestSid);
+    expect(nudge.contentSid).toBe(WHATSAPP_TEMPLATES.es.portalRequestNudgeSid);
+    expect(nudge.contentSid).not.toBe(WHATSAPP_TEMPLATES.es.portalRequestSid);
     expect(Object.keys(nudge.contentVariables)).toEqual([ '1', '2', '3', '4' ]);
   });
 
@@ -540,7 +540,7 @@ describe('sweep-booking-requests', () => {
     const jobs = mocks.send.mock.calls.filter((c) => c[ 0 ] === 'booking-request-notify').map((c) => c[ 1 ]);
     expect(jobs).toEqual([ { requestId: stale.id, event: 'expired' }, { requestId: due.id, event: 'nudge' } ]);
     const audits = await prisma.auditLog.findMany({ where: { entityType: EntityType.BOOKING_REQUEST, entityId: stale.id } });
-    expect(audits.find((a) => a.description === 'Solicitud de reserva vencida')?.source).toBe(ActionSource.JOB);
+    expect(audits.find((a) => a.messageKey === 'bookingRequestExpired')?.source).toBe(ActionSource.JOB);
   });
 
   it('emails the patient when a request expires', async () => {

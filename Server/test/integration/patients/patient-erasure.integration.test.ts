@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prisma } from '../../../src/utils/prisma/prisma-client.js';
 import { logAudit } from '../../../src/audit-log/audit-log.utils.js';
 import { portalActorId } from '../../../src/audit-log/audit-actors.js';
+import type { AuditMessage } from '../../../src/audit-log/audit-message.js';
 import { erasePatient, ERASED_TEXT } from '../../../src/patients/patient-erasure.service.js';
 import {
   ActionSource,
@@ -52,8 +53,8 @@ async function seed() {
   return { user, patient, other, appointment, reminder, consent, record, email };
 }
 
-const audit = (userId: string, entityType: EntityType, entityId: string, description: string, extra: object = {}) => logAudit({
-  entityType, entityId, userId, actionType: ActionType.UPDATE, description, required: true, ...extra,
+const audit = (userId: string, entityType: EntityType, entityId: string, message: AuditMessage, extra: object = {}) => logAudit({
+  entityType, entityId, userId, actionType: ActionType.UPDATE, message, required: true, ...extra,
 });
 
 describe('erasePatient', () => {
@@ -102,16 +103,18 @@ describe('erasePatient', () => {
 
   it('redacts audit rows but keeps who, what and when', async () => {
     const { user, patient, appointment } = await seed();
-    await audit(user.id, EntityType.PATIENT, patient.id, 'Paciente eliminado Anabel Quintero', {
+    await audit(user.id, EntityType.PATIENT, patient.id, { key: 'patientDeleted', params: { patient: 'Anabel Quintero' } }, {
       affectedFields: [ 'name' ], fieldsBefore: { name: 'Anabel' }, fieldsAfter: { name: 'Ana' },
     });
-    await audit(user.id, EntityType.APPOINTMENT, appointment.id, 'Cita de Anabel Quintero movida');
+    await audit(user.id, EntityType.APPOINTMENT, appointment.id, { key: 'appointmentUpdated', params: { patient: 'Anabel Quintero' } });
     const [ before ] = await prisma.auditLog.findMany({ where: { entityId: patient.id } });
 
     await erasePatient(patient.id, { confirm: true });
 
     const row = await prisma.auditLog.findUniqueOrThrow({ where: { id: before!.id } });
     expect(row.description).toBe(ERASED_TEXT);
+    expect(row.messageKey).toBe('erased');
+    expect(row.messageParams).toBeNull();
     expect(row.fieldsBefore).toBeNull();
     expect(row.fieldsAfter).toBeNull();
     expect(row.actionType).toBe(ActionType.UPDATE);
@@ -123,22 +126,36 @@ describe('erasePatient', () => {
 
   it('redacts a row that only mentions the patient, and leaves others alone', async () => {
     const { user, patient, other } = await seed();
-    await audit(user.id, EntityType.USER, user.id, 'Envío masivo a Anabel Quintero');
-    await audit(user.id, EntityType.PATIENT, other.id, 'Paciente actualizado Beatriz Rojas');
+    await audit(user.id, EntityType.USER, user.id, { key: 'bulkReminderCreated', params: { patient: 'Anabel Quintero' } });
+    await audit(user.id, EntityType.PATIENT, other.id, { key: 'patientUpdated', params: { patient: 'Beatriz Rojas' } });
 
     await erasePatient(patient.id, { confirm: true });
 
-    expect((await prisma.auditLog.findFirstOrThrow({ where: { entityType: EntityType.USER, entityId: user.id } })).description).toBe(ERASED_TEXT);
-    expect((await prisma.auditLog.findFirstOrThrow({ where: { entityId: other.id } })).description).toBe('Paciente actualizado Beatriz Rojas');
+    expect((await prisma.auditLog.findFirstOrThrow({ where: { entityType: EntityType.USER, entityId: user.id } })).messageKey).toBe('erased');
+    expect((await prisma.auditLog.findFirstOrThrow({ where: { entityId: other.id } })).messageParams).toEqual({ patient: 'Beatriz Rojas' });
   });
 
   it('does not match another person whose name only contains the first name', async () => {
     const { user, patient } = await seed();
-    await audit(user.id, EntityType.USER, user.id, 'Cambio de Anabel Gomez');
+    await audit(user.id, EntityType.USER, user.id, { key: 'bulkReminderCreated', params: { patient: 'Anabel Gomez' } });
 
     await erasePatient(patient.id, { confirm: true });
 
-    expect((await prisma.auditLog.findFirstOrThrow({ where: { entityType: EntityType.USER, entityId: user.id } })).description).toBe('Cambio de Anabel Gomez');
+    expect((await prisma.auditLog.findFirstOrThrow({ where: { entityType: EntityType.USER, entityId: user.id } })).messageParams).toEqual({ patient: 'Anabel Gomez' });
+  });
+
+  it('redacts a row written before message keys that mentions the patient', async () => {
+    const { user, patient } = await seed();
+    const legacy = await prisma.auditLog.create({
+      data: {
+        userId: user.id, actorId: 'system', actorDisplayName: 'Sistema', entityType: EntityType.USER, entityId: user.id,
+        actionType: ActionType.UPDATE, source: ActionSource.JOB, description: 'Envío masivo a Anabel Quintero',
+      },
+    });
+
+    await erasePatient(patient.id, { confirm: true });
+
+    expect((await prisma.auditLog.findUniqueOrThrow({ where: { id: legacy.id } })).description).toBe(ERASED_TEXT);
   });
 
   it('removes the portal actor from the patient\'s portal rows', async () => {
@@ -146,7 +163,7 @@ describe('erasePatient', () => {
     const actorId = portalActorId(user.id, email);
     const row = await prisma.auditLog.create({
       data: {
-        userId: user.id, actorId, actorDisplayName: 'Paciente (portal) a***@test.local', entityType: EntityType.BOOKING_REQUEST,
+        userId: user.id, actorId, actorDisplayName: 'a***@test.local', actorKey: 'portalPatient', entityType: EntityType.BOOKING_REQUEST,
         entityId: 'request-1', actionType: ActionType.CREATE, source: ActionSource.PUBLIC_PORTAL, description: 'Inicio de sesión', ipAddress: '203.0.113.7',
       },
     });
@@ -156,6 +173,7 @@ describe('erasePatient', () => {
     const after = await prisma.auditLog.findUniqueOrThrow({ where: { id: row.id } });
     expect(after.actorId).not.toBe(actorId);
     expect(after.actorDisplayName).toBe(ERASED_TEXT);
+    expect(after.actorKey).toBe('erased');
     expect(after.ipAddress).toBeNull();
   });
 
@@ -175,12 +193,12 @@ describe('erasePatient', () => {
     const { patient, other } = await seed();
     const stranger = await createTestUser();
     const theirs = await createTestPatient(stranger.id, { name: 'Anabel', lastName: 'Quintero' });
-    await audit(stranger.id, EntityType.PATIENT, theirs.id, 'Paciente actualizado Anabel Quintero');
+    await audit(stranger.id, EntityType.PATIENT, theirs.id, { key: 'patientUpdated', params: { patient: 'Anabel Quintero' } });
 
     await erasePatient(patient.id, { confirm: true });
 
     expect(await prisma.patient.count({ where: { id: { in: [ other.id, theirs.id ] } } })).toBe(2);
-    expect((await prisma.auditLog.findFirstOrThrow({ where: { entityId: theirs.id } })).description).toBe('Paciente actualizado Anabel Quintero');
+    expect((await prisma.auditLog.findFirstOrThrow({ where: { entityId: theirs.id } })).messageParams).toEqual({ patient: 'Anabel Quintero' });
   });
 
   it('fails loudly for an unknown patient', async () => {

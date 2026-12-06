@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
-
-export const DEFAULT_PATIENT_TYPE_NAME = 'General';
+import type { Language } from '../i18n/languages.js';
+import { messages } from '../i18n/messages.js';
 
 export const consentVersionMetaSelect = {
   id: true,
@@ -14,14 +14,14 @@ export const consentVersionMetaSelect = {
 
 const latestVersion = { orderBy: { version: 'desc' }, take: 1 } as const;
 
-export async function createUserWithDefaultType<T extends { id: string; defaultPatientTypeId: string }>(
+export async function createUserWithDefaultType<T extends { id: string; defaultPatientTypeId: string; language: Language }>(
   tx: TransactionClient,
   write: (defaultPatientTypeId: string) => Promise<T>,
 ): Promise<T> {
   const defaultPatientTypeId = randomUUID();
   const user = await write(defaultPatientTypeId);
   if (user.defaultPatientTypeId === defaultPatientTypeId) {
-    await tx.patientType.create({ data: { id: defaultPatientTypeId, userId: user.id, name: DEFAULT_PATIENT_TYPE_NAME } });
+    await tx.patientType.create({ data: { id: defaultPatientTypeId, userId: user.id, name: messages(user.language).defaultPatientTypeName } });
   }
   return user;
 }

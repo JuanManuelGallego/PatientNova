@@ -422,4 +422,22 @@ describe('audit-log routes (integration)', () => {
     expect(body.data.data).toHaveLength(1);
     expect(body.data.data[0]!.description).toContain('Juan');
   });
+
+  it('GET / reads keyed rows in the viewer language and searches that text', async () => {
+    await prisma.user.update({ where: { id: userId }, data: { language: 'en' } });
+    const keyed = { ...baseLogData, userId, description: null, actorKey: 'scheduler', messageKey: 'appointmentStatusChanged' };
+    await auditLogService.create({ ...keyed, messageParams: { patient: 'Juan Perez', from: 'SCHEDULED', to: 'CONFIRMED' } });
+    await auditLogService.create({ ...keyed, messageKey: 'patientCreated', messageParams: { patient: 'Maria Lopez' } });
+    await auditLogService.create({ ...baseLogData, userId, description: 'Paciente creado Juan Gomez' });
+
+    const res = await invokeRoute(auditLogRouter, 'get', '/', baseReq({ query: { search: 'confirmed' } }));
+    const body = res.body as { data: { data: { description: string; actorDisplayName: string }[] } };
+    expect(body.data.data).toEqual([ expect.objectContaining({
+      description: 'Appointment status changed from scheduled to confirmed for patient Juan Perez',
+      actorDisplayName: 'Scheduled tasks',
+    }) ]);
+
+    const legacy = await invokeRoute(auditLogRouter, 'get', '/', baseReq({ query: { search: 'Gomez' } }));
+    expect((legacy.body as typeof body).data.data.map((log) => log.description)).toEqual([ 'Paciente creado Juan Gomez' ]);
+  });
 });

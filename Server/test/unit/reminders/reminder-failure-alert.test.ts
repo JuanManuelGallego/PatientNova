@@ -29,6 +29,7 @@ const reminderWithUser = {
   user: {
     id: 'user-1',
     displayName: 'Dr. Test User',
+    language: 'es',
     firstName: 'Test',
     lastName: 'User',
     reminderActive: true,
@@ -56,7 +57,7 @@ describe('sendReminderFailureAlert', () => {
 
     expect(mocks.dispatchMessage).toHaveBeenCalledWith(Channel.WHATSAPP, {
       to: '+57300123456',
-      contentSid: WHATSAPP_TEMPLATES.reminderFailedSid,
+      contentSid: WHATSAPP_TEMPLATES.es.reminderFailedSid,
       contentVariables: { '1': 'Dr. Test User', '2': 'Maria Garcia' },
     });
     expect(mocks.logAudit).toHaveBeenCalledWith(expect.objectContaining({
