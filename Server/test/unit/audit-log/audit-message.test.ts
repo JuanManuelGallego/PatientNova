@@ -46,6 +46,11 @@ describe('audit messages', () => {
     expect(renderAuditMessage('en', 'toString', null, 'texto')).toBe('texto');
   });
 
+  it('shows an unknown key itself when there is no stored text, never a blank row', () => {
+    expect(renderAuditMessage('en', 'removedKey', { patient: 'Ana' }, null)).toBe('removedKey');
+    expect(renderAuditMessage('en', null, null, null)).toBe('');
+  });
+
   it('words catalog actors and keeps people as stored', () => {
     expect(renderAuditActor('en', 'portalPatient', '***2233')).toBe('Patient (portal) ***2233');
     expect(renderAuditActor('fr', 'scheduler', 'Scheduler Worker')).toBe('Tâches planifiées');

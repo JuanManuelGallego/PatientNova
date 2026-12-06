@@ -17,7 +17,7 @@ import { prisma } from '../utils/prisma/prisma-client.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
 import { sendReminderFailureAlert } from '../reminders/reminder-failure-alert.js';
-import { NOT_ENQUEUED_CODE } from './twilio-errors.js';
+import { NOT_ENQUEUED_CODE } from '../reminders/reminder-error-code.js';
 
 export const notifyRouter = Router();
 

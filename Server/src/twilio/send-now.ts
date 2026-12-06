@@ -8,7 +8,7 @@ import { prisma } from '../utils/prisma/prisma-client.js';
 import { providerDisplayName } from '../public-booking/public-booking.service.js';
 import { consentAttachments } from '../consent-documents/consent-attachment.js';
 import { sendSms, sendWhatsApp } from './client.js';
-import { twilioErrorCode } from './twilio-errors.js';
+import { sendFailureCode, thrownCode } from '../reminders/reminder-error-code.js';
 import type { NotificationResult } from './types.js';
 
 export type ImmediateMessage =
@@ -16,20 +16,16 @@ export type ImmediateMessage =
   | { channel: typeof Channel.SMS; to: string; body: string; patientId: string }
   | { channel: typeof Channel.EMAIL; to: string; body: string; subject?: string; patientId: string };
 
-const CHANNELS: Record<Channel, { label: string; mask: (to: string) => string; viaTwilio: boolean }> = {
-  [ Channel.WHATSAPP ]: { label: 'WhatsApp', mask: maskPhone, viaTwilio: true },
-  [ Channel.SMS ]: { label: 'SMS', mask: maskPhone, viaTwilio: true },
-  [ Channel.EMAIL ]: { label: 'Email', mask: maskEmail, viaTwilio: false },
+const CHANNELS: Record<Channel, { label: string; mask: (to: string) => string }> = {
+  [ Channel.WHATSAPP ]: { label: 'WhatsApp', mask: maskPhone },
+  [ Channel.SMS ]: { label: 'SMS', mask: maskPhone },
+  [ Channel.EMAIL ]: { label: 'Email', mask: maskEmail },
 };
 
 class DeliveryError extends Error {
   constructor(message: string, readonly code: number | null | undefined) {
     super(message);
   }
-}
-
-function twilioCodeOf(err: unknown): number | undefined {
-  return typeof err === 'object' && err !== null && 'code' in err ? (err as { code: number }).code : undefined;
 }
 
 async function deliver(message: ImmediateMessage, userId: string): Promise<NotificationResult> {
@@ -77,7 +73,7 @@ export async function sendNow(message: ImmediateMessage, userId: string): Promis
       `${channel.label} send failed`,
     );
     const error = err instanceof Error ? err.message : 'Unknown send error';
-    const errorCode = channel.viaTwilio ? twilioErrorCode(twilioCodeOf(err)) : null;
+    const errorCode = sendFailureCode(message.channel, thrownCode(err));
     await reminderService.update(reminder.id, { status: ReminderStatus.FAILED, error, errorCode }, userId);
     await sendReminderFailureAlert(reminder.id);
     throw err;

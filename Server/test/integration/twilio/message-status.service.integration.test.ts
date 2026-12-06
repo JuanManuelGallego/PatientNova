@@ -53,6 +53,14 @@ describe('processMessageStatusCallback (integration)', () => {
     expect(after.errorCode).toBeNull();
   });
 
+  it('codes an undelivered message without a Twilio code as a delivery failure', async () => {
+    const r = await createQueuedReminder('SMnocode', userId, patientId);
+
+    await processMessageStatusCallback({ messageSid: 'SMnocode', messageStatus: 'undelivered' });
+
+    expect(await statusOf(r.id)).toMatchObject({ status: ReminderStatus.FAILED, errorCode: 'delivery:failed' });
+  });
+
   it('marks a failed message as FAILED and resolves the error', async () => {
     const r = await createQueuedReminder('SMfailed', userId, patientId);
     await prisma.user.update({

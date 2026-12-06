@@ -2,7 +2,7 @@ import { AdminStatus, Channel, ReminderStatus } from '../../../generated/prisma/
 import { prisma } from '../../utils/prisma/prisma-client.js';
 import { validateReminder } from '../validation.js';
 import { dispatchMessage } from '../dispatch.js';
-import { twilioErrorCode } from '../../twilio/twilio-errors.js';
+import { INVALID_REMINDER_CODE, sendFailureCode, thrownCode } from '../../reminders/reminder-error-code.js';
 import { REMINDER_SEND_RETRY_LIMIT } from '../../utils/config/constants.js';
 import { logger } from '../../utils/api/logger.js';
 import { logAudit } from '../../audit-log/audit-log.utils.js';
@@ -60,7 +60,7 @@ export async function bulkSendWorker([job]: Array<{
   if (!validation.isValid) {
     await prisma.reminder.update({
       where: { id: reminderId },
-      data: { status: ReminderStatus.FAILED, error: validation.error ?? null },
+      data: { status: ReminderStatus.FAILED, error: validation.error ?? null, errorCode: INVALID_REMINDER_CODE },
     });
     await runInAuditContext(JOB_CTX, () => logAudit({
       entityType: EntityType.REMINDER,
@@ -95,7 +95,7 @@ export async function bulkSendWorker([job]: Array<{
     if ((job.retryCount ?? 0) >= REMINDER_SEND_RETRY_LIMIT - 1) {
       await prisma.reminder.update({
         where: { id: reminderId },
-        data: { status: ReminderStatus.FAILED, error: errorMsg },
+        data: { status: ReminderStatus.FAILED, error: errorMsg, errorCode: sendFailureCode(reminder.channel as Channel, thrownCode(err)) },
       });
     await runInAuditContext(JOB_CTX, () => logAudit({
         entityType: EntityType.REMINDER,
@@ -143,7 +143,7 @@ export async function bulkSendWorker([job]: Array<{
         data: {
           status: ReminderStatus.FAILED,
           error: result.error ?? 'Dispatch failed',
-          errorCode: twilioErrorCode(result.errorCode),
+          errorCode: sendFailureCode(reminder.channel as Channel, result.errorCode),
         },
       });
       await runInAuditContext(JOB_CTX, () => logAudit({

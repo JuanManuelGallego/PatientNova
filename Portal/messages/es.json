@@ -168,6 +168,18 @@
     },
     "twilioUnknown": "Error de entrega no especificado (código {code})",
     "deliveryTimeout": "No se pudo confirmar la entrega a tiempo; es posible que el mensaje sí haya llegado.",
-    "notEnqueued": "No se pudo poner el mensaje en cola, así que no se envió."
+    "notEnqueued": "No se pudo poner el mensaje en cola, así que no se envió.",
+    "invalid": "Al recordatorio le falta el destinatario, el texto o la plantilla, así que no se envió.",
+    "sendFailed": "No se pudo enviar el mensaje.",
+    "deliveryFailed": "El mensaje se envió, pero no llegó al destinatario.",
+    "email": {
+      "hard_bounce": "El correo rebotó: la dirección no existe o no acepta mensajes.",
+      "blocked": "El proveedor de correo bloqueó el envío a esta dirección.",
+      "invalid_email": "La dirección de correo no es válida.",
+      "error": "El servicio de correo no pudo enviar el mensaje."
+    }
+  },
+  "ReminderModal": {
+    "subjectLine": "Asunto: {subject}"
   }
 }

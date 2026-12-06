@@ -449,7 +449,7 @@ describe('Audit writing: twilio webhook (integration)', () => {
 
     const { TwilioWebhookService } = await import('../../../src/twilio/webhook.service.js');
     const svc = new TwilioWebhookService();
-    await svc.confirmAppointment(reminder as any, '+573001234567');
+    await svc.confirmAppointment(reminder as any, '+573001234567', 'es');
 
     const log = await getLatestAuditLog('APPOINTMENT', appt.id);
     expect(log).toBeTruthy();

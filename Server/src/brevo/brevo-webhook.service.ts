@@ -1,5 +1,6 @@
 import { ReminderStatus } from '../../generated/prisma/client.ts';
 import { logger } from '../utils/api/logger.js';
+import { emailErrorCode } from '../reminders/reminder-error-code.js';
 import { applyReminderDeliveryStatus, DeliveryStatusOutcome, type DeliveryStatusActor } from '../twilio/message-status.service.js';
 
 export interface BrevoEvent {
@@ -46,6 +47,7 @@ export async function processBrevoEvents(events: BrevoEvent[]): Promise<void> {
         messageId,
         mappedStatus,
         error: mappedStatus === ReminderStatus.FAILED ? describeFailure(event) : null,
+        errorCode: emailErrorCode(event.event),
         actor: JOB_CTX,
         source: 'brevo',
       });

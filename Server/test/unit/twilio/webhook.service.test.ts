@@ -193,7 +193,7 @@ describe('TwilioWebhookService.confirmAppointment', () => {
     mockSendWhatsAppFreeForm.mockResolvedValue({} as never);
 
     const reminder = { id: 'rem-1', appointmentId: 'appt-1' } as Parameters<typeof service.confirmAppointment>[0];
-    await service.confirmAppointment(reminder, '+15551234567');
+    await service.confirmAppointment(reminder, '+15551234567', 'es');
 
     expect(mockPrisma.$transaction).toHaveBeenCalled();
     expect(mockSendWhatsAppFreeForm).toHaveBeenCalledWith('+15551234567', expect.stringContaining('confirmada'));
@@ -204,7 +204,17 @@ describe('TwilioWebhookService.confirmAppointment', () => {
     mockSendWhatsAppFreeForm.mockRejectedValue(new Error('Twilio error'));
 
     const reminder = { id: 'rem-1', appointmentId: 'appt-1' } as Parameters<typeof service.confirmAppointment>[0];
-    await expect(service.confirmAppointment(reminder, '+15551234567')).resolves.not.toThrow();
+    await expect(service.confirmAppointment(reminder, '+15551234567', 'es')).resolves.not.toThrow();
+  });
+
+  it('replies in the language it is given', async () => {
+    mockPrisma.$transaction.mockResolvedValue(true);
+    mockSendWhatsAppFreeForm.mockResolvedValue({} as never);
+
+    const reminder = { id: 'rem-1', appointmentId: 'appt-1' } as Parameters<typeof service.confirmAppointment>[0];
+    await service.confirmAppointment(reminder, '+15551234567', 'en');
+
+    expect(mockSendWhatsAppFreeForm).toHaveBeenCalledWith('+15551234567', expect.stringContaining('Your appointment is confirmed'));
   });
 });
 

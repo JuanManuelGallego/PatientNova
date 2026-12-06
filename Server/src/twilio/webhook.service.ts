@@ -167,7 +167,7 @@ export class TwilioWebhookService {
         }, { timeout: 10000 });
     }
 
-    async confirmAppointment(reminder: Reminder, phoneNumber: string): Promise<boolean> {
+    async confirmAppointment(reminder: Reminder, phoneNumber: string, language: Language): Promise<boolean> {
         if (!(await this.applyPatientReply(reminder, 'confirm'))) return false;
 
         logger.info(
@@ -176,7 +176,7 @@ export class TwilioWebhookService {
         );
 
         try {
-            await sendWhatsAppFreeForm(phoneNumber, messages(await replyLanguage(reminder.userId)).replies.confirmed);
+            await sendWhatsAppFreeForm(phoneNumber, messages(language).replies.confirmed);
         } catch (err) {
             logger.error({ err, appointmentId: reminder.appointmentId }, 'Failed to send confirmation reply to patient');
         }
@@ -405,7 +405,7 @@ export class TwilioWebhookService {
         let applied: boolean;
         try {
             applied = intent === 'confirm'
-                ? await this.confirmAppointment(reminder, phoneNumber!)
+                ? await this.confirmAppointment(reminder, phoneNumber!, language)
                 : await this.cancelAppointment(reminder, phoneNumber!);
         } catch (err) {
             logger.error({ err }, 'Error processing WhatsApp quick-reply');

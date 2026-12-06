@@ -22,7 +22,8 @@ function isKey<T extends object>(catalog: T, key: string | null): key is Extract
 
 export function renderAuditMessage(language: Language, key: string | null, params: unknown, fallback: string | null): string {
   const catalog = messages(language).audit;
-  if (!isKey(catalog, key)) return fallback ?? '';
+  // A key no catalog knows (renamed or removed) still shows itself rather than a blank row.
+  if (!isKey(catalog, key)) return fallback ?? key ?? '';
   const entry: unknown = catalog[ key ];
   if (typeof entry === 'string') return entry;
   try {

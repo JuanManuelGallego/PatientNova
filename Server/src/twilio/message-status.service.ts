@@ -1,6 +1,6 @@
 import { ReminderStatus } from '../../generated/prisma/client.ts';
 import { prisma } from '../utils/prisma/prisma-client.js';
-import { twilioErrorCode } from './twilio-errors.js';
+import { DELIVERY_FAILED_CODE, twilioErrorCode } from '../reminders/reminder-error-code.js';
 import { TWILIO_TO_PRISMA_STATUS, statusRank } from './status-map.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import type { AuditActorKey } from '../audit-log/audit-message.js';
@@ -115,7 +115,7 @@ export async function processMessageStatusCallback(payload: MessageStatusCallbac
     messageId: messageSid,
     mappedStatus,
     error: payload.errorMessage ?? 'Delivery failed',
-    errorCode: twilioErrorCode(payload.errorCode),
+    errorCode: twilioErrorCode(payload.errorCode) ?? DELIVERY_FAILED_CODE,
     actor: JOB_CTX,
     source: 'twilio',
   });
