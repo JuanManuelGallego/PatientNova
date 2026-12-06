@@ -60,8 +60,8 @@ describe("reminders page", () => {
     const cells = within(row).getAllByRole("cell");
     const createdCell = cells[[ ...header.parentElement!.children ].indexOf(header)];
     expect(createdCell).toHaveClass("col--secondary");
-    expect(createdCell).toHaveTextContent(/20 nov 2026/);
-    expect(createdCell).not.toHaveTextContent(/1 dic 2026/);
+    expect(createdCell).toHaveTextContent(/20 de nov de 2026/);
+    expect(createdCell).not.toHaveTextContent(/1 de dic de 2026/);
   });
 
   it("shows the empty state when the fetch succeeds with no rows", () => {

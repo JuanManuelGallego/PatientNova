@@ -21,7 +21,7 @@ export function requireCsrf(options: {
     }
     const sessionId = options.sessionIdFrom(req);
     if (!sessionId || !verifyCsrfToken(sessionId, req.get(CSRF_HEADER), options.secret())) {
-      apiError(res, 'Invalid CSRF token', 403);
+      apiError(res, 'Invalid CSRF token', 403, { code: 'CSRF_INVALID' });
       return;
     }
     next();

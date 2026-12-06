@@ -15,13 +15,13 @@ export function requireCaptcha(verifier: CaptchaVerifier, action: string) {
       }
       logger.warn({ reason: result.reason, action, url: loggedPath(req) }, 'CAPTCHA verification failed');
       if (result.reason === 'unavailable') {
-        apiError(res, 'CAPTCHA verification is temporarily unavailable, please try again.', 503);
+        apiError(res, 'CAPTCHA verification is temporarily unavailable, please try again.', 503, { code: 'CAPTCHA_UNAVAILABLE' });
         return;
       }
-      apiError(res, 'CAPTCHA verification failed', 400);
+      apiError(res, 'CAPTCHA verification failed', 400, { code: 'CAPTCHA_FAILED' });
     } catch (err) {
       logger.error({ err, action }, 'CAPTCHA verifier error');
-      apiError(res, 'CAPTCHA verification is temporarily unavailable, please try again.', 503);
+      apiError(res, 'CAPTCHA verification is temporarily unavailable, please try again.', 503, { code: 'CAPTCHA_UNAVAILABLE' });
     }
   };
 }

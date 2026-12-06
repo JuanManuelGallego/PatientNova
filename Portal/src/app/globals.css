@@ -2868,6 +2868,12 @@ th.col--actions {
   white-space: nowrap;
 }
 
+.td--datetime__time {
+  font-size: 12px;
+  color: var(--c-gray-500);
+  font-weight: 400;
+}
+
 .text-ellipsis {
   white-space: nowrap;
   overflow: hidden;

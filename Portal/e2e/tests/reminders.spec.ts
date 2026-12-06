@@ -6,9 +6,10 @@ import { Routes, HttpMethods } from '../utils/const';
 import { createTestPatient, createTestReminder } from '../utils/helpers';
 import { uniquePhoneNumber, futureDateTime } from '../utils/test-data';
 import { ReminderMode } from '@/src/types/Reminder';
+import { DEFAULT_LANGUAGE, FORMAT_LOCALE } from '@/src/i18n/languages';
 
 function expectedDateLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-ES', {
+  return new Date(iso).toLocaleDateString(FORMAT_LOCALE[DEFAULT_LANGUAGE], {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

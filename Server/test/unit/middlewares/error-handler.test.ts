@@ -10,6 +10,7 @@ import { errorHandler } from '../../../src/middlewares/error-handler.js';
 import { requestId } from '../../../src/middlewares/request-id.js';
 import { handleError } from '../../../src/utils/api/api-utils.js';
 import { ApiError } from '../../../src/utils/errors/errors.js';
+import { PatientTypeInUseError } from '../../../src/patient-types/patient-type.errors.js';
 
 function appThrowing(err: unknown) {
   const app = express();
@@ -21,16 +22,21 @@ function appThrowing(err: unknown) {
 }
 
 describe('errorHandler', () => {
-  it('maps ApiError to its status and message', async () => {
+  it('maps ApiError to its status, message, code and params', async () => {
     const res = await request(appThrowing(new ApiError('nope', 409))).get('/boom');
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('nope');
+    expect(res.body.code).toBe('API');
+
+    const inUse = await request(appThrowing(new PatientTypeInUseError(3))).get('/boom');
+    expect(inUse.body).toMatchObject({ code: 'PATIENT_TYPE_IN_USE', params: { count: 3 } });
   });
 
   it('hides unexpected error text and includes the request id', async () => {
     const res = await request(appThrowing(new Error('password=hunter2'))).get('/boom');
     expect(res.status).toBe(500);
     expect(res.body.error).toBe('Internal server error');
+    expect(res.body.code).toBe('INTERNAL');
     expect(res.text).not.toContain('hunter2');
     expect(res.body.requestId).toBe(res.headers['x-request-id']);
   });
@@ -40,6 +46,7 @@ describe('errorHandler', () => {
     const res = await request(appThrowing(err)).get('/boom');
     expect(res.status).toBe(415);
     expect(res.body.error).toBe('Bad request');
+    expect(res.body.code).toBe('UNSUPPORTED_MEDIA_TYPE');
   });
 });
 
@@ -61,6 +68,7 @@ describe('exclusion-constraint violations', () => {
     const res = await request(appThrowing(overlapErr)).get('/boom');
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('Appointment overlaps with another appointment of this provider');
+    expect(res.body.code).toBe('APPOINTMENT_OVERLAP');
     expect(res.text).not.toContain('secret-user-id');
   });
 });

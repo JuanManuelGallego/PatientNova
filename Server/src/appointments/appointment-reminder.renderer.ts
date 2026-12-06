@@ -1,6 +1,7 @@
 import { Channel, RecordSource } from '../../generated/prisma/client.ts';
 import { BULK_TEMPLATE_CONFIG } from '../twilio/bulk-template-config.ts';
-import { DEFAULT_LOCALE } from '../utils/config/constants.ts';
+import { formatDate, formatTime } from '../i18n/format.ts';
+import { DEFAULT_LANGUAGE } from '../i18n/languages.ts';
 import { splitSubjectLine } from '../twilio/email-subject.ts';
 import type { AppointmentWithRelations } from './appointment.types.ts';
 
@@ -43,18 +44,6 @@ Quedamos a su disposición para cualquier duda. ¡Feliz día!`;
 
 export const MEETING_LINK_PENDING_TEXT = 'Te enviaremos el enlace pronto';
 
-export function formatDate(at: Date, timeZone: string, weekday = false): string {
-  return new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-    ...(weekday && { weekday: 'long' }), day: 'numeric', month: 'long', year: 'numeric', timeZone,
-  }).format(at);
-}
-
-export function formatTime(at: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat(DEFAULT_LOCALE, { hour: '2-digit', minute: '2-digit', hour12: true, timeZone }).format(at);
-}
-
-export const formatWhen = (at: Date, timezone: string) => `${formatDate(at, timezone, true)}, ${formatTime(at, timezone)}`;
-
 export function renderAppointmentReminder(
   appointment: AppointmentWithRelations,
   doctorName: string,
@@ -63,8 +52,8 @@ export function renderAppointmentReminder(
   const reminder = appointment.reminder;
   if (!reminder) return null;
 
-  const date = formatDate(appointment.startAt, timezone);
-  const time = formatTime(appointment.startAt, timezone);
+  const date = formatDate(DEFAULT_LANGUAGE, appointment.startAt, timezone);
+  const time = formatTime(DEFAULT_LANGUAGE, appointment.startAt, timezone);
   const isVirtual = appointment.appointmentLocation?.isVirtual ?? false;
   const variables: Record<string, string> = {
     '1': appointment.patient.name,

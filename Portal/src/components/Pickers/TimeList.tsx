@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { END_OF_DAY, formatDuration, formatTime, type TimeFormat, type TimeOption } from "./timeRules";
+import { useLanguage } from "@/src/i18n/LanguageProvider";
+import type { Language } from "@/src/i18n/languages";
 import styles from "./Pickers.module.css";
 
 export const optionId = (listId: string, index: number) => `${listId}-o${index}`;
@@ -13,9 +15,9 @@ function trailing(option: TimeOption): string | null {
     return null;
 }
 
-export function optionLabel(option: TimeOption, format: TimeFormat): string {
+export function optionLabel(option: TimeOption, format: TimeFormat, language?: Language): string {
     const extra = trailing(option);
-    const time = formatTime(option.minutes, format);
+    const time = formatTime(option.minutes, format, language);
     return extra ? `${time}, ${extra.toLowerCase()}` : time;
 }
 
@@ -46,6 +48,7 @@ export interface TimeListProps {
 }
 
 export function TimeList({ id, label, options, selected, active, format, onPick, variant, onKeyDown }: TimeListProps) {
+    const language = useLanguage();
     const list = useRef<HTMLUListElement>(null);
     const centred = useRef(false);
 
@@ -86,12 +89,12 @@ export function TimeList({ id, label, options, selected, active, format, onPick,
                         role="option"
                         aria-selected={option.minutes === selected}
                         aria-disabled={option.unavailable ? true : undefined}
-                        aria-label={optionLabel(option, format)}
+                        aria-label={optionLabel(option, format, language)}
                         className={classes.join(" ")}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => { if (!option.unavailable) onPick(option.minutes); }}
                     >
-                        <span>{formatTime(option.minutes, format)}</span>
+                        <span>{formatTime(option.minutes, format, language)}</span>
                         {extra && <small>{extra}</small>}
                     </li>
                 );

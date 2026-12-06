@@ -115,11 +115,11 @@ describe("calendar and activity formatting", () => {
     it("fmtTimestamp has the fmtDateTime shape, without seconds", () => {
         const iso = "2026-11-15T18:01:49Z";
         expect(fmtTimestamp(iso, "America/Bogota")).toBe(fmtDateTime(iso, "America/Bogota"));
-        expect(fmtTimestamp(iso, "America/Bogota").replace(/\s/g, " ")).toBe("15 nov 2026, 01:01 p. m.");
+        expect(fmtTimestamp(iso, "America/Bogota").replace(/\s/g, " ")).toBe("15 de nov de 2026, 01:01 p. m.");
     });
 
     it("fmtDateTimeSeconds keeps the seconds for the activity drawer", () => {
-        expect(fmtDateTimeSeconds("2026-11-15T18:01:49Z", "America/Bogota").replace(/\s/g, " ")).toBe("15 nov 2026, 01:01:49 p. m.");
+        expect(fmtDateTimeSeconds("2026-11-15T18:01:49Z", "America/Bogota").replace(/\s/g, " ")).toBe("15 de nov de 2026, 01:01:49 p. m.");
     });
 });
 

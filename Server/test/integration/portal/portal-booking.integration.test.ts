@@ -272,7 +272,7 @@ describe('GET /v1/portal/appointments', () => {
 describe('booking confirmation, reminder and provider notice', () => {
   const MADRID = 'Europe/Madrid';
   const fmt = (iso: string, timeZone: string, opts: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('es-ES', { ...opts, timeZone }).format(new Date(iso));
+    new Intl.DateTimeFormat('es-CO', { ...opts, timeZone }).format(new Date(iso));
   const timeIn = (iso: string, timeZone: string) => fmt(iso, timeZone, { hour: '2-digit', minute: '2-digit', hour12: true });
 
   async function soonestSlotWithin24h(provider: LiveProvider, minHours = 0): Promise<string> {

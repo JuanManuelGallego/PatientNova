@@ -1,6 +1,7 @@
 "use client";
 import { MedicalDocument } from "@/src/types/MedicalRecord";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 import { useRef, useState } from "react";
 import {
   FILE_ICONS,
@@ -26,8 +27,8 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatDate(iso: string, timezone: string) {
-  return new Date(iso).toLocaleDateString("es-ES", {
+function formatDate(iso: string, timezone: string, locale: string) {
+  return new Date(iso).toLocaleDateString(locale, {
     timeZone: timezone,
     day: "2-digit",
     month: "short",
@@ -57,6 +58,7 @@ interface Props {
 
 export function DocumentsSection({ recordId, documents: loaded }: Props) {
   const timezone = useDisplayTimezone();
+  const locale = useFormatLocale();
   const { save, retryDialog } = useSaveFile();
   const fileRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState(loaded);
@@ -318,7 +320,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
                     color: "var(--c-gray-400)",
                   }}
                 >
-                  {formatBytes(doc.sizeBytes)} · {formatDate(doc.uploadedAt, timezone)}
+                  {formatBytes(doc.sizeBytes)} · {formatDate(doc.uploadedAt, timezone, locale)}
                 </p>
               </div>
 

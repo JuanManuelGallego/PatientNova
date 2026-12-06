@@ -40,6 +40,7 @@ import {
 } from "@/src/utils/listQuery";
 import { useDrawerNavigation } from "@/src/hooks/useDrawerNavigation";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 
 enum PatientTab {
   Active = "active",
@@ -76,6 +77,7 @@ function PatientContactLine({ patient }: { patient: Patient }) {
 
 function PatientsPageContent() {
   const timezone = useDisplayTimezone();
+  const locale = useFormatLocale();
   const { stats, fetchStats } = useFetchPatientsStats();
 
   const [activeTab, setActiveTab] = useQueryState(
@@ -275,7 +277,7 @@ function PatientsPageContent() {
                 <ChannelPill type={Channel.SMS} value={p.smsNumber} />
               </td>
               <td className="td td--muted td--nowrap col--secondary">
-                {new Date(p.createdAt).toLocaleDateString("es-ES", {
+                {new Date(p.createdAt).toLocaleDateString(locale, {
                   timeZone: timezone,
                   day: "numeric",
                   month: "short",

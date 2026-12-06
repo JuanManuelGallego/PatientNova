@@ -1,8 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "@/src/providers/Providers";
 import { SITE_URL } from "@/src/config/site";
+import { FORMAT_LOCALE } from "@/src/i18n/languages";
+import { requestLanguage } from "@/src/i18n/requestLanguage";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -11,11 +15,14 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: "Patient Nova",
-  description: "Gestión clínica para profesionales de la salud: pacientes, citas, calendario y recordatorios.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations({ locale: await requestLanguage(), namespace: "Metadata" });
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: t("title"),
+    description: t("description"),
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -23,17 +30,21 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const language = await requestLanguage();
+  setRequestLocale(language);
   return (
-    <html lang="es-CO" className={dmSans.className}>
+    <html lang={FORMAT_LOCALE[ language ]} className={dmSans.className}>
       <body>
-        <Providers>
-          {children}
-        </Providers>
+        <NextIntlClientProvider>
+          <Providers language={language}>
+            {children}
+          </Providers>
+        </NextIntlClientProvider>
         <Analytics />
       </body>
     </html>

@@ -39,7 +39,7 @@ const session = (overrides: Record<string, unknown> = {}) => ({
 
 const ok = (status: number, data?: unknown) =>
     status === 204 ? new Response(null, { status }) : new Response(JSON.stringify({ success: true, data }), { status });
-const fail = (status: number, error: string) => new Response(JSON.stringify({ success: false, error }), { status });
+const fail = (status: number, error: string, code?: string) => new Response(JSON.stringify({ success: false, error, ...(code && { code }) }), { status });
 
 interface Server {
     profileStatus: number;
@@ -601,7 +601,7 @@ describe("PortalAppointmentsPage cancel and reschedule", () => {
     });
 
     it("returns to the list with the reason when the appointment can no longer be moved online", async () => {
-        server.reschedule = () => fail(409, "Reschedule unavailable");
+        server.reschedule = () => fail(409, "Reschedule unavailable", "PORTAL_RESCHEDULE_UNAVAILABLE");
         const user = userEvent.setup();
         render(<PortalAppointmentsPage slug={SLUG} />);
         await user.click(within(await cardOf(0)).getByRole("button", { name: "Reprogramar" }));

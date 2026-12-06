@@ -10,7 +10,7 @@ export class BookingSlugTakenError extends ApiError {
 
 export class BookingNotReadyError extends ApiError {
   constructor(public missing: BookingReadinessKey[]) {
-    super(`Online booking cannot be enabled yet; missing: ${missing.join(', ')}`, 422)
+    super(`Online booking cannot be enabled yet; missing: ${missing.join(', ')}`, 422, undefined, { params: { missing: missing.join(',') } })
   }
 }
 

@@ -255,7 +255,8 @@ model User {
   nationalId    String?
   bankingKey    String?
 
-  timezone String @default("America/Bogota") @db.VarChar(50)
+  timezone String   @default("America/Bogota") @db.VarChar(50)
+  language Language @default(es)
 
   bookingSlug         String?             @unique @db.VarChar(40)
   bookingEnabled      Boolean             @default(false)
@@ -532,6 +533,12 @@ enum AdminStatus {
   ACTIVE
   INACTIVE
   PENDING
+}
+
+enum Language {
+  es
+  en
+  fr
 }
 
 // ─── Enums ────────────────────────────────────────────────────────────────────

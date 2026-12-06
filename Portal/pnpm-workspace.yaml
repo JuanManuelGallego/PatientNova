@@ -2,7 +2,9 @@ packages:
   - '.'
 
 allowBuilds:
+  '@parcel/watcher': false
   '@sentry/cli': false
+  '@swc/core': false
   unrs-resolver: true
 
 # Security: patched version of a transitive dep pinned by Babel (same major).

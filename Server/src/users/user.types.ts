@@ -13,6 +13,7 @@ export const userInclude = {
   role: true,
   status: true,
   timezone: true,
+  language: true,
   lastLoginAt: true,
   lastPasswordChange: true,
   reminderActive: true,

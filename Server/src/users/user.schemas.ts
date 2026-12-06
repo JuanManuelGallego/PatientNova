@@ -1,4 +1,4 @@
-import { AdminRole, AdminStatus, Channel } from '../../generated/prisma/client.ts';
+import { AdminRole, AdminStatus, Channel, Language } from '../../generated/prisma/client.ts';
 import { z } from 'zod';
 import { e164OrEmpty, strongPassword } from '../utils/validation/middleware.js';
 import { includeDeletedQuery } from '../utils/validation/schemas.js';
@@ -20,6 +20,7 @@ export const updateUserSchema = z.object({
         tz => !tz || isValidIANATimezone(tz),
         { message: 'Invalid IANA timezone identifier' }
     ),
+    language: z.enum(Language).optional(),
     bankName: z.string().max(120).optional(),
     accountNumber: z.string().max(120).optional(),
     nationalId: z.string().max(120).optional(),
@@ -45,6 +46,7 @@ export const superAdminUpdateUserSchema = z.object({
         tz => !tz || isValidIANATimezone(tz),
         { message: 'Invalid IANA timezone identifier' }
     ),
+    language: z.enum(Language).optional(),
     bankName: z.string().max(120).optional(),
     accountNumber: z.string().max(120).optional(),
     nationalId: z.string().max(120).optional(),
@@ -71,6 +73,7 @@ export const createUserSchema = z.object({
         tz => !tz || isValidIANATimezone(tz),
         { message: 'Invalid IANA timezone identifier' }
     ),
+    language: z.enum(Language).optional(),
     bankName: z.string().max(120).optional(),
     accountNumber: z.string().max(120).optional(),
     nationalId: z.string().max(120).optional(),

@@ -1,7 +1,9 @@
 import { Channel } from '../../generated/prisma/enums.js';
 import { config } from '../utils/config/config.js';
 import { WHATSAPP_TEMPLATES } from '../twilio/whatsapp-templates.js';
-import { formatDate, formatTime, formatWhen, MEETING_LINK_PENDING_TEXT } from '../appointments/appointment-reminder.renderer.js';
+import { MEETING_LINK_PENDING_TEXT } from '../appointments/appointment-reminder.renderer.js';
+import { formatDate, formatTime, formatWhen, zoneLabel } from '../i18n/format.js';
+import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
 import {
   renderBookingConfirmationEmail,
   renderBookingRequestExpiredEmail,
@@ -16,7 +18,6 @@ import {
 } from '../brevo/email-templates.js';
 import type { DispatchOpts } from '../scheduler/dispatch.js';
 import type { PatientRoute } from './patient-route.js';
-import { zoneLabel } from '../utils/time/time-utils.js';
 
 export interface ProviderContact {
   phone: string | null;
@@ -67,13 +68,13 @@ const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
 
 const emailTimes = (p: Timed) => ({
   providerName: p.providerName,
-  whenLocal: p.patientZoneUnknown ? `${formatWhen(p.at, p.timezone)} (${zoneLabel(p.timezone)})` : formatWhen(p.at, p.timezone),
+  whenLocal: p.patientZoneUnknown ? `${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} (${zoneLabel(DEFAULT_LANGUAGE, p.timezone)})` : formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone),
 });
 
 const slotVariables = (p: Timed) => ({
   '1': oneLine(p.providerName),
-  '2': formatDate(p.at, p.timezone, true),
-  '3': formatTime(p.at, p.timezone),
+  '2': formatDate(DEFAULT_LANGUAGE, p.at, p.timezone, true),
+  '3': formatTime(DEFAULT_LANGUAGE, p.at, p.timezone),
 });
 
 function placeText(p: PlaceParams): string {
@@ -89,26 +90,26 @@ const NOTICES: { [K in PatientNoticeKind]: NoticeTemplate<PatientNoticeParams[K]
       contentSid: WHATSAPP_TEMPLATES.patientPortal.confirmationSid,
       contentVariables: { ...slotVariables(p), '4': placeText(p) },
     }),
-    sms: (p) => `Tu cita con ${p.providerName} quedó confirmada: ${formatWhen(p.at, p.timezone)} - Lugar: ${placeText(p)}`,
+    sms: (p) => `Tu cita con ${p.providerName} quedó confirmada: ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} - Lugar: ${placeText(p)}`,
   },
   cancellation: {
     email: (p) => renderPortalCancellationEmail({ ...p, ...emailTimes(p) }),
     whatsapp: (p) => ({ contentSid: WHATSAPP_TEMPLATES.patientPortal.cancelSid, contentVariables: slotVariables(p) }),
-    sms: (p) => `Tu cita con ${p.providerName} del ${formatWhen(p.at, p.timezone)} quedó cancelada.`,
+    sms: (p) => `Tu cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} quedó cancelada.`,
   },
   reschedule: {
-    email: (p) => renderPortalRescheduleEmail({ ...p, ...emailTimes(p), previousLocal: formatWhen(p.previousAt, p.timezone) }),
+    email: (p) => renderPortalRescheduleEmail({ ...p, ...emailTimes(p), previousLocal: formatWhen(DEFAULT_LANGUAGE, p.previousAt, p.timezone) }),
     whatsapp: (p) => ({
       contentSid: WHATSAPP_TEMPLATES.patientPortal.rescheduleSid,
       contentVariables: {
         '1': oneLine(p.providerName),
-        '2': formatWhen(p.previousAt, p.timezone),
-        '3': formatDate(p.at, p.timezone, true),
-        '4': formatTime(p.at, p.timezone),
+        '2': formatWhen(DEFAULT_LANGUAGE, p.previousAt, p.timezone),
+        '3': formatDate(DEFAULT_LANGUAGE, p.at, p.timezone, true),
+        '4': formatTime(DEFAULT_LANGUAGE, p.at, p.timezone),
         '5': placeText(p),
       },
     }),
-    sms: (p) => `Tu cita con ${p.providerName} pasó del ${formatWhen(p.previousAt, p.timezone)} al ${formatWhen(p.at, p.timezone)} - Lugar: ${placeText(p)}`,
+    sms: (p) => `Tu cita con ${p.providerName} pasó del ${formatWhen(DEFAULT_LANGUAGE, p.previousAt, p.timezone)} al ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} - Lugar: ${placeText(p)}`,
   },
   'meeting-link': {
     email: (p) => renderPortalMeetingLinkEmail({ ...p, ...emailTimes(p) }),
@@ -116,17 +117,17 @@ const NOTICES: { [K in PatientNoticeKind]: NoticeTemplate<PatientNoticeParams[K]
       contentSid: WHATSAPP_TEMPLATES.appointmentMeetingLinkSid,
       contentVariables: { '1': oneLine(p.providerName), '2': p.meetingUrl },
     }),
-    sms: (p) => `Enlace de tu cita con ${p.providerName} del ${formatWhen(p.at, p.timezone)}: ${p.meetingUrl}`,
+    sms: (p) => `Enlace de tu cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)}: ${p.meetingUrl}`,
   },
   'request-rejected': {
     email: (p) => renderBookingRequestRejectedEmail({ ...p, ...emailTimes(p) }),
     whatsapp: (p) => ({ contentSid: WHATSAPP_TEMPLATES.patientPortal.requestRejectedSid, contentVariables: slotVariables(p) }),
-    sms: (p) => `Tu solicitud de cita con ${p.providerName} para el ${formatWhen(p.at, p.timezone)} no fue confirmada.`,
+    sms: (p) => `Tu solicitud de cita con ${p.providerName} para el ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} no fue confirmada.`,
   },
   'request-expired': {
     email: (p) => renderBookingRequestExpiredEmail({ ...p, ...emailTimes(p) }),
     whatsapp: (p) => ({ contentSid: WHATSAPP_TEMPLATES.patientPortal.requestExpiredSid, contentVariables: slotVariables(p) }),
-    sms: (p) => `Tu solicitud de cita con ${p.providerName} para el ${formatWhen(p.at, p.timezone)} venció sin ser confirmada.`,
+    sms: (p) => `Tu solicitud de cita con ${p.providerName} para el ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} venció sin ser confirmada.`,
   },
   'confirm-link': {
     email: (p) => renderConfirmLinkEmail({ ...p, ...emailTimes(p) }),
@@ -135,8 +136,8 @@ const NOTICES: { [K in PatientNoticeKind]: NoticeTemplate<PatientNoticeParams[K]
       contentVariables: { ...slotVariables(p), '4': p.token },
     }),
     sms: (p) => p.approvalRequired
-      ? `Tu solicitud de cita con ${p.providerName} del ${formatWhen(p.at, p.timezone)} todavía no se ha enviado. Confírmala en los próximos 15 minutos: ${p.confirmUrl}`
-      : `Tu cita con ${p.providerName} del ${formatWhen(p.at, p.timezone)} todavía no está confirmada. Confírmala en los próximos 15 minutos: ${p.confirmUrl}`,
+      ? `Tu solicitud de cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} todavía no se ha enviado. Confírmala en los próximos 15 minutos: ${p.confirmUrl}`
+      : `Tu cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)} todavía no está confirmada. Confírmala en los próximos 15 minutos: ${p.confirmUrl}`,
   },
   'unconfirmed-expired': {
     email: (p) => renderUnconfirmedExpiredEmail({ ...p, ...emailTimes(p) }),
@@ -144,7 +145,7 @@ const NOTICES: { [K in PatientNoticeKind]: NoticeTemplate<PatientNoticeParams[K]
       contentSid: WHATSAPP_TEMPLATES.patientPortal.unconfirmedExpiredSid,
       contentVariables: slotVariables(p),
     }),
-    sms: (p) => `No confirmaste tu cita con ${p.providerName} del ${formatWhen(p.at, p.timezone)}, así que el horario quedó libre. Puedes reservar de nuevo: ${p.bookingUrl}`,
+    sms: (p) => `No confirmaste tu cita con ${p.providerName} del ${formatWhen(DEFAULT_LANGUAGE, p.at, p.timezone)}, así que el horario quedó libre. Puedes reservar de nuevo: ${p.bookingUrl}`,
   },
 };
 

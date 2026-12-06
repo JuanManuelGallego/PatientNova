@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useReducer, useRef } from "react";
 import { fetchWithAuth } from "./fetchWithAuth";
-import { toSpanishMessage } from "./errorMessages";
+import { toSpanishMessage, type ErrorParams } from "./errorMessages";
 import { ApiClientError } from "./apiClients";
 
 type State<T> = {
@@ -62,15 +62,19 @@ export function useApiRequest<T, R = unknown>(
             const res = await fetchWithAuth(currentUrl, { signal });
             if (!res.ok) {
                 let serverError: string | undefined;
+                let code: string | undefined;
+                let params: ErrorParams | undefined;
                 try {
                     if (typeof res.json === "function") {
-                        const json = await res.json() as { error?: unknown };
+                        const json = await res.json() as { error?: unknown; code?: unknown; params?: ErrorParams };
                         if (json?.error != null) serverError = String(json.error);
+                        if (typeof json?.code === "string") code = json.code;
+                        params = json?.params;
                     }
                 } catch {
                     // unreadable body: fall back to the status-based message
                 }
-                throw new ApiClientError(toSpanishMessage(res.status, serverError), res.status, serverError);
+                throw new ApiClientError(toSpanishMessage(res.status, serverError, {}, { code, params }), res.status, serverError, undefined, code);
             }
             const json = await res.json() as R;
             const payload = parseRef.current(json);

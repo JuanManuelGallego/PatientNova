@@ -205,6 +205,7 @@ describe('applyTemplateWrite error locations', () => {
     const blankTitle = caught({ sections: [] }, { sections: [ { title: 'A', fields: [] }, { title: ' ', fields: [] } ] });
     expect(blankTitle.path).toEqual([ 'template', 'sections', 1, 'title' ]);
     expect(blankTitle.message).toBe('La plantilla no es válida: cada sección necesita un título de hasta 120 caracteres');
+    expect(blankTitle.params).toEqual({ reason: 'SECTION_TITLE_TOO_LONG', max: 120 });
 
     const longLabel = caught(previous, { sections: [ { title: 'A', fields: [
       { key: 'motivo', label: 'Motivo', kind: 'longText' },
@@ -223,6 +224,7 @@ describe('applyTemplateWrite error locations', () => {
     const stale = caught(previous, { sections: [ { title: 'A', fields: [] } ] });
     expect(stale.path).toBeUndefined();
     expect(stale.message).toBe('La plantilla no es válida: cambió mientras la editabas. Recarga la página para ver la versión actual');
+    expect(stale.params).toEqual({ reason: 'TEMPLATE_CHANGED' });
 
     const start: RecordTemplate = { sections: [ { title: 'A', fields: fields(100, true) } ] };
     const full = caught(start, { sections: [ { title: 'A', fields: [ ...start.sections[ 0 ]!.fields, { label: 'Uno más', kind: 'text' } ] } ] });

@@ -1,8 +1,98 @@
 /**
- * Maps API failures to user-facing Spanish. Server messages are English (or mixed) and sometimes
- * technical, so the UI shows these curated strings; the raw server text stays on the error object
- * (`details`) for logging/debugging only.
+ * Maps API failures to user-facing Spanish. The server's `code` decides the message; its text is English
+ * (or mixed) and sometimes technical, so it stays on the error object (`details`) for logging only.
+ * `PATTERNS`/`PASSTHROUGH` read that text for responses from a server that predates codes.
  */
+
+export type ErrorParams = Record<string, string | number>;
+
+const pluralPatients = (count: number) => count === 1
+    ? "Este tipo de paciente lo usa 1 paciente (incluidos los eliminados). Cámbialo de tipo antes de eliminarlo."
+    : `Este tipo de paciente lo usan ${count} pacientes (incluidos los eliminados). Cámbialos de tipo antes de eliminarlo.`;
+
+const TEMPLATE_PROBLEMS: Record<string, (max: number) => string> = {
+    SECTION_TITLE_TOO_LONG: (max) => `cada sección necesita un título de hasta ${max} caracteres`,
+    FIELD_LABEL_TOO_LONG: (max) => `cada campo necesita un nombre de hasta ${max} caracteres`,
+    TOO_MANY_FIELDS: (max) => `admite hasta ${max} campos, contando los eliminados`,
+    NEW_FIELD_REMOVED: () => "un campo nuevo no puede llegar eliminado",
+    UNKNOWN_FIELD: () => "un campo no existe en la plantilla",
+    DUPLICATE_FIELD: () => "un campo aparece dos veces",
+    KIND_CHANGED: () => "no se puede cambiar el tipo de un campo",
+    REMOVED_FIELD_RESTORED: () => "no se puede restaurar un campo eliminado",
+    TEMPLATE_CHANGED: () => "cambió mientras la editabas. Recarga la página para ver la versión actual",
+};
+
+const num = (params: ErrorParams | undefined, key: string) => Number(params?.[ key ] ?? 0);
+
+const SAME_TIME = "Ya existe una cita en ese horario.";
+const SAME_NAME = "Ya existe un registro con ese nombre. Usa un nombre diferente.";
+const END_AFTER_START = "La hora de fin debe ser posterior a la hora de inicio.";
+const OPTION_GONE = "Esa opción ya no está disponible. Recarga la página e inténtalo de nuevo.";
+
+/** Codes the server sends (`errorCodeOf` of each error class, or set on the response); any other falls back to the status. */
+const CODES: Record<string, (params?: ErrorParams) => string> = {
+    APPOINTMENT_OVERLAP: () => SAME_TIME,
+    APPOINTMENT_CONFLICT: () => SAME_TIME,
+    APPOINTMENT_HOLD_CONFLICT: () => "Un paciente tiene una solicitud de reserva pendiente en ese horario. Elige otro horario.",
+    APPOINTMENT_BLOCKED_TIME_CONFLICT: () => "Ese horario está bloqueado en la agenda.",
+    BLOCKED_TIME_OVERLAP: () => "Ya existe un bloqueo en ese horario.",
+    PATIENT_EMAIL_CONFLICT: () => "Ya existe un paciente con este correo electrónico.",
+    USER_EMAIL_CONFLICT: () => "Ya existe un usuario con este correo electrónico.",
+    USER_SELF_LOCKOUT: () => "No puedes quitarte tu propio acceso de superadministrador.",
+    APPOINTMENT_TYPE_NAME_CONFLICT: () => SAME_NAME,
+    LOCATION_NAME_CONFLICT: () => SAME_NAME,
+    MEDICAL_RECORD_ALREADY_EXISTS: () => "Este paciente ya tiene una historia clínica.",
+    APPOINTMENT_MEETING_URL_REQUIRED: () => "Las citas virtuales requieren un enlace de reunión.",
+    APPOINTMENT_PATIENT_NOT_FOUND: () => "El paciente seleccionado no existe o fue eliminado.",
+    AUTH_INVALID_CREDENTIALS: () => "Correo o contraseña incorrectos.",
+    AUTH_ACCOUNT_LOCKED: () => "La cuenta está bloqueada temporalmente por demasiados intentos. Inténtalo más tarde.",
+    APPOINTMENT_INVALID_TIME_RANGE: () => END_AFTER_START,
+    BLOCKED_TIME_INVALID_RANGE: () => END_AFTER_START,
+    APPOINTMENT_STATUS_TRANSITION: () => "Esa acción no está permitida para el estado actual de la cita.",
+    PAST_APPOINTMENT_LOCKED: () => "No se puede programar ni confirmar una cita en el pasado.",
+    PATIENT_LIMIT_REACHED: () => "Alcanzaste el límite de pacientes de tu cuenta.",
+    BOOKING_SLUG_TAKEN: () => "Ese enlace ya está en uso. Elige otro.",
+    BOOKING_NOT_READY: () => "Completa la configuración antes de activar la reserva en línea.",
+    BOOKING_AVAILABILITY_REQUIRED: () => "Desactiva la reserva en línea antes de quitar toda la disponibilidad.",
+    CAPTCHA_FAILED: () => "No pudimos verificar que eres una persona. Inténtalo de nuevo.",
+    CAPTCHA_UNAVAILABLE: () => "La verificación de seguridad no está disponible en este momento. Inténtalo de nuevo en unos minutos.",
+    SLOT_UNAVAILABLE: () => "Ese horario ya no está disponible. Elige otro.",
+    PORTAL_BOOKING_LIMIT: () => "Ya tienes 3 citas próximas reservadas en línea. Para reservar otra, comunícate con el consultorio.",
+    PORTAL_REQUEST_LIMIT: () => "Ya tienes varias reservas en curso con este profesional. Comunícate directamente con el consultorio para cambiarlas.",
+    PORTAL_REQUEST_CAPACITY: () => "El consultorio no está recibiendo más solicitudes en línea por ahora. Inténtalo más tarde o comunícate con el consultorio.",
+    WHATS_APP_UNAVAILABLE: () => "Por ahora no podemos enviar mensajes por WhatsApp. Usa tu correo para reservar.",
+    BOOKING_HOLD_CAPACITY: () => "No hay cupo para nuevas reservas en este momento. Intenta de nuevo en un rato.",
+    CONFIRMATION_LINK_NOT_SENT: () => "No pudimos enviar el enlace de confirmación. Revisa el dato de contacto o inténtalo de nuevo en unos minutos.",
+    PORTAL_BOOKING_UNAVAILABLE: () => "No pudimos completar tu reserva en línea. Comunícate con el consultorio.",
+    PUBLIC_APPOINTMENT_TYPE_NOT_FOUND: () => OPTION_GONE,
+    PUBLIC_LOCATION_NOT_FOUND: () => OPTION_GONE,
+    PORTAL_APPOINTMENT_NOT_FOUND: () => "Esta cita ya no se puede modificar. Actualizamos la lista.",
+    PORTAL_REQUEST_NOT_FOUND: () => "Esta solicitud ya no está pendiente: fue respondida o venció. Actualizamos la lista.",
+    PORTAL_RESCHEDULE_UNAVAILABLE: () => "Esta cita ya no se puede reprogramar en línea. Comunícate con el consultorio.",
+    RESCHEDULE_SAME_TIME: () => "Elige un horario distinto al de tu cita actual.",
+    BOOKING_REQUEST_CONSENT_REVOKED: () => "El paciente revocó su autorización después de esta solicitud. Contáctalo antes de agendar.",
+    BOOKING_REQUEST_NOT_PENDING: () => "Esta solicitud ya no está pendiente: fue respondida, cancelada o venció. Actualizamos la lista.",
+    BOOKING_REQUEST_NOT_FOUND: () => "No encontramos esta solicitud. Actualizamos la lista.",
+    BOOKING_REQUEST_RESTORE_CANDIDATE: () => "Ese paciente ya no se puede restaurar para esta solicitud.",
+    BOOKING_REQUEST_CANDIDATE: () => "Ese paciente ya no coincide con esta solicitud. Actualizamos la lista.",
+    PROVIDER_NOT_FOUND: () => "Las reservas en línea no están disponibles en este momento.",
+    PATIENT_TYPE_NOT_FOUND: () => "Ese tipo de paciente ya no existe. Recarga la página e inténtalo de nuevo.",
+    RECORD_DATA_INVALID: () => "El formulario de esta historia clínica cambió. La recargamos: revisa tus últimos cambios.",
+    PATIENT_TYPE_NAME_CONFLICT: () => "Ya existe un tipo de paciente con ese nombre",
+    PATIENT_TYPE_IS_DEFAULT: () => "No puedes eliminar el tipo de paciente predeterminado. Elige otro como predeterminado primero.",
+    PATIENT_TYPE_IN_USE: (params) => pluralPatients(num(params, "count")),
+    CONSENT_VERSION_NOT_PDF: () => "El formulario de consentimiento debe ser un archivo PDF",
+    CONSENT_VERSION_TOO_LARGE: (params) => `El formulario de consentimiento debe pesar menos de ${num(params, "maxMb")} MB`,
+    WELCOME_PROVIDER_DATA_MISSING: () => "Completa tu nombre visible y tus datos bancarios en Configuración para enviar el mensaje de bienvenida",
+    WELCOME_CONSENT_MISSING: () => "El tipo de este paciente no tiene formulario de consentimiento. Súbelo en Configuración para enviar el mensaje de bienvenida",
+    WELCOME_NO_CONTACT: () => "El paciente no tiene un contacto al que enviar el mensaje de bienvenida",
+    RECORD_TEMPLATE_INVALID: (params) => {
+        const problem = TEMPLATE_PROBLEMS[ String(params?.reason) ];
+        return problem ? `La plantilla no es válida: ${problem(num(params, "max"))}` : "La plantilla no es válida.";
+    },
+    INVALID_DOCUMENT: () => "El archivo no se pudo leer",
+    DOCUMENT_TOO_LARGE: () => "El archivo supera el límite de 5 MB",
+};
 
 const PATTERNS: Array<[ RegExp, string ]> = [
     [ /overlaps with another appointment|conflicts with an existing appointment/i, "Ya existe una cita en ese horario." ],
@@ -75,7 +165,10 @@ export function toSpanishMessage(
     status: number,
     serverMessage?: unknown,
     statusMessages: Partial<Record<number, string>> = {},
+    error: { code?: string | undefined; params?: ErrorParams | undefined } = {},
 ): string {
+    const byCode = error.code ? CODES[ error.code ] : undefined;
+    if (byCode) return byCode(error.params);
     const text = typeof serverMessage === "string" ? serverMessage : "";
     if (PASSTHROUGH.some((pattern) => pattern.test(text))) return text;
     for (const [ pattern, message ] of PATTERNS) {

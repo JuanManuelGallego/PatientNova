@@ -1,6 +1,6 @@
 import { API_BASE } from "@/src/config/api";
 import { csrfStore } from "./csrfStore";
-import { toSpanishMessage } from "./errorMessages";
+import { toSpanishMessage, type ErrorParams } from "./errorMessages";
 
 /**
  * Two API clients for patient-facing pages. Neither refreshes tokens nor redirects to /login
@@ -20,9 +20,17 @@ export class ApiClientError extends Error {
         public readonly details?: string,
         /** Where in the request body the server found the problem, to show `message` on that input. */
         public readonly path?: (string | number)[],
+        /** The server's stable error code; branch on this, never on `details`. */
+        public readonly code?: string,
     ) {
         super(message);
         this.name = "ApiClientError";
+    }
+
+    /** `legacy` matches the text of a server that predates codes. */
+    is(code: string, legacy?: RegExp): boolean {
+        if (this.code) return this.code === code;
+        return legacy?.test(this.details ?? "") ?? false;
     }
 }
 
@@ -32,6 +40,8 @@ interface Envelope<T> {
     success: boolean;
     data?: T;
     error?: string;
+    code?: string;
+    params?: ErrorParams;
     path?: (string | number)[];
 }
 
@@ -107,7 +117,9 @@ export async function parseEnvelope<T>(
 
     if (!res.ok || !json?.success) {
         const path = Array.isArray(json?.path) ? json.path : undefined;
-        throw new ApiClientError(toSpanishMessage(res.status, json?.error, statusMessages), res.status, json?.error, path);
+        const code = typeof json?.code === "string" ? json.code : undefined;
+        const message = toSpanishMessage(res.status, json?.error, statusMessages, { code, params: json?.params });
+        throw new ApiClientError(message, res.status, json?.error, path, code);
     }
     return json.data as T;
 }

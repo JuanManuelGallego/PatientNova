@@ -35,4 +35,4 @@ export function createPortalSessionRouter(): Router {
   return router;
 }
 
-export const portalNotFound = (_req: Request, res: Response) => apiError(res, 'Route not found', 404);
+export const portalNotFound = (_req: Request, res: Response) => apiError(res, 'Route not found', 404, { code: 'ROUTE_NOT_FOUND' });

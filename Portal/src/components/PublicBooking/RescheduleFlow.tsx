@@ -54,10 +54,9 @@ export function RescheduleFlow({ slug, provider, appointment, timezone, onDone, 
             onDone();
         } catch (err) {
             if (!(err instanceof ApiClientError)) return;
-            const details = err.details ?? "";
             if (err.status === 401) onSessionLost();
-            else if (/slot no longer available/i.test(details)) picker.slotTaken(err.message);
-            else if (err.status === 404 || /reschedule unavailable/i.test(details)) onGone(err.message);
+            else if (err.is("SLOT_UNAVAILABLE", /slot no longer available/i)) picker.slotTaken(err.message);
+            else if (err.status === 404 || err.is("PORTAL_RESCHEDULE_UNAVAILABLE", /reschedule unavailable/i)) onGone(err.message);
             else setFailure({ startUtc: slot.startUtc, message: err.message });
         }
     };

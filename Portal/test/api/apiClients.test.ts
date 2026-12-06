@@ -165,6 +165,17 @@ describe("toSpanishMessage", () => {
     expect(toSpanishMessage(418)).toBe("No pudimos completar la acción. Inténtalo de nuevo.");
   });
 
+  it("words the message from the code, whatever the server text says", () => {
+    expect(toSpanishMessage(409, "Slot taken (any wording)", {}, { code: "SLOT_UNAVAILABLE" })).toBe("Ese horario ya no está disponible. Elige otro.");
+    expect(toSpanishMessage(409, "x", {}, { code: "PATIENT_TYPE_IN_USE", params: { count: 1 } })).toMatch(/lo usa 1 paciente/);
+    expect(toSpanishMessage(409, "x", {}, { code: "PATIENT_TYPE_IN_USE", params: { count: 4 } })).toMatch(/lo usan 4 pacientes/);
+    expect(toSpanishMessage(400, "x", {}, { code: "RECORD_TEMPLATE_INVALID", params: { reason: "FIELD_LABEL_TOO_LONG", max: 120 } }))
+      .toBe("La plantilla no es válida: cada campo necesita un nombre de hasta 120 caracteres");
+    expect(toSpanishMessage(413, "x", {}, { code: "CONSENT_VERSION_TOO_LARGE", params: { maxMb: 5 } })).toMatch(/menos de 5 MB/);
+    expect(toSpanishMessage(401, "x", { 401: "override" }, { code: "AUTH_INVALID_CREDENTIALS" })).toBe("Correo o contraseña incorrectos.");
+    expect(toSpanishMessage(404, "Route not found", { 404: "override" }, { code: "ROUTE_NOT_FOUND" })).toBe("override");
+  });
+
   it("never echoes unknown English server text", () => {
     expect(toSpanishMessage(400, "name is required")).not.toContain("name is required");
   });

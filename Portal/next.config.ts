@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import createNextIntlPlugin from "next-intl/plugin";
 import { buildSecurityHeaders } from "./src/config/securityHeaders";
 import { SERVICE_WORKER_HEADERS, SERVICE_WORKER_PATH } from "./src/config/serviceWorker";
 import { assertApiUrlForBuild } from "./src/config/api";
@@ -38,7 +39,9 @@ const nextConfig: NextConfig = {
   },
 };
 
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
 export default function config(phase: string): NextConfig {
   if (phase === PHASE_PRODUCTION_BUILD) assertApiUrlForBuild(process.env.NEXT_PUBLIC_API_URL);
-  return nextConfig;
+  return withNextIntl(nextConfig);
 }

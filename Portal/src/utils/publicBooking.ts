@@ -1,5 +1,6 @@
 import { fmtTime, localDateTimeToUtc, todayFormattedString, zonedDateTimeParts } from "./TimeUtils";
 import { fmtMoney } from "./money";
+import { DEFAULT_LANGUAGE, FORMAT_LOCALE } from "@/src/i18n/languages";
 import type { LoginChannel, PublicSlot, ReschedulePolicy } from "@/src/types/PublicBooking";
 
 
@@ -77,8 +78,8 @@ export function calendarDaysBetween(from: string, to: string): string[] {
 }
 
 const asDate = (day: string) => new Date(`${day}T12:00:00Z`);
-const part = (day: string, options: Intl.DateTimeFormatOptions) =>
-    asDate(day).toLocaleDateString("es-CO", { timeZone: "UTC", ...options }).replace(/\.$/, "");
+const part = (day: string, options: Intl.DateTimeFormatOptions, locale = FORMAT_LOCALE[ DEFAULT_LANGUAGE ]) =>
+    asDate(day).toLocaleDateString(locale, { timeZone: "UTC", ...options }).replace(/\.$/, "");
 
 export const monthOf = (day: string) => day.slice(0, 7);
 
@@ -95,7 +96,7 @@ export function monthGrid(month: string): (string | null)[] {
     return [ ...Array<null>((asDate(first).getUTCDay() + 6) % 7).fill(null),...calendarDaysBetween(first, lastDayOfMonth(month)) ];
 }
 
-export const fmtMonth = (month: string) => part(`${month}-01`, { month: "long", year: "numeric" });
+export const fmtMonth = (month: string, locale?: string) => part(`${month}-01`, { month: "long", year: "numeric" }, locale);
 
 export function fmtDayParts(day: string): { weekday: string; dayNumber: string; full: string } {
     return {

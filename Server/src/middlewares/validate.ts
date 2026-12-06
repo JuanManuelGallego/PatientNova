@@ -23,7 +23,7 @@ function makeValidator<T extends z.ZodTypeAny>(
       (e) => `${e.path.join('.') || target}: ${e.message}`
     );
     logger.debug({ method: req.method, url: loggedPath(req), target, errors: errors.join('; ') }, 'VALIDATION FAILED');
-    apiError(res, errors.join('; '), 400);
+    apiError(res, errors.join('; '), 400, { code: 'VALIDATION_FAILED' });
     return;
   }
 

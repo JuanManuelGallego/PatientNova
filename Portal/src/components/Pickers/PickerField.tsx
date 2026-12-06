@@ -9,6 +9,7 @@ import { CalendarDays, X } from "lucide-react";
 import { Sheet } from "@/src/components/Sheet/Sheet";
 import { useAfterOverlaysSettle } from "@/src/hooks/useFocusTrap";
 import { useCoarsePointer } from "@/src/hooks/useCoarsePointer";
+import { useDateInput } from "@/src/i18n/LanguageProvider";
 import { MonthGrid } from "./MonthGrid";
 import styles from "./Pickers.module.css";
 
@@ -19,7 +20,7 @@ export interface PickerFieldProps {
     value: Dayjs | null;
     onChange: (value: Dayjs | null) => void;
     today: string;
-    format: string;
+    format?: string;
     placeholder?: string;
     title: string;
     disabledDate?: (day: Dayjs) => boolean;
@@ -43,9 +44,11 @@ const lenientFormats = (format: string) => [ format, format.replace("DD", "D").r
 
 export function PickerField(props: PickerFieldProps) {
     const {
-        value, onChange, today, format, placeholder, title, disabledDate, minMonth, maxMonth, initialMonth, years,
+        value, onChange, today, format: formatProp, placeholder, title, disabledDate, minMonth, maxMonth, initialMonth, years,
         allowClear = false, disabled, invalid, ariaLabel, popupContainer, testId, className, style,
     } = props;
+    const dateInput = useDateInput();
+    const format = formatProp ?? dateInput.format;
     const [ open, setOpen ] = useState(false);
     const [ month, setMonth ] = useState(today.slice(0, 7));
     const valueId = useId();
@@ -130,7 +133,7 @@ export function PickerField(props: PickerFieldProps) {
 
     if (!coarse) {
         const shown = typed ?? (value ? value.format(format) : "");
-        const hint = format.replace("DD", "dd").replace("MM", "mm").replace("YYYY", "aaaa");
+        const hint = formatProp ? formatProp.replace("DD", "dd").replace("MM", "mm").replace("YYYY", "aaaa") : dateInput.hint;
         return (
             <div className={`${styles.field}${className ? ` ${className}` : ""}`} style={style}>
                 <input

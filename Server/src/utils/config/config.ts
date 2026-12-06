@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 dotenv.config({ quiet: true });
 
 import { resolveNodeEnv } from './node-env.js';
+import { DEFAULT_LANGUAGE } from '../../i18n/languages.js';
 
 export function requireEnv(key: string): string {
   const value = process.env[ key ];
@@ -126,6 +127,7 @@ export const config = {
 
   defaults: {
     timezone: 'America/Bogota',
+    language: DEFAULT_LANGUAGE,
   },
 
   scheduler: {

@@ -89,11 +89,11 @@ notifyRouter.post(
 
     const templateConfig = BULK_TEMPLATE_CONFIG[templateKey];
     if (!templateConfig) {
-      apiError(res, `Template "${templateKey}" not found`, 400);
+      apiError(res, `Template "${templateKey}" not found`, 400, { code: 'TEMPLATE_NOT_FOUND', params: { templateKey } });
       return;
     }
     if (!templateConfig.canBulkSend) {
-      apiError(res, `Template "${templateKey}" is not enabled for bulk send`, 403);
+      apiError(res, `Template "${templateKey}" is not enabled for bulk send`, 403, { code: 'TEMPLATE_NOT_BULK_SENDABLE', params: { templateKey } });
       return;
     }
 
@@ -104,7 +104,7 @@ notifyRouter.post(
       boss = getBoss();
     } catch {
       logger.warn({ userId }, 'Bulk send refused — pg-boss not initialized');
-      apiError(res, 'Scheduler is not enabled — bulk send cannot be enqueued', 503);
+      apiError(res, 'Scheduler is not enabled — bulk send cannot be enqueued', 503, { code: 'SCHEDULER_DISABLED' });
       return;
     }
 

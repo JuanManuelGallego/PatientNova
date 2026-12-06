@@ -112,6 +112,18 @@ describe('super-admin user endpoints (integration)', () => {
     expect((await row(target.id)).isDeleted).toBe(false);
   });
 
+  it('records the language in the restore audit', async () => {
+    await prisma.user.update({ where: { id: target.id }, data: { language: 'fr' } });
+    await request(app).post(`/v1/users/${target.id}/delete`).set(bearer(superAdmin)).expect(200);
+    await request(app).post(`/v1/users/${target.id}/restore`).set(bearer(superAdmin)).expect(200);
+
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { entityType: 'USER', actionType: 'RESTORE', entityId: target.id },
+    });
+    expect(audit.affectedFields).toContain('language');
+    expect(audit.fieldsAfter).toMatchObject({ language: 'fr' });
+  });
+
   it('lists deleted users with their flag', async () => {
     await request(app).post(`/v1/users/${target.id}/delete`).set(bearer(superAdmin)).expect(200);
 

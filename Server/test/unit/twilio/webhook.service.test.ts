@@ -348,6 +348,20 @@ describe('TwilioWebhookService.notifyUserOfStatusUpdate', () => {
     expect(mockSendSms).toHaveBeenCalledWith(expect.objectContaining({ to: '+15551112222' }));
   });
 
+  it('writes no full stop right after the formatted time', async () => {
+    mockPrisma.appointment.findUnique.mockResolvedValue({
+      ...fakeAppointment,
+      user: { ...fakeAppointment.user, reminderChannel: 'SMS', timezone: 'America/Bogota' },
+    });
+    mockSendSms.mockResolvedValue({} as never);
+
+    await service.notifyUserOfStatusUpdate('appt-1', 'CONFIRMED');
+
+    const { body } = mockSendSms.mock.calls[0]![0] as { body: string };
+    expect(body).toContain('de las 05:00 a. m. del día 15 de junio.');
+    expect(body).not.toContain('..');
+  });
+
   it('sends an email notification when user has EMAIL channel', async () => {
     const emailAppointment = {
       ...fakeAppointment,

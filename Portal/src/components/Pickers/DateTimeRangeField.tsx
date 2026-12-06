@@ -100,7 +100,6 @@ export function DateTimeRangeField({
                     value={parts.day ? dayValue(parts.day) : null}
                     onChange={(d) => d && setDay(d.format("YYYY-MM-DD"))}
                     today={zoned.today}
-                    format="DD/MM/YYYY"
                     placeholder="Fecha"
                     title="Fecha"
                     ariaLabel="Fecha"

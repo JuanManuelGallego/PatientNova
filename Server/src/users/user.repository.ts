@@ -42,6 +42,7 @@ export const userRepository = {
                     reminderActive: dto.reminderActive ?? false,
                     reminderChannel: dto.reminderChannel ?? Channel.WHATSAPP,
                     timezone: dto.timezone ?? config.defaults.timezone,
+                    language: dto.language ?? config.defaults.language,
                 },
                 select: { id: true, defaultPatientTypeId: true },
             }));
@@ -69,7 +70,7 @@ export const userRepository = {
     async update(id: string, dto: UpdateUserDto) {
         const data = buildUpdateData(
             dto,
-            [ 'firstName', 'lastName', 'displayName', 'jobTitle', 'avatar', 'logo', 'altLogo', 'phoneNumber', 'whatsappNumber', 'reminderActive', 'reminderChannel', 'timezone', 'bankName', 'accountNumber', 'nationalId', 'bankingKey' ],
+            [ 'firstName', 'lastName', 'displayName', 'jobTitle', 'avatar', 'logo', 'altLogo', 'phoneNumber', 'whatsappNumber', 'reminderActive', 'reminderChannel', 'timezone', 'language', 'bankName', 'accountNumber', 'nationalId', 'bankingKey' ],
             {
                 phoneNumber: emptyToNull,
                 whatsappNumber: emptyToNull,

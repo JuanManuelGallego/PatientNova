@@ -7,7 +7,8 @@ import { logger } from '../utils/api/logger.js';
 import type { PatientRoute } from '../portal/patient-route.js';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { dispatchMessage, type DispatchOpts } from '../scheduler/dispatch.js';
-import { formatDate, formatTime, formatWhen } from '../appointments/appointment-reminder.renderer.js';
+import { formatDate, formatTime, formatWhen } from '../i18n/format.js';
+import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
 import { providerDisplayName } from '../public-booking/public-booking.service.js';
 import { bookingUrl } from '../booking-settings/booking-settings.service.js';
 import { providerDestination } from '../portal/portal-booking-notifications.js';
@@ -101,18 +102,18 @@ function providerMessage(request: LoadedRequest, event: BookingRequestEvent): Me
   const name = providerDisplayName(user);
   const tz = user.timezone;
   if (channel === Channel.WHATSAPP) {
-    const slot = { '1': name, '2': formatDate(request.startAt, tz, true), '3': formatTime(request.startAt, tz) };
+    const slot = { '1': name, '2': formatDate(DEFAULT_LANGUAGE, request.startAt, tz, true), '3': formatTime(DEFAULT_LANGUAGE, request.startAt, tz) };
     // The nudge has its own template so it reads as a reminder, not as a second new request.
     const opts = event === 'nudge'
-      ? { contentSid: WHATSAPP_TEMPLATES.portalRequestNudgeSid, contentVariables: { ...slot, '4': formatWhen(request.holdExpiresAt, tz) } }
+      ? { contentSid: WHATSAPP_TEMPLATES.portalRequestNudgeSid, contentVariables: { ...slot, '4': formatWhen(DEFAULT_LANGUAGE, request.holdExpiresAt, tz) } }
       : { contentSid: WHATSAPP_TEMPLATES.portalRequestSid, contentVariables: slot };
     return { channel, opts: { to, ...opts } };
   }
-  const when = formatWhen(request.startAt, tz);
+  const when = formatWhen(DEFAULT_LANGUAGE, request.startAt, tz);
   const lines = event === 'nudge'
     ? [
       `Una solicitud de cita en línea para el ${when} sigue pendiente de revisión.`,
-      `Si no la revisas, el horario se liberará el ${formatWhen(request.holdExpiresAt, tz)}`,
+      `Si no la revisas, el horario se liberará el ${formatWhen(DEFAULT_LANGUAGE, request.holdExpiresAt, tz)}`,
     ]
     : [
       `Tienes una nueva solicitud de cita en línea para el ${when}`,

@@ -114,8 +114,8 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
             onPending(await startBooking(body));
         } catch (err) {
             if (!(err instanceof ApiClientError)) return;
-            if (err.status === 409 && /whatsapp/i.test(err.details ?? "")) onForm({ channel: "EMAIL" });
-            else if (err.status === 409 && /slot no longer available/i.test(err.details ?? "")) onSlotTaken(err.message);
+            if (err.status === 409 && err.is("WHATS_APP_UNAVAILABLE", /whatsapp/i)) onForm({ channel: "EMAIL" });
+            else if (err.status === 409 && err.is("SLOT_UNAVAILABLE", /slot no longer available/i)) onSlotTaken(err.message);
         } finally {
             setCaptchaToken(null);
             widget.current?.reset();

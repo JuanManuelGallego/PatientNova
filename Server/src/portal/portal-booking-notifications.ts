@@ -7,7 +7,8 @@ import { logger } from '../utils/api/logger.js';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { dispatchMessage, type DispatchOpts } from '../scheduler/dispatch.js';
 import { ACTIVE_STATUSES } from '../appointments/appointment-status.js';
-import { formatDate, formatTime, formatWhen } from '../appointments/appointment-reminder.renderer.js';
+import { formatDate, formatTime, formatWhen } from '../i18n/format.js';
+import { DEFAULT_LANGUAGE } from '../i18n/languages.js';
 import { providerDisplayName } from '../public-booking/public-booking.service.js';
 import { bookingUrl } from '../booking-settings/booking-settings.service.js';
 import { patientRouteSelect, resolvePatientRoute } from './patient-route.js';
@@ -144,9 +145,9 @@ interface ProviderText {
 
 function providerText(appt: BookedAppointment, job: BookingNotificationJob, name: string): ProviderText | null {
   const tz = appt.user.timezone;
-  const date = formatDate(appt.startAt, tz, true);
-  const time = formatTime(appt.startAt, tz);
-  const when = formatWhen(appt.startAt, tz);
+  const date = formatDate(DEFAULT_LANGUAGE, appt.startAt, tz, true);
+  const time = formatTime(DEFAULT_LANGUAGE, appt.startAt, tz);
+  const when = formatWhen(DEFAULT_LANGUAGE, appt.startAt, tz);
   switch (job.kind) {
     case 'provider-cancel-notice':
       return {
@@ -157,7 +158,7 @@ function providerText(appt: BookedAppointment, job: BookingNotificationJob, name
       };
     case 'provider-reschedule-notice': {
       if (!job.previousStartAt) return null;
-      const previous = formatWhen(new Date(job.previousStartAt), tz);
+      const previous = formatWhen(DEFAULT_LANGUAGE, new Date(job.previousStartAt), tz);
       return {
         subject: 'Cita reprogramada en línea',
         lines: [ 'Un paciente reprogramó en línea una cita.', `Antes: ${previous}`, `Ahora: ${when}` ],

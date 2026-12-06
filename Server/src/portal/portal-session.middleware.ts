@@ -41,7 +41,7 @@ function readPortalClaims(payload: unknown): PortalClaims | null {
   return valid && contact ? { userId: p.userId as string, contact, sid: p.sid as string, exp: p.exp as number } : null;
 }
 
-const deny = (res: Response) => apiError(res, 'Invalid session', 401);
+const deny = (res: Response) => apiError(res, 'Invalid session', 401, { code: 'INVALID_SESSION' });
 
 export async function requirePortalSession(req: Request, res: Response, next: NextFunction): Promise<void> {
   const token: unknown = req.cookies?.[PORTAL_COOKIE_NAME];
