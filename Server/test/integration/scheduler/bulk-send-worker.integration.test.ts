@@ -254,6 +254,7 @@ describe('bulkSendWorker (integration, mocked dispatch)', () => {
 
     const updated = await prisma.reminder.findUnique({ where: { id: reminder.id } });
     expect(updated!.status).toBe(ReminderStatus.FAILED);
-    expect(updated!.error).toBe('Faltan parámetros variables obligatorios en la plantilla de WhatsApp.');
+    expect(updated!.error).toBe('Missing template variables');
+    expect(updated!.errorCode).toBe('twilio:63002');
   });
 });

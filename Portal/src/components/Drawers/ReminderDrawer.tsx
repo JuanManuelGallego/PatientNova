@@ -22,6 +22,7 @@ import { ACTION_ICONS, DETAIL_ICONS, NAV_ICONS } from "@/src/config/icons";
 import { useFetchReminder } from "@/src/api/reminders/useFetchReminder";
 import { TWILIO_CONFIG } from "@/src/utils/twilioConfig";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useReminderError } from "@/src/hooks/useReminderError";
 
 export function ReminderDrawer({
   reminder: initialReminder,
@@ -43,6 +44,7 @@ export function ReminderDrawer({
   onViewAppointment?: (appointment: NonNullable<Reminder["appointment"]>) => void;
 }) {
   const timezone = useDisplayTimezone();
+  const reminderError = useReminderError();
   const needsDetails =
     !initialReminder.createdAt ||
     !initialReminder.updatedAt ||
@@ -52,6 +54,7 @@ export function ReminderDrawer({
     needsDetails ? initialReminder.id : null,
   );
   const reminder = fetchedReminder ?? initialReminder;
+  const failure = reminderError(reminder);
 
   if (needsDetails && !fetchedReminder) {
     return (
@@ -146,9 +149,9 @@ export function ReminderDrawer({
         {reminder.sendAt && <Row icon={DETAIL_ICONS.calendar} label="Programado" value={fmtDateTime(reminder.createdAt, timezone)} />}
       </Section>
 
-      {reminder.error && (
+      {failure && (
         <Section title="Error">
-          <div className="error-inline" role="alert">{reminder.error}</div>
+          <div className="error-inline" role="alert">{failure}</div>
         </Section>
       )}
 

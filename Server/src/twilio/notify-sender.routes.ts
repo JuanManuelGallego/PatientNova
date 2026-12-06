@@ -17,6 +17,7 @@ import { prisma } from '../utils/prisma/prisma-client.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
 import { sendReminderFailureAlert } from '../reminders/reminder-failure-alert.js';
+import { NOT_ENQUEUED_CODE } from './twilio-errors.js';
 
 export const notifyRouter = Router();
 
@@ -258,7 +259,7 @@ notifyRouter.post(
       }, 'Bulk send enqueue failed — marking created reminders FAILED');
       await prisma.reminder.updateMany({
         where: { id: { in: createdReminders.map((r) => r.id) } },
-        data: { status: ReminderStatus.FAILED, error: 'Enqueue failed — message was not sent' },
+        data: { status: ReminderStatus.FAILED, error: 'Enqueue failed — message was not sent', errorCode: NOT_ENQUEUED_CODE },
       });
       await Promise.allSettled(createdReminders.map((reminder) => sendReminderFailureAlert(reminder.id)));
       throw err;

@@ -1,6 +1,6 @@
 import { ReminderStatus } from '../../generated/prisma/client.ts';
 import { prisma } from '../utils/prisma/prisma-client.js';
-import { resolveTwilioError } from './twilio-errors.js';
+import { twilioErrorCode } from './twilio-errors.js';
 import { TWILIO_TO_PRISMA_STATUS, statusRank } from './status-map.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import type { AuditActorKey } from '../audit-log/audit-message.js';
@@ -35,6 +35,7 @@ export async function applyReminderDeliveryStatus(params: {
   messageId: string;
   mappedStatus: ReminderStatus;
   error: string | null;
+  errorCode?: string | null;
   actor: DeliveryStatusActor;
   source: 'twilio' | 'brevo';
 }): Promise<DeliveryStatusOutcome> {
@@ -62,11 +63,12 @@ export async function applyReminderDeliveryStatus(params: {
     return DeliveryStatusOutcome.Unchanged;
   }
 
-  const error = mappedStatus === ReminderStatus.FAILED ? params.error : null;
+  const failed = mappedStatus === ReminderStatus.FAILED;
+  const error = failed ? params.error : null;
 
   await prisma.reminder.update({
     where: { id: reminder.id },
-    data: { status: mappedStatus, error },
+    data: { status: mappedStatus, error, errorCode: failed ? params.errorCode ?? null : null },
   });
 
   await runInAuditContext(actor, () =>
@@ -112,7 +114,8 @@ export async function processMessageStatusCallback(payload: MessageStatusCallbac
   await applyReminderDeliveryStatus({
     messageId: messageSid,
     mappedStatus,
-    error: resolveTwilioError(payload.errorCode ? Number(payload.errorCode) : null, payload.errorMessage ?? null),
+    error: payload.errorMessage ?? 'Delivery failed',
+    errorCode: twilioErrorCode(payload.errorCode),
     actor: JOB_CTX,
     source: 'twilio',
   });

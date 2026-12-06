@@ -8,7 +8,7 @@ import { prisma } from '../utils/prisma/prisma-client.js';
 import { providerDisplayName } from '../public-booking/public-booking.service.js';
 import { consentAttachments } from '../consent-documents/consent-attachment.js';
 import { sendSms, sendWhatsApp } from './client.js';
-import { resolveTwilioError } from './twilio-errors.js';
+import { twilioErrorCode } from './twilio-errors.js';
 import type { NotificationResult } from './types.js';
 
 export type ImmediateMessage =
@@ -16,11 +16,17 @@ export type ImmediateMessage =
   | { channel: typeof Channel.SMS; to: string; body: string; patientId: string }
   | { channel: typeof Channel.EMAIL; to: string; body: string; subject?: string; patientId: string };
 
-const CHANNELS: Record<Channel, { label: string; mask: (to: string) => string; describe: (code: number | null | undefined, message: string) => string }> = {
-  [ Channel.WHATSAPP ]: { label: 'WhatsApp', mask: maskPhone, describe: resolveTwilioError },
-  [ Channel.SMS ]: { label: 'SMS', mask: maskPhone, describe: resolveTwilioError },
-  [ Channel.EMAIL ]: { label: 'Email', mask: maskEmail, describe: (_code, message) => message },
+const CHANNELS: Record<Channel, { label: string; mask: (to: string) => string; viaTwilio: boolean }> = {
+  [ Channel.WHATSAPP ]: { label: 'WhatsApp', mask: maskPhone, viaTwilio: true },
+  [ Channel.SMS ]: { label: 'SMS', mask: maskPhone, viaTwilio: true },
+  [ Channel.EMAIL ]: { label: 'Email', mask: maskEmail, viaTwilio: false },
 };
+
+class DeliveryError extends Error {
+  constructor(message: string, readonly code: number | null | undefined) {
+    super(message);
+  }
+}
 
 function twilioCodeOf(err: unknown): number | undefined {
   return typeof err === 'object' && err !== null && 'code' in err ? (err as { code: number }).code : undefined;
@@ -62,7 +68,7 @@ export async function sendNow(message: ImmediateMessage, userId: string): Promis
 
   try {
     const result = await deliver(message, userId);
-    if (!result.success) throw new Error(channel.describe(result.errorCode, result.error ?? `${channel.label} send failed`));
+    if (!result.success) throw new DeliveryError(result.error ?? `${channel.label} send failed`, result.errorCode);
     await reminderService.update(reminder.id, { status: ReminderStatus.QUEUED, messageId: result.messageSid ?? undefined }, userId);
     return { reminderId: reminder.id, result };
   } catch (err) {
@@ -70,8 +76,9 @@ export async function sendNow(message: ImmediateMessage, userId: string): Promis
       { reminderId: reminder.id, channel: message.channel, maskedTo: channel.mask(message.to), error: err instanceof Error ? err.message : err },
       `${channel.label} send failed`,
     );
-    const error = channel.describe(twilioCodeOf(err), err instanceof Error ? err.message : 'Unknown send error');
-    await reminderService.update(reminder.id, { status: ReminderStatus.FAILED, error }, userId);
+    const error = err instanceof Error ? err.message : 'Unknown send error';
+    const errorCode = channel.viaTwilio ? twilioErrorCode(twilioCodeOf(err)) : null;
+    await reminderService.update(reminder.id, { status: ReminderStatus.FAILED, error, errorCode }, userId);
     await sendReminderFailureAlert(reminder.id);
     throw err;
   }

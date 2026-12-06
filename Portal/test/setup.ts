@@ -1,5 +1,15 @@
 import "@testing-library/jest-dom/vitest";
-import { afterAll } from "vitest";
+import { afterAll, vi } from "vitest";
+
+// Components read their text through `useTranslations`; tests render them in Spanish without a provider.
+vi.mock("next-intl", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("next-intl")>();
+    const { default: messages } = await import("../messages/es.json");
+    return {
+        ...actual,
+        useTranslations: (namespace?: string) => actual.createTranslator({ locale: "es", messages, namespace } as never),
+    };
+});
 
 // Closing a dialog defers its history cleanup by a timer, which must fire while the file still has a `window`.
 afterAll(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));

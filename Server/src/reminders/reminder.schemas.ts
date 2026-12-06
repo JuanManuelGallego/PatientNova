@@ -78,8 +78,13 @@ export const reminderStatsSchema = z.object({
 
 // Delivery state (status past PENDING, messageId, error) comes only from the send path, never from the
 // provider API: a WhatsApp reply is bound to a reminder by its messageId.
-type DeliveryState = { status?: ReminderStatus | undefined; messageId?: string | undefined; error?: string | undefined };
-export type CreateReminderDto = z.infer<typeof createReminderSchema> & Omit<DeliveryState, 'error'>;
+type DeliveryState = {
+  status?: ReminderStatus | undefined;
+  messageId?: string | undefined;
+  error?: string | undefined;
+  errorCode?: string | null | undefined;
+};
+export type CreateReminderDto = z.infer<typeof createReminderSchema> & Omit<DeliveryState, 'error' | 'errorCode'>;
 export type UpdateReminderDto = Omit<z.infer<typeof updateReminderSchema>, 'status'> & DeliveryState;
 export type ListRemindersQuery = z.infer<typeof listRemindersSchema>;
 export type ReminderStatsQuery = z.infer<typeof reminderStatsSchema>;

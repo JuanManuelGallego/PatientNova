@@ -96,6 +96,7 @@ model Reminder {
 
   status     ReminderStatus @default(PENDING)
   error      String?
+  errorCode  String?
   retryCount Int            @default(0)
 
   sendMode  ReminderMode

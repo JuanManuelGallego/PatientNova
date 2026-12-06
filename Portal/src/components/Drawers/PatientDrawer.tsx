@@ -28,6 +28,7 @@ import {
   NAV_ICONS,
 } from "@/src/config/icons";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useReminderError } from "@/src/hooks/useReminderError";
 import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 
 const DRAWER_PREVIEW_TAKE = 10;
@@ -63,6 +64,7 @@ export function PatientDrawer({
   onViewReminder?: (reminder: NonNullable<Patient["reminders"]>[number]) => void;
 }) {
   const timezone = useDisplayTimezone();
+  const reminderError = useReminderError();
   const locale = useFormatLocale();
   const { patient: patientWithRelations, error } = useFetchPatient(initialPatient.id, {
     take: DRAWER_PREVIEW_TAKE,
@@ -267,7 +269,7 @@ export function PatientDrawer({
                       </span>
                       <ReminderStatusPill status={rem.status} />
                     </span>
-                    {rem.error && <span className="linked-card__error">{rem.error}</span>}
+                    {reminderError(rem) && <span className="linked-card__error">{reminderError(rem)}</span>}
                   </LinkedCard>
                 ))}
               </div>

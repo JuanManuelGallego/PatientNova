@@ -17,6 +17,8 @@ export interface Reminder {
 
   status: ReminderStatus;
   error?: string | null;
+  /** Why it failed, for `useReminderError` to word (`twilio:<code>`, `delivery:timeout`, `send:not-enqueued`). */
+  errorCode?: string | null;
 
   sendMode: ReminderMode;
   sendAt: string;

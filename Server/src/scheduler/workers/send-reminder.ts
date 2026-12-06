@@ -2,7 +2,7 @@ import { AdminStatus, Channel, ReminderMode, ReminderStatus } from '../../../gen
 import { prisma } from '../../utils/prisma/prisma-client.js';
 import { validateReminder } from '../validation.js';
 import { dispatchMessage } from '../dispatch.js';
-import { resolveTwilioError } from '../../twilio/twilio-errors.js';
+import { twilioErrorCode } from '../../twilio/twilio-errors.js';
 import { ONE_MINUTE_MS, REMINDER_SEND_RETRY_LIMIT } from '../../utils/config/constants.js';
 import { logger } from '../../utils/api/logger.js';
 import { logAudit } from '../../audit-log/audit-log.utils.js';
@@ -153,7 +153,8 @@ export async function sendReminderWorker([ job ]: Array<{
         where: { id: reminderId },
         data: {
           status: ReminderStatus.FAILED,
-          error: resolveTwilioError(result.errorCode, result.error ?? 'Dispatch failed'),
+          error: result.error ?? 'Dispatch failed',
+          errorCode: twilioErrorCode(result.errorCode),
         },
       });
       await runInAuditContext(JOB_CTX, () => logAudit({
