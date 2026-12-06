@@ -148,6 +148,8 @@ Nous vous rappelons que le paiement de la séance doit être effectué et confir
 N'hésitez pas à nous écrire pour toute question. Bonne journée!`,
   },
 
+  defaultPatientTypeName: 'Général',
+
   welcome: {
     subject: 'Bienvenue : information pour votre premier rendez-vous',
     text: [

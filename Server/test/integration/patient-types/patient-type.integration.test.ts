@@ -31,6 +31,20 @@ beforeEach(async () => {
 });
 
 describe('new accounts', () => {
+  it('name the default patient type in the account language', async () => {
+    const created = await userService.create({
+      email: unique('nouveau@test.local'),
+      password: 'Password123!',
+      firstName: 'Nouveau',
+      lastName: 'Compte',
+      role: AdminRole.ADMIN,
+      status: AdminStatus.ACTIVE,
+      language: 'fr',
+    }, userId);
+
+    expect((await patientTypeService.list(created.id)).map((t) => t.name)).toEqual([ 'Général' ]);
+  });
+
   it('start with one default patient type, "General", with an empty template', async () => {
     const created = await userService.create({
       email: unique('nuevo@test.local'),

@@ -148,6 +148,8 @@ Please note that payment for the session must be arranged and confirmed before i
 Feel free to contact us with any questions. Have a great day!`,
   },
 
+  defaultPatientTypeName: 'General',
+
   welcome: {
     subject: 'Welcome: information for your first appointment',
     text: [

@@ -147,6 +147,8 @@ Le recordamos cordialmente que el pago de la consulta debe estar gestionado y co
 Quedamos a su disposición para cualquier duda. ¡Feliz día!`,
   },
 
+  defaultPatientTypeName: 'General',
+
   welcome: {
     subject: 'Bienvenida: información para tu primera cita',
     text: [

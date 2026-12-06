@@ -11,6 +11,8 @@ import { logger, maskEmail } from '../utils/api/logger.js';
 import { normalizeEmail } from '../utils/validation/normalize-email.js';
 import { buildUpdateData } from '../utils/prisma/build-update-data.js';
 import { softDelete, restore } from '../utils/prisma/softDelete.js';
+import { FORMAT_LOCALE, type Language } from '../i18n/languages.js';
+import { loadUserLanguage } from '../users/user-language.js';
 import type { CreatePatientDto, UpdatePatientDto, ListPatientsQuery, PatientStatsQuery } from './patient.schemas.js';
 
 type PatientWithRelations = Patient & {
@@ -30,7 +32,16 @@ const ENCRYPTED_SORT_FIELDS = new Set([ 'name', 'lastName', 'email' ]);
 type EncryptedSortField = 'name' | 'lastName' | 'email';
 export const MAX_PATIENTS_PER_PROVIDER = 5000;
 export const IN_MEMORY_SORT_CAP = MAX_PATIENTS_PER_PROVIDER;
-const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+const COLLATORS = new Map<Language, Intl.Collator>();
+
+function collatorFor(language: Language): Intl.Collator {
+  let collator = COLLATORS.get(language);
+  if (!collator) {
+    collator = new Intl.Collator(FORMAT_LOCALE[ language ], { sensitivity: 'base', numeric: true });
+    COLLATORS.set(language, collator);
+  }
+  return collator;
+}
 
 async function sortByDecryptedField(
   where: Prisma.PatientWhereInput,
@@ -38,7 +49,9 @@ async function sortByDecryptedField(
   order: 'asc' | 'desc',
   skip: number,
   take: number,
+  language: Language,
 ): Promise<{ data: Patient[]; total: number } | null> {
+  const collator = collatorFor(language);
   const keys = await prisma.patient.findMany({
     where,
     select: { id: true, name: true, lastName: true, email: true },
@@ -202,7 +215,7 @@ export const patientRepository = {
     };
 
     if (ENCRYPTED_SORT_FIELDS.has(orderBy)) {
-      const sorted = await sortByDecryptedField(where, orderBy as EncryptedSortField, order, skip, pageSize);
+      const sorted = await sortByDecryptedField(where, orderBy as EncryptedSortField, order, skip, pageSize, await loadUserLanguage(userId));
       if (sorted) return buildPaginatedResult(sorted.data, sorted.total, page, pageSize);
     }
 
