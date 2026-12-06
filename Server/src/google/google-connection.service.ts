@@ -2,6 +2,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { config } from '../utils/config/config.js';
 import { logger } from '../utils/api/logger.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
+import type { AuditMessage } from '../audit-log/audit-message.js';
 import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
 import { googleConnectionRepository, isConnectionUsable } from './google-connection.repository.js';
 import { GoogleOAuthError } from './google-errors.js';
@@ -52,7 +53,7 @@ export function buildOAuthClient(userId: string, conn: ActiveConnection): {
   return { oauth2Client, tokenPersistence };
 }
 
-export async function markConnectionExpired(userId: string, description: string): Promise<boolean> {
+export async function markConnectionExpired(userId: string, message: AuditMessage): Promise<boolean> {
   const connection = await googleConnectionRepository.findByUserId(userId);
   if (!connection || connection.disconnectedAt) return false;
   const disconnected = await googleConnectionRepository.markDisconnected(userId);
@@ -62,7 +63,7 @@ export async function markConnectionExpired(userId: string, description: string)
       entityType: EntityType.GOOGLE_CONNECTION,
       entityId: connection.id,
       actionType: ActionType.UPDATE,
-      description,
+      message,
       userId,
       affectedFields: ['connected'],
       fieldsBefore: { connected: true },
@@ -92,7 +93,7 @@ export async function verifyConnection(userId: string): Promise<ConnectionCheckR
     await Promise.allSettled(tokenPersistence);
     if (isAuthorizationFailure(error)) {
       logger.warn({ userId }, 'Google connection check: authorization expired');
-      await markConnectionExpired(userId, 'Google connection authorization expired (connection check)');
+      await markConnectionExpired(userId, { key: 'googleConnectionExpiredOnCheck' });
       return 'expired';
     }
     logger.warn({ userId }, 'Google connection check failed; leaving the connection unchanged');

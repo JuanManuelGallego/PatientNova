@@ -4,6 +4,8 @@ import { prisma } from '../utils/prisma/prisma-client.js';
 import { buildPaginatedResult, type Paginated } from '../utils/api/pagination.js';
 import { portalActorId } from './audit-actors.js';
 import { withRecordFieldLabels } from './record-field-labels.js';
+import { localizeAuditLog } from './audit-message.js';
+import { loadUserLanguage } from '../users/user-language.js';
 import type { CreateAuditLogDto, ListAuditLogsQuery } from './audit-log.schemas.js';
 import type { AuditLog } from '../../generated/prisma/client.ts';
 import type { TransactionClient } from '../utils/prisma/prisma-client.js';
@@ -21,15 +23,17 @@ async function portalPatientFilter(userId: string, patientId: string): Promise<P
 
 export const auditLogService = {
   async findById(id: string, userId: string): Promise<AuditLog> {
-    return withRecordFieldLabels(await auditLogRepository.findById(id, userId));
+    const [ log, language ] = await Promise.all([ auditLogRepository.findById(id, userId), loadUserLanguage(userId) ]);
+    return localizeAuditLog(withRecordFieldLabels(log), language);
   },
 
   async findMany(userId: string, query: ListAuditLogsQuery): Promise<Paginated<AuditLog>> {
     const { portalPatientId, ...rest } = query;
     const filter = portalPatientId ? await portalPatientFilter(userId, portalPatientId) : undefined;
     if (filter === null) return buildPaginatedResult<AuditLog>([], 0, query.page, query.pageSize);
-    const result = await auditLogRepository.findMany(userId, rest, filter);
-    return { ...result, data: result.data.map(withRecordFieldLabels) };
+    const language = await loadUserLanguage(userId);
+    const result = await auditLogRepository.findMany(userId, rest, filter, language);
+    return { ...result, data: result.data.map((log) => localizeAuditLog(withRecordFieldLabels(log), language)) };
   },
 
   async createOrThrow(dto: CreateAuditLogDto, tx?: TransactionClient) {

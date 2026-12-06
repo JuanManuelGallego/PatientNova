@@ -1,4 +1,5 @@
 import type { Catalog } from './es.js';
+import { auditEn, auditActorsEn } from './audit/en.js';
 
 export const en: Catalog = {
   zoneUtc: 'UTC time',
@@ -233,4 +234,7 @@ Feel free to contact us with any questions. Have a great day!`,
       ],
     },
   },
+
+  audit: auditEn,
+  auditActors: auditActorsEn,
 };

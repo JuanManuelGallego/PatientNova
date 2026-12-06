@@ -14,7 +14,7 @@ export const ENCRYPTED_FIELDS: Record<string, Set<string>> = {
   Patient: new Set([ "name", "lastName", "email", "whatsappNumber", "smsNumber", "notes" ]),
   Appointment: new Set([ "notes" ]),
   Reminder: new Set([ "to", "subject", "body", "contentVariables" ]),
-  AuditLog: new Set([ "actorDisplayName", "description", "ipAddress", "fieldsBefore", "fieldsAfter" ]),
+  AuditLog: new Set([ "actorDisplayName", "description", "messageParams", "ipAddress", "fieldsBefore", "fieldsAfter" ]),
   GoogleConnection: new Set([ "refreshToken" ]),
   BookingRequest: new Set([ "email", "verifiedPhone", "name", "lastName" ]),
 };
@@ -24,7 +24,7 @@ export const ENCRYPTED_FIELDS: Record<string, Set<string>> = {
  * around the encrypt/decrypt calls.
  */
 export const ENCRYPTED_JSON_FIELDS: Record<string, Set<string>> = {
-  AuditLog: new Set([ "fieldsBefore", "fieldsAfter" ]),
+  AuditLog: new Set([ "messageParams", "fieldsBefore", "fieldsAfter" ]),
   Reminder: new Set([ "contentVariables" ]),
 };
 

@@ -13,7 +13,7 @@ import { logAudit } from "../../audit-log/audit-log.utils.js";
 import { runInAuditContext } from "../../audit-log/audit-log-context.js";
 import { EntityType, ActionType, ActionSource } from '../../../generated/prisma/enums.ts';
 
-const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker' };
+const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', actorKey: 'scheduler' as const };
 
 function buildAppointmentsPayload(appointments: AppointmentWithDetails[], timezone: string, language: Language): string[] {
   return appointments
@@ -152,7 +152,7 @@ export async function dailyReminderWorker(): Promise<void> {
           entityId: user.id,
           actionType: ActionType.UPDATE,
           source: ActionSource.JOB,
-          description: `Recordatorio diario enviado para ${appointments.length} cita(s)`,
+          message: { key: 'dailySummarySent', params: { count: appointments.length } },
           affectedFields: ['lastDailyReminderDate'],
           fieldsBefore: { lastDailyReminderDate: user.lastDailyReminderDate ?? null },
           fieldsAfter: { lastDailyReminderDate: new Date(todayLocal) },

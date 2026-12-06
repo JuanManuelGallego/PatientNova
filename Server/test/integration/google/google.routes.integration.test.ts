@@ -342,7 +342,7 @@ describe('google routes (integration)', () => {
       });
       expect(audit).not.toBeNull();
       expect(audit!.actionType).toBe(ActionType.DELETE);
-      expect(audit!.description).toBe('Google connection disconnected');
+      expect(audit!.messageKey).toBe('googleConnectionDisconnected');
     });
   });
 });

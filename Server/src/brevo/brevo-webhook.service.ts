@@ -18,7 +18,7 @@ export const BREVO_TO_PRISMA_STATUS: Partial<Record<string, ReminderStatus>> = {
   error: ReminderStatus.FAILED,
 };
 
-const JOB_CTX: DeliveryStatusActor = { actorId: 'brevo-webhook', actorDisplayName: 'Brevo Webhook' };
+const JOB_CTX: DeliveryStatusActor = { actorId: 'brevo-webhook', actorDisplayName: 'Brevo Webhook', actorKey: 'brevoWebhook' };
 
 function describeFailure(event: BrevoEvent): string {
   return event.reason ? `Email ${event.event}: ${event.reason}` : `Email ${event.event}`;
@@ -47,7 +47,7 @@ export async function processBrevoEvents(events: BrevoEvent[]): Promise<void> {
         mappedStatus,
         error: mappedStatus === ReminderStatus.FAILED ? describeFailure(event) : null,
         actor: JOB_CTX,
-        sourceLabel: 'webhook de Brevo',
+        source: 'brevo',
       });
 
       const log = outcome === DeliveryStatusOutcome.NotFound ? logger.warn.bind(logger) : logger.info.bind(logger);

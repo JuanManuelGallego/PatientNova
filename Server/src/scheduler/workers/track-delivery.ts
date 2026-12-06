@@ -11,7 +11,7 @@ import { EntityType, ActionType, ActionSource } from '../../../generated/prisma/
 import { sendReminderFailureAlert } from '../../reminders/reminder-failure-alert.js';
 
 const MAX_TRACK_AGE_MS = 30 * 60 * 1000;
-const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker' };
+const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', actorKey: 'scheduler' as const };
 
 export async function trackDeliveryWorker(): Promise<void> {
   const cutoff = new Date(Date.now() - MAX_TRACK_AGE_MS);
@@ -36,7 +36,7 @@ export async function trackDeliveryWorker(): Promise<void> {
         entityId: r.id,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Recordatorio marcado como fallido (tiempo de espera agotado) para paciente ${r.patient.name} ${r.patient.lastName}`,
+        message: { key: 'reminderTimedOut', params: { patient: `${r.patient.name} ${r.patient.lastName}` } },
         affectedFields: [ 'status', 'error' ],
         fieldsBefore: { status: ReminderStatus.QUEUED },
         fieldsAfter: { status: ReminderStatus.FAILED, error: 'Status tracking timed out' },
@@ -86,7 +86,7 @@ export async function trackDeliveryWorker(): Promise<void> {
               entityId: reminder.id,
               actionType: ActionType.UPDATE,
               source: ActionSource.JOB,
-              description: `Estado de entrega actualizado para paciente ${reminder.patient.name} ${reminder.patient.lastName}`,
+              message: { key: 'deliveryStatusUpdated', params: { patient: `${reminder.patient.name} ${reminder.patient.lastName}` } },
               affectedFields: [ 'status', 'error' ],
               fieldsBefore: { status: ReminderStatus.QUEUED },
               fieldsAfter: { status: mappedStatus, error: mappedStatus === ReminderStatus.FAILED ? message.errorMessage : null },

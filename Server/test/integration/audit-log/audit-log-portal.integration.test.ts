@@ -36,7 +36,7 @@ async function portalAudit(ownerId: string, email: string, entityId = randomUUID
       entityId,
       userId: ownerId,
       actionType: ActionType.UPDATE,
-      description: 'Cita cancelada por el paciente desde el portal',
+      message: { key: 'appointmentCancelledByPatient' },
       required: true,
     });
   });
@@ -158,7 +158,7 @@ describe('audit-log portalPatientId filter', () => {
     await portalAudit(userId, patient.email!, randomUUID(), { resolve: true });
     await runInAuditContext({ actorId: 'provider', actorDisplayName: 'Proveedor', userId, source: ActionSource.API }, async () => {
       await resolvePortalPatient({ userId, contact: emailContact(patient.email!) });
-      await logAudit({ entityType: EntityType.PATIENT, entityId: patient.id, userId, actionType: ActionType.UPDATE, description: 'x', required: true });
+      await logAudit({ entityType: EntityType.PATIENT, entityId: patient.id, userId, actionType: ActionType.UPDATE, message: { key: 'patientUpdated', params: { patient: 'x' } }, required: true });
     });
     const providerRow = await prisma.auditLog.findFirstOrThrow({ where: { userId, source: ActionSource.API } });
     expect(providerRow.portalPatientId).toBeNull();

@@ -219,7 +219,7 @@ describe('POST /v1/booking-requests/:id/approve', () => {
     expect(appt.reminder).toMatchObject({ channel: Channel.EMAIL, to: req.email });
 
     const audits = await prisma.auditLog.findMany({ where: { entityType: EntityType.BOOKING_REQUEST, entityId: req.id }, orderBy: { eventTimeUtc: 'asc' } });
-    expect(audits.map((a) => a.description)).toEqual([ 'Reserva sin confirmar creada desde el portal', 'Solicitud de reserva aprobada' ]);
+    expect(audits.map((a) => a.messageKey)).toEqual([ 'unconfirmedBookingCreated', 'bookingRequestApproved' ]);
     expect(audits[ 1 ]!.source).toBe(ActionSource.API);
     expect(JSON.stringify(audits)).not.toContain(req.email);
 
@@ -540,7 +540,7 @@ describe('sweep-booking-requests', () => {
     const jobs = mocks.send.mock.calls.filter((c) => c[ 0 ] === 'booking-request-notify').map((c) => c[ 1 ]);
     expect(jobs).toEqual([ { requestId: stale.id, event: 'expired' }, { requestId: due.id, event: 'nudge' } ]);
     const audits = await prisma.auditLog.findMany({ where: { entityType: EntityType.BOOKING_REQUEST, entityId: stale.id } });
-    expect(audits.find((a) => a.description === 'Solicitud de reserva vencida')?.source).toBe(ActionSource.JOB);
+    expect(audits.find((a) => a.messageKey === 'bookingRequestExpired')?.source).toBe(ActionSource.JOB);
   });
 
   it('emails the patient when a request expires', async () => {

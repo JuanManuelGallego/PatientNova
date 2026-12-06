@@ -110,7 +110,7 @@ async function logRequestResolution(
     entityId: request.id,
     userId,
     actionType: ActionType.UPDATE,
-    description: status === BookingRequestStatus.APPROVED ? 'Solicitud de reserva aprobada' : 'Solicitud de reserva rechazada',
+    message: status === BookingRequestStatus.APPROVED ? { key: 'bookingRequestApproved' } : { key: 'bookingRequestRejected' },
     affectedFields: [ 'status', ...Object.keys(extra) ],
     fieldsBefore: { status: BookingRequestStatus.PENDING },
     fieldsAfter: { status, ...extra },
@@ -122,21 +122,21 @@ async function logRequestResolution(
 /** An existing record the provider chose to use is made usable through the patient service, each step audited. */
 async function restorePatient(tx: TransactionClient, userId: string, patientId: string) {
   const restored = await restorePatientWithin(tx, patientId, userId, {
-    description: 'Paciente restaurado al aprobar una solicitud de reserva',
+    message: { key: 'patientRestoredOnApproval' },
   });
   return restored.status;
 }
 
 async function reactivatePatient(tx: TransactionClient, userId: string, patientId: string) {
   await updatePatientWithin(tx, patientId, { status: PatientStatus.ACTIVE }, userId, {
-    description: 'Paciente reactivado al aprobar una solicitud de reserva',
+    message: { key: 'patientReactivatedOnApproval' },
   });
 }
 
 async function endorseProvenNumber(tx: TransactionClient, userId: string, chosen: RequestCandidate, proven: boolean) {
   if (!proven || !chosen.unverifiedMatch) return;
   await updatePatientWithin(tx, chosen.id, {}, userId, {
-    description: 'Número de WhatsApp verificado al aprobar una solicitud de reserva',
+    message: { key: 'whatsappVerifiedOnApproval' },
     endorseWhatsapp: true,
   });
 }

@@ -7,6 +7,7 @@ export function bookingRequestExpiryAuditContext(userId: string): AuditContext {
   return {
     actorId: 'booking-request-expiry',
     actorDisplayName: 'Sistema (vencimiento de solicitudes)',
+    actorKey: 'bookingRequestExpiry',
     userId,
     source: ActionSource.JOB,
   };
@@ -23,7 +24,8 @@ export function portalPatientAuditContext(params: {
 }): AuditContext {
   return {
     actorId: portalActorId(params.userId, params.contact.value),
-    actorDisplayName: `Paciente (portal) ${maskContact(params.contact)}`,
+    actorDisplayName: maskContact(params.contact),
+    actorKey: 'portalPatient',
     ipAddress: params.ipAddress,
     userId: params.userId,
     source: ActionSource.PUBLIC_PORTAL,
@@ -36,6 +38,7 @@ export function portalAnonymousAuditContext(params: { userId: string; ipAddress?
   return {
     actorId: PORTAL_ANONYMOUS_ACTOR_ID,
     actorDisplayName: 'Paciente (portal, sin verificar)',
+    actorKey: 'portalAnonymous',
     ipAddress: params.ipAddress,
     userId: params.userId,
     source: ActionSource.PUBLIC_PORTAL,

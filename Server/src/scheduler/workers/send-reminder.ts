@@ -14,7 +14,7 @@ import { consentAttachments } from '../../consent-documents/consent-attachment.j
 import { ACTIVE_STATUSES } from '../../appointments/appointment-status.js';
 import { cancelQueuedReminder } from '../cancel-queued-reminder.js';
 
-const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker' };
+const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', actorKey: 'scheduler' as const };
 
 export async function sendReminderWorker([ job ]: Array<{
   data: { reminderId: string };
@@ -43,12 +43,12 @@ export async function sendReminderWorker([ job ]: Array<{
   }
 
   if (reminder.user.isDeleted || reminder.user.status !== AdminStatus.ACTIVE) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque el profesional ya no está activo', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledProviderInactive' }, JOB_CTX);
     return;
   }
 
   if (reminder.patient.messagesStoppedAt) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque el paciente detuvo los mensajes', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledMessagesStopped' }, JOB_CTX);
     logger.info({ reminderId }, 'Patient stopped messages — reminder cancelled');
     return;
   }
@@ -57,7 +57,7 @@ export async function sendReminderWorker([ job ]: Array<{
   // remind a patient of an appointment that was cancelled, completed or deleted. Settle it as
   // CANCELLED so it does not stay PENDING forever.
   if (reminder.appointment && (reminder.appointment.isDeleted || !ACTIVE_STATUSES.has(reminder.appointment.status))) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque la cita ya no está activa', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledAppointmentInactive' }, JOB_CTX);
     logger.info({ reminderId, appointmentStatus: reminder.appointment.status }, 'Linked appointment no longer active — reminder cancelled');
     return;
   }
@@ -78,7 +78,7 @@ export async function sendReminderWorker([ job ]: Array<{
       entityId: reminderId,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Recordatorio falló validación: ${validation.error}`,
+      message: { key: 'reminderValidationFailed', params: { error: validation.error ?? '' } },
       affectedFields: [ 'status', 'error' ],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: ReminderStatus.FAILED, error: validation.error },
@@ -113,7 +113,7 @@ export async function sendReminderWorker([ job ]: Array<{
         entityId: reminderId,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Recordatorio falló permanentemente después del máximo de reintentos`,
+        message: { key: 'reminderFailedPermanently' },
         affectedFields: [ 'status', 'error' ],
         fieldsBefore: { status: reminder.status },
         fieldsAfter: { status: ReminderStatus.FAILED, error: errorMsg },
@@ -141,7 +141,7 @@ export async function sendReminderWorker([ job ]: Array<{
       entityId: reminderId,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Recordatorio despachado`,
+      message: { key: 'reminderDispatched' },
       affectedFields: [ 'status', 'messageId', 'sentAt' ],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: ReminderStatus.QUEUED, messageId: result.messageSid },
@@ -161,7 +161,7 @@ export async function sendReminderWorker([ job ]: Array<{
         entityId: reminderId,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Recordatorio falló permanentemente después del máximo de reintentos`,
+        message: { key: 'reminderFailedPermanently' },
         affectedFields: [ 'status', 'error' ],
         fieldsBefore: { status: reminder.status },
         fieldsAfter: { status: ReminderStatus.FAILED, error: result.error },

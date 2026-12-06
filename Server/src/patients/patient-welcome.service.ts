@@ -67,7 +67,7 @@ export async function sendPatientWelcome(userId: string, patientId: string): Pro
     entityId: version.id,
     userId,
     actionType: ActionType.SEND,
-    description: `Formulario de consentimiento v${version.version} enviado en el mensaje de bienvenida`,
+    message: { key: 'consentFormSent', params: { version: version.version } },
     affectedFields: [],
     fieldsAfter: { patientId, reminderId, patientTypeId: patient.patientTypeId, version: version.version, channel: route.channel },
   });

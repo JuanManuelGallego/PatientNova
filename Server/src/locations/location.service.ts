@@ -18,7 +18,7 @@ export const locationService = {
       entityId: createdLocation.id,
       userId,
       actionType: ActionType.CREATE,
-      description: `Ubicación creada ${createdLocation.name}`,
+      message: { key: 'locationCreated', params: { name: createdLocation.name } },
       affectedFields: Object.keys(dto),
       fieldsAfter: dto as unknown as Record<string, unknown>,
     });
@@ -34,7 +34,7 @@ export const locationService = {
       entityId: id,
       userId,
       actionType: ActionType.UPDATE,
-      description: `Ubicación actualizada ${updatedLocation.name}`,
+      message: { key: 'locationUpdated', params: { name: updatedLocation.name } },
       ...diff,
     });
     return updatedLocation;
@@ -47,7 +47,7 @@ export const locationService = {
       entityId: id,
       userId,
       actionType: ActionType.DELETE,
-      description: `Ubicación eliminada ${deletedLocation.name}`,
+      message: { key: 'locationDeleted', params: { name: deletedLocation.name } },
       affectedFields: ['isDeleted'],
       fieldsBefore: { isDeleted: false },
       fieldsAfter: { isDeleted: true },
@@ -62,7 +62,7 @@ export const locationService = {
       entityId: id,
       userId,
       actionType: ActionType.RESTORE,
-      description: `Ubicación restaurada ${restoredLocation.name}`,
+      message: { key: 'locationRestored', params: { name: restoredLocation.name } },
       affectedFields: ['isDeleted'],
       fieldsBefore: { isDeleted: true },
       fieldsAfter: { isDeleted: false },

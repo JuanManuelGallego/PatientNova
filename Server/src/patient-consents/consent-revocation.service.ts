@@ -9,6 +9,7 @@ import { patientConsentRepository } from './patient-consent.repository.js';
 const PRIVACY_OPERATOR = {
   actorId: 'privacy-operator',
   actorDisplayName: 'Operador de privacidad',
+  actorKey: 'privacyOperator' as const,
   source: ActionSource.JOB,
 };
 
@@ -39,7 +40,7 @@ async function revokeConsents(tx: TransactionClient, patientId: string, userId: 
       entityId: consent.id,
       userId,
       actionType: ActionType.UPDATE,
-      description: `Consentimiento de tratamiento de datos revocado (política ${consent.policyVersion})`,
+      message: { key: 'consentRevoked', params: { policy: consent.policyVersion } },
       affectedFields: [ 'revokedAt' ],
       fieldsBefore: { revokedAt: null },
       fieldsAfter: { revokedAt },
@@ -72,7 +73,7 @@ async function cancelLiveRequests(tx: TransactionClient, patientId: string, pati
       entityId: id,
       userId: patient.userId,
       actionType: ActionType.UPDATE,
-      description: 'Solicitud de reserva cancelada por revocación del consentimiento',
+      message: { key: 'bookingRequestCancelledConsentRevoked' },
       affectedFields: [ 'status' ],
       fieldsBefore: { status },
       fieldsAfter: { status: BookingRequestStatus.CANCELLED },
@@ -90,9 +91,7 @@ async function setPortalAccess(tx: TransactionClient, patientId: string, userId:
     entityId: patientId,
     userId,
     actionType: ActionType.UPDATE,
-    description: enabled
-      ? 'Acceso al portal reactivado por el operador de privacidad'
-      : 'Acceso al portal desactivado por revocación del consentimiento',
+    message: enabled ? { key: 'portalAccessRestored' } : { key: 'portalAccessRevoked' },
     affectedFields: [ 'portalAccessEnabled' ],
     fieldsBefore: { portalAccessEnabled: !enabled },
     fieldsAfter: { portalAccessEnabled: enabled },
@@ -114,9 +113,7 @@ async function setMessagesStopped(
     entityId: patientId,
     userId,
     actionType: ActionType.UPDATE,
-    description: after
-      ? 'Mensajes automáticos detenidos por revocación del consentimiento'
-      : 'Mensajes automáticos reactivados por el operador de privacidad',
+    message: after ? { key: 'messagesStopped' } : { key: 'messagesResumed' },
     affectedFields: [ 'messagesStoppedAt' ],
     fieldsBefore: { messagesStoppedAt: before },
     fieldsAfter: { messagesStoppedAt: after },
@@ -137,7 +134,7 @@ async function cancelPendingReminders(tx: TransactionClient, patientId: string, 
       entityId: id,
       userId,
       actionType: ActionType.UPDATE,
-      description: 'Recordatorio cancelado por revocación del consentimiento',
+      message: { key: 'reminderCancelledConsentRevoked' },
       affectedFields: [ 'status' ],
       fieldsBefore: { status: ReminderStatus.PENDING },
       fieldsAfter: { status: ReminderStatus.CANCELLED },

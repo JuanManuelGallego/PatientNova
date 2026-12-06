@@ -5,7 +5,7 @@ import { prisma } from '../../utils/prisma/prisma-client.js';
 import { googleConnectionRepository } from '../../google/google-connection.repository.js';
 import { isGoogleConfigured, verifyConnection, type ConnectionCheckResult } from '../../google/google-connection.service.js';
 
-const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', source: ActionSource.JOB };
+const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', actorKey: 'scheduler' as const, source: ActionSource.JOB };
 
 export async function checkGoogleConnectionsWorker(): Promise<void> {
   if (!isGoogleConfigured()) return;

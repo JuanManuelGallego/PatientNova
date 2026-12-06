@@ -117,7 +117,7 @@ export const portalAppointmentService = {
         entityId: appt.id,
         userId,
         actionType: ActionType.UPDATE,
-        description: 'Cita cancelada por el paciente desde el portal',
+        message: { key: 'appointmentCancelledByPatient' },
         affectedFields: [ 'status', 'cancelledBy', 'paid' ],
         fieldsBefore: { status: appt.status },
         fieldsAfter: { status: AppointmentStatus.CANCELLED, cancelledBy: CancelledBy.PATIENT, paid: false },

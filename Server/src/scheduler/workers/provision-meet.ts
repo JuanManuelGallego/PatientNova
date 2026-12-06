@@ -3,7 +3,7 @@ import { ActionSource } from '../../../generated/prisma/enums.ts';
 import { PROVISION_MEET_RETRY_LIMIT } from '../../utils/config/constants.js';
 import { provisionMeet, type ProvisionMeetJob } from '../../portal/portal-meeting.service.js';
 
-const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', source: ActionSource.JOB };
+const JOB_CTX = { actorId: 'scheduler', actorDisplayName: 'Scheduler Worker', actorKey: 'scheduler' as const, source: ActionSource.JOB };
 
 export async function provisionMeetWorker([ job ]: Array<{ data: ProvisionMeetJob; retryCount?: number }>): Promise<void> {
   if (!job) return;

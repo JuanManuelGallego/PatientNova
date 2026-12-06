@@ -33,4 +33,7 @@ docs {
   `fieldLabels` maps each record field of `affectedFields` (`data.<key>`, or a release A column) to its label, as
   the patient type's template had it when the row was written; `MEDICAL_RECORD` rows older than the column get the
   migrated templates' labels. Null when no field has one.
+  `description` and `actorDisplayName` come in the caller's `language`: rows store `messageKey` + `messageParams`
+  (and `actorKey` for system and portal actors), and rows older than the keys keep their Spanish text. `search`
+  matches that shown text.
 }

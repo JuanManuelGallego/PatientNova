@@ -158,7 +158,7 @@ describe('POST /v1/portal/requests/:id/cancel', () => {
     expect((await getAppointments(session)).body.data.requests).toEqual([]);
 
     const audits = await prisma.auditLog.findMany({ where: { entityType: EntityType.BOOKING_REQUEST, entityId: id } });
-    expect(audits.map((a) => a.description)).toContain('Solicitud de reserva cancelada por el paciente desde el portal');
+    expect(audits.map((a) => a.messageKey)).toContain('bookingRequestCancelledByPatient');
     expect((await bookViaConfirmation(provider, start!, { email: unique('otro@test.local') })).row.status).toBe(BookingRequestStatus.PENDING);
   });
 

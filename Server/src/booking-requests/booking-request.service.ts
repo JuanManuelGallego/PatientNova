@@ -25,7 +25,7 @@ export const bookingRequestService = {
           entityId: id,
           userId,
           actionType: ActionType.UPDATE,
-          description: 'Solicitud de reserva vencida',
+          message: { key: 'bookingRequestExpired' },
           affectedFields: [ 'status' ],
           fieldsBefore: { status },
           fieldsAfter: { status: BookingRequestStatus.EXPIRED },
@@ -61,7 +61,7 @@ export const bookingRequestService = {
       entityId: request.id,
       userId,
       actionType: ActionType.CREATE,
-      description: 'Reserva sin confirmar creada desde el portal',
+      message: { key: 'unconfirmedBookingCreated' },
       affectedFields: [ 'status', 'startAt', 'endAt', 'typeId', 'locationId', 'holdExpiresAt' ],
       fieldsAfter: {
         status: request.status,

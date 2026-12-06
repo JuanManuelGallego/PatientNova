@@ -1,3 +1,5 @@
+import { auditEs, auditActorsEs } from './audit/es.js';
+
 export const es = {
   zoneUtc: 'hora UTC',
   zonePlace: (place: string) => `hora de ${place}`,
@@ -231,6 +233,9 @@ Quedamos a su disposición para cualquier duda. ¡Feliz día!`,
       ],
     },
   },
+
+  audit: auditEs,
+  auditActors: auditActorsEs,
 };
 
 export type Catalog = typeof es;

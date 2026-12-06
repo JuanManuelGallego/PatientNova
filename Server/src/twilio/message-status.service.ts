@@ -3,6 +3,7 @@ import { prisma } from '../utils/prisma/prisma-client.js';
 import { resolveTwilioError } from './twilio-errors.js';
 import { TWILIO_TO_PRISMA_STATUS, statusRank } from './status-map.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
+import type { AuditActorKey } from '../audit-log/audit-message.js';
 import { runInAuditContext } from '../audit-log/audit-log-context.js';
 import { EntityType, ActionType, ActionSource } from '../../generated/prisma/enums.ts';
 import { logger } from '../utils/api/logger.js';
@@ -25,18 +26,19 @@ export enum DeliveryStatusOutcome {
 export interface DeliveryStatusActor {
   actorId: string;
   actorDisplayName: string;
+  actorKey: AuditActorKey;
 }
 
-const JOB_CTX: DeliveryStatusActor = { actorId: 'twilio-status-callback', actorDisplayName: 'Twilio Status Callback' };
+const JOB_CTX: DeliveryStatusActor = { actorId: 'twilio-status-callback', actorDisplayName: 'Twilio Status Callback', actorKey: 'twilioStatus' };
 
 export async function applyReminderDeliveryStatus(params: {
   messageId: string;
   mappedStatus: ReminderStatus;
   error: string | null;
   actor: DeliveryStatusActor;
-  sourceLabel: string;
+  source: 'twilio' | 'brevo';
 }): Promise<DeliveryStatusOutcome> {
-  const { messageId, mappedStatus, actor, sourceLabel } = params;
+  const { messageId, mappedStatus, actor, source } = params;
 
   const reminder = await prisma.reminder.findFirst({
     where: { messageId, isDeleted: false },
@@ -73,7 +75,7 @@ export async function applyReminderDeliveryStatus(params: {
       entityId: reminder.id,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Estado de entrega actualizado vía ${sourceLabel} para paciente ${reminder.patient?.name ?? ''} ${reminder.patient?.lastName ?? ''}`,
+      message: { key: 'deliveryStatusUpdatedVia', params: { patient: `${reminder.patient?.name ?? ''} ${reminder.patient?.lastName ?? ''}`.trim(), via: source } },
       affectedFields: ['status', 'error'],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: mappedStatus, error },
@@ -112,6 +114,6 @@ export async function processMessageStatusCallback(payload: MessageStatusCallbac
     mappedStatus,
     error: resolveTwilioError(payload.errorCode ? Number(payload.errorCode) : null, payload.errorMessage ?? null),
     actor: JOB_CTX,
-    sourceLabel: 'callback de Twilio',
+    source: 'twilio',
   });
 }

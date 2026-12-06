@@ -5,6 +5,8 @@ import type { CreateAuditLogDto, ListAuditLogsQuery } from './audit-log.schemas.
 import { AuditLogNotFoundError } from './audit-log.errors.js';
 import { paginate, buildPaginatedResult, type Paginated } from '../utils/api/pagination.js';
 import { ActionSource } from '../../generated/prisma/enums.js';
+import { DEFAULT_LANGUAGE, type Language } from '../i18n/languages.js';
+import { localizeAuditLog } from './audit-message.js';
 
 export interface PortalPatientFilter {
   patientId: string;
@@ -26,11 +28,14 @@ export const auditLogRepository = {
         userId: dto.userId,
         actorId: dto.actorId,
         actorDisplayName: dto.actorDisplayName,
+        actorKey: dto.actorKey ?? null,
         entityType: dto.entityType,
         entityId: dto.entityId,
         actionType: dto.actionType,
         source: dto.source,
-        description: dto.description,
+        description: dto.description ?? null,
+        messageKey: dto.messageKey ?? null,
+        messageParams: (dto.messageParams as Prisma.InputJsonValue | null | undefined) ?? Prisma.DbNull,
         affectedFields: dto.affectedFields,
         fieldsBefore: (dto.fieldsBefore as Prisma.InputJsonValue) ?? Prisma.DbNull,
         fieldsAfter: (dto.fieldsAfter as Prisma.InputJsonValue) ?? Prisma.DbNull,
@@ -51,6 +56,7 @@ export const auditLogRepository = {
     userId: string,
     query: Omit<ListAuditLogsQuery, 'portalPatientId'>,
     portalPatient?: PortalPatientFilter,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<Paginated<AuditLog>> {
     const { entityType, entityId, actionType, source, actorId, search, dateFrom, dateTo, orderBy, order, page, pageSize } = query;
     const eventTimeFilter: Prisma.DateTimeFilter = {
@@ -72,8 +78,8 @@ export const auditLogRepository = {
       ...(sources && { source: { in: sources } }),
       ...(actorId && { actorId }),
       ...(portalPatient && { AND: [ { source: ActionSource.PUBLIC_PORTAL }, { OR: portalPatientMatch(portalPatient) } ] }),
-      // Encrypted fields (actorDisplayName, description) cannot be searched via SQL LIKE.
-      // When search is provided, it's deferred to in-memory filtering after decryption.
+      // Encrypted fields (actorDisplayName, messageParams, description) cannot be searched via SQL LIKE.
+      // When search is provided, it's deferred to in-memory filtering of the text as the viewer reads it.
       ...(Object.keys(eventTimeFilter).length > 0 && { eventTimeUtc: eventTimeFilter }),
     };
 
@@ -101,7 +107,8 @@ export const auditLogRepository = {
 
     const lowerSearch = search!.toLowerCase();
     const matched = allRecords.filter((r) => {
-      const haystack = `${r.actorDisplayName ?? ''} ${r.description ?? ''} ${r.entityId ?? ''}`.toLowerCase();
+      const shown = localizeAuditLog(r, language);
+      const haystack = `${shown.actorDisplayName} ${shown.description ?? ''} ${r.entityId}`.toLowerCase();
       return haystack.includes(lowerSearch);
     });
 

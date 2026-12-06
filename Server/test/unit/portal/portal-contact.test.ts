@@ -95,7 +95,8 @@ describe('portal actor', () => {
 
   it('never shows the full number in the audit row', () => {
     const ctx = portalPatientAuditContext({ userId: 'user-1', contact: whatsapp });
-    expect(ctx.actorDisplayName).toBe('Paciente (portal) ***2233');
+    expect(ctx.actorDisplayName).toBe('***2233');
+    expect(ctx.actorKey).toBe('portalPatient');
     expect(isPhoneContact(whatsapp)).toBe(true);
   });
 });

@@ -167,6 +167,7 @@ async function seedEveryModel() {
     actorDisplayName: 'Dra. Ana',
     description: 'Actualizó la nota',
     ipAddress: '203.0.113.7',
+    messageParams: { patient: 'Ana Ruiz' },
     fieldsBefore: { notes: 'antes', count: 1 },
     fieldsAfter: { notes: 'después', tags: [ 'a', 'b' ] },
   };

@@ -364,7 +364,7 @@ describe('POST /v1/public/booking-confirmations/confirm', () => {
     const rows = await rowsOf(provider.id);
     expect(rows[3]).toMatchObject({ status: 'CANCELLED', resolvedBy: 'system', confirmedAt: null });
     const audits = await prisma.auditLog.findMany({ where: { entityId: rows[3]!.id } });
-    expect(audits.some((a) => a.description.includes('no se pudo confirmar'))).toBe(true);
+    expect(audits.some((a) => a.messageKey === 'unconfirmedReleasedNotConfirmable')).toBe(true);
     expect((await view(fourth)).body.data.state).toBe('unavailable');
     expect(rows.filter((r) => r.status === 'PENDING')).toHaveLength(3);
   });
@@ -532,7 +532,7 @@ describe('POST /v1/public/booking-confirmations/confirm', () => {
     expect(await prisma.appointment.count({ where: { userId: provider.id } })).toBe(0);
     expect(await prisma.patientConsent.count({ where: { userId: provider.id } })).toBe(0);
     const audits = await prisma.auditLog.findMany({ where: { entityId: row.id } });
-    expect(audits.some((a) => a.description.includes('no se pudo confirmar'))).toBe(true);
+    expect(audits.some((a) => a.messageKey === 'unconfirmedReleasedNotConfirmable')).toBe(true);
     expect((await view(token)).body.data.state).toBe('unavailable');
     await book(provider, start!);
   });

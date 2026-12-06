@@ -795,13 +795,16 @@ model AuditLog {
   userId            String
 
   actorId           String
-  actorDisplayName  String 
+  actorDisplayName  String
+  actorKey          String?
   eventTimeUtc      DateTime  @default(now())
   entityType        EntityType
   entityId          String
   actionType        ActionType
   source            ActionSource
-  description       String
+  description       String?
+  messageKey        String?
+  messageParams     Json?
   affectedFields    String[]
   fieldsBefore      Json?
   fieldsAfter       Json?

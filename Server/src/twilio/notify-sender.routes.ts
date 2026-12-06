@@ -210,7 +210,7 @@ notifyRouter.post(
           entityId: reminder.id,
           userId,
           actionType: ActionType.CREATE,
-          description: `Envío masivo: recordatorio creado para ${dto.patientName}`,
+          message: { key: 'bulkReminderCreated', params: { patient: dto.patientName } },
           affectedFields: ['channel', 'contentSid', 'contentVariables', 'body', 'subject', 'sendMode', 'sendAt', 'to'],
           fieldsAfter: {
             channel: dto.channel,

@@ -1,12 +1,13 @@
 import { ActionSource, ActionType, EntityType, ReminderStatus } from '../../generated/prisma/enums.js';
 import { prisma } from '../utils/prisma/prisma-client.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
+import type { AuditMessage } from '../audit-log/audit-message.js';
 import { runInAuditContext, type AuditContext } from '../audit-log/audit-log-context.js';
 
 /** Settles a queued reminder as CANCELLED, so a skipped job does not leave it PENDING forever. */
 export async function cancelQueuedReminder(
   reminder: { id: string; userId: string },
-  description: string,
+  message: AuditMessage,
   auditContext: AuditContext,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
@@ -20,7 +21,7 @@ export async function cancelQueuedReminder(
       entityId: reminder.id,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description,
+      message,
       affectedFields: [ 'status' ],
       fieldsBefore: { status: ReminderStatus.PENDING },
       fieldsAfter: { status: ReminderStatus.CANCELLED },

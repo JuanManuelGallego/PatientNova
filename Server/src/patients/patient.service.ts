@@ -8,6 +8,7 @@ import type { Paginated } from '../utils/api/pagination.ts';
 import { ActionType, Channel, EntityType } from '../../generated/prisma/enums.ts';
 import { schemaKeys } from '../utils/validation/schema-keys.js';
 import { logAudit, computeDiff } from '../audit-log/audit-log.utils.js';
+import type { AuditMessage } from '../audit-log/audit-message.js';
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
 import { resolvePatientTypeId } from '../patient-types/patient-type.service.js';
 import { archiveRecordForTypeChange } from '../medical-records/record-snapshot.js';
@@ -24,7 +25,7 @@ const PATIENT_DIFF_FIELDS = [ ...schemaKeys(updatePatientSchema).filter((k) => k
 interface TypeChange {
   before: { patientTypeId: string };
   after: { patientTypeId: string; snapshotId: string | null };
-  description: string;
+  message: AuditMessage;
 }
 
 async function changePatientType(tx: TransactionClient, patient: Patient, requestedTypeId: string, userId: string): Promise<TypeChange> {
@@ -37,7 +38,7 @@ async function changePatientType(tx: TransactionClient, patient: Patient, reques
   return {
     before: { patientTypeId: patient.patientTypeId },
     after: { patientTypeId: nextTypeId, snapshotId },
-    description: `Tipo de paciente de ${patient.name} ${patient.lastName} cambiado: ${oldType.name} → ${nextType.name}`,
+    message: { key: 'patientTypeChanged', params: { patient: `${patient.name} ${patient.lastName}`, from: oldType.name, to: nextType.name } },
   };
 }
 
@@ -73,7 +74,7 @@ export async function createPatientWithin(
     entityId: createdPatient.id,
     userId,
     actionType: ActionType.CREATE,
-    description: `Paciente creado ${createdPatient.name} ${createdPatient.lastName}`,
+    message: { key: 'patientCreated', params: { patient: `${createdPatient.name} ${createdPatient.lastName}` } },
     affectedFields: Object.keys(typed),
     fieldsAfter: typed as unknown as Record<string, unknown>,
     tx,
@@ -82,13 +83,13 @@ export async function createPatientWithin(
   return createdPatient;
 }
 
-/** `description` overrides the default audit text, for callers that change a patient as part of another action. */
+/** `message` overrides the default audit text, for callers that change a patient as part of another action. */
 export async function updatePatientWithin(
   tx: TransactionClient,
   id: string,
   dto: UpdatePatientDto,
   userId: string,
-  opts: { description?: string; endorseWhatsapp?: boolean } = {},
+  opts: { message?: AuditMessage; endorseWhatsapp?: boolean } = {},
 ): Promise<Patient> {
   // A type change reads the current type under the lock, so a simultaneous change sees this one committed.
   if (dto.patientTypeId !== undefined) await lockPatientType(tx, id);
@@ -109,8 +110,8 @@ export async function updatePatientWithin(
     entityId: id,
     userId,
     actionType: ActionType.UPDATE,
-    description: opts.description
-      ?? (typeChange && diff.affectedFields.length === 0 ? typeChange.description : `Paciente actualizado ${updatedPatient.name} ${updatedPatient.lastName}`),
+    message: opts.message
+      ?? (typeChange && diff.affectedFields.length === 0 ? typeChange.message : { key: 'patientUpdated', params: { patient: `${updatedPatient.name} ${updatedPatient.lastName}` } }),
     ...withTypeChange(diff, typeChange),
     tx,
     required: true,
@@ -123,7 +124,7 @@ export async function restorePatientWithin(
   tx: TransactionClient,
   id: string,
   userId: string,
-  opts: { description?: string } = {},
+  opts: { message?: AuditMessage } = {},
 ): Promise<Patient> {
   await withProviderLock(tx, userId);
   const restoredPatient = await patientRepository.restore(id, userId, tx);
@@ -135,7 +136,7 @@ export async function restorePatientWithin(
     entityId: id,
     userId,
     actionType: ActionType.RESTORE,
-    description: opts.description ?? `Paciente restaurado ${restoredPatient.name} ${restoredPatient.lastName}`,
+    message: opts.message ?? { key: 'patientRestored', params: { patient: `${restoredPatient.name} ${restoredPatient.lastName}` } },
     affectedFields: ['isDeleted'],
     fieldsBefore: { isDeleted: true },
     fieldsAfter: { isDeleted: false },
@@ -180,7 +181,7 @@ export const patientService = {
         entityId: id,
         userId,
         actionType: ActionType.DELETE,
-        description: `Paciente eliminado ${deletedPatient.name} ${deletedPatient.lastName}`,
+        message: { key: 'patientDeleted', params: { patient: `${deletedPatient.name} ${deletedPatient.lastName}` } },
         affectedFields: ['isDeleted'],
         fieldsBefore: { isDeleted: false },
         fieldsAfter: { isDeleted: true },

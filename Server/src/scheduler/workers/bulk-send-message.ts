@@ -13,7 +13,7 @@ import { providerDisplayName } from '../../public-booking/public-booking.service
 import { consentAttachments } from '../../consent-documents/consent-attachment.js';
 import { cancelQueuedReminder } from '../cancel-queued-reminder.js';
 
-const JOB_CTX = { actorId: 'bulk-send-worker', actorDisplayName: 'Bulk Send Worker' };
+const JOB_CTX = { actorId: 'bulk-send-worker', actorDisplayName: 'Bulk Send Worker', actorKey: 'bulkSend' as const };
 
 export async function bulkSendWorker([job]: Array<{
   data: { reminderId: string };
@@ -40,12 +40,12 @@ export async function bulkSendWorker([job]: Array<{
   }
 
   if (reminder.user.isDeleted || reminder.user.status !== AdminStatus.ACTIVE) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque el profesional ya no está activo', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledProviderInactive' }, JOB_CTX);
     return;
   }
 
   if (reminder.patient.messagesStoppedAt) {
-    await cancelQueuedReminder(reminder, 'Recordatorio cancelado porque el paciente detuvo los mensajes', JOB_CTX);
+    await cancelQueuedReminder(reminder, { key: 'reminderCancelledMessagesStopped' }, JOB_CTX);
     return;
   }
 
@@ -67,7 +67,7 @@ export async function bulkSendWorker([job]: Array<{
       entityId: reminderId,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Envío masivo falló validación: ${validation.error}`,
+      message: { key: 'bulkSendValidationFailed', params: { error: validation.error ?? '' } },
       affectedFields: ['status', 'error'],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: ReminderStatus.FAILED, error: validation.error },
@@ -102,7 +102,7 @@ export async function bulkSendWorker([job]: Array<{
         entityId: reminderId,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Envío masivo falló permanentemente después del máximo de reintentos`,
+        message: { key: 'bulkSendFailedPermanently' },
         affectedFields: ['status', 'error'],
         fieldsBefore: { status: reminder.status },
         fieldsAfter: { status: ReminderStatus.FAILED, error: errorMsg },
@@ -130,7 +130,7 @@ export async function bulkSendWorker([job]: Array<{
       entityId: reminderId,
       actionType: ActionType.UPDATE,
       source: ActionSource.JOB,
-      description: `Envío masivo despachado`,
+      message: { key: 'bulkSendDispatched' },
       affectedFields: ['status', 'messageId', 'sentAt'],
       fieldsBefore: { status: reminder.status },
       fieldsAfter: { status: ReminderStatus.QUEUED, messageId: result.messageSid },
@@ -150,7 +150,7 @@ export async function bulkSendWorker([job]: Array<{
         entityId: reminderId,
         actionType: ActionType.UPDATE,
         source: ActionSource.JOB,
-        description: `Envío masivo falló permanentemente después del máximo de reintentos`,
+        message: { key: 'bulkSendFailedPermanently' },
         affectedFields: ['status', 'error'],
         fieldsBefore: { status: reminder.status },
         fieldsAfter: { status: ReminderStatus.FAILED, error: result.error },
