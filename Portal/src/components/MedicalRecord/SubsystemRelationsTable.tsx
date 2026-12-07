@@ -9,23 +9,25 @@ import {
 } from "@/src/types/MedicalRecord";
 import styles from "./subsystem-relations-table.module.css";
 import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 type SubsystemRelationsTableProps = {
     relations: SubsystemRelation[];
     onChange: (relations: SubsystemRelation[]) => void;
 };
 
-const DISFUNCTIONAL_SUBCATEGORIES: { label: string; status: RelationshipStatus }[] = [
-    { label: "Comunicación", status: RelationshipStatus.DISFUNCIONAL_COMUNICACION },
-    { label: "Jerarquia", status: RelationshipStatus.DISFUNCIONAL_JERARQUIA },
-    { label: "Limites", status: RelationshipStatus.DISFUNCIONAL_LIMITES },
-];
+const DISFUNCTIONAL_SUBCATEGORIES = [
+    { key: "communication", status: RelationshipStatus.DISFUNCIONAL_COMUNICACION },
+    { key: "hierarchy", status: RelationshipStatus.DISFUNCIONAL_JERARQUIA },
+    { key: "limits", status: RelationshipStatus.DISFUNCIONAL_LIMITES },
+] as const;
 
 export function SubsystemRelationsTable({
     relations,
     onChange,
 }: SubsystemRelationsTableProps) {
     const labels = useEnumLabels();
+    const t = useTranslations("Records");
     const subsystemMap = toSubsystemMap(relations);
 
     const handleCellClick = (subsystem: SubsystemType, status: RelationshipStatus) => {
@@ -40,7 +42,7 @@ export function SubsystemRelationsTable({
                     <thead>
                         <tr>
                             <th className={`${styles.headerCell} ${styles.labelCol}`}>
-                                Subsistema
+                                {t("subsystem")}
                             </th>
                             <th className={`${styles.headerCell} ${styles.funcHead}`}>
                                 {labels.relationshipStatus(RelationshipStatus.FUNCIONAL)}
@@ -55,9 +57,9 @@ export function SubsystemRelationsTable({
                         <tr>
                             <th className={`${styles.subHeaderCell} ${styles.labelCol}`} />
                             <th className={`${styles.subHeaderCell} ${styles.funcSub}`} />
-                            {DISFUNCTIONAL_SUBCATEGORIES.map(({ label }) => (
-                                <th key={label} className={styles.subHeaderCell}>
-                                    {label}
+                            {DISFUNCTIONAL_SUBCATEGORIES.map(({ key }) => (
+                                <th key={key} className={styles.subHeaderCell}>
+                                    {t(key)}
                                 </th>
                             ))}
                         </tr>
@@ -77,9 +79,9 @@ export function SubsystemRelationsTable({
                                         <span className={`${styles.mark} ${styles.markFunc}`} data-testid={`subsystem-${subsystem}-${RelationshipStatus.FUNCIONAL}-mark`}>✓</span>
                                     )}
                                 </td>
-                                {DISFUNCTIONAL_SUBCATEGORIES.map(({ label, status }) => (
+                                {DISFUNCTIONAL_SUBCATEGORIES.map(({ key, status }) => (
                                     <td
-                                        key={`${subsystem}-${label}`}
+                                        key={`${subsystem}-${key}`}
                                         className={`${styles.cell} ${styles.cellDysfunc}`}
                                         onClick={() => handleCellClick(subsystem, status)}
                                         data-testid={`subsystem-${subsystem}-${status}`}

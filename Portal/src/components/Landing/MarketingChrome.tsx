@@ -1,10 +1,20 @@
 import Image from "next/image";
-import Link from "next/link";
+import NextLink from "next/link";
 import { MessageCircle } from "lucide-react";
-import { CONTACT_HREF, MARKETING_PAGES, SUPPORT_EMAIL, WHATSAPP_CONTACT_HREF } from "@/src/config/site";
+import { useTranslations } from "next-intl";
+import { Link } from "@/src/i18n/navigation";
+import type { LocalizedPath } from "@/src/i18n/routing";
+import { contactHref, MARKETING_PAGES, SUPPORT_EMAIL, whatsappHref } from "@/src/config/site";
+import { LocalizedLanguageSwitcher } from "@/src/components/LanguageSwitcher";
 
 export function MarketingFrame({ children }: { children: React.ReactNode }) {
     return <div data-theme="light" className="marketing-frame">{children}</div>;
+}
+
+/** Support links with the message already written in the page's language. */
+export function useContactLinks(): { email: string; whatsapp: string } {
+    const t = useTranslations("Marketing.contact");
+    return { email: contactHref(t("emailSubject"), t("emailBody")), whatsapp: whatsappHref(t("whatsappText")) };
 }
 
 export function MarketingContactLink({ className, testId, children }: {
@@ -12,8 +22,9 @@ export function MarketingContactLink({ className, testId, children }: {
     testId: string;
     children: React.ReactNode;
 }) {
+    const { email } = useContactLinks();
     return (
-        <a href={CONTACT_HREF} className={className} data-testid={testId}>
+        <a href={email} className={className} data-testid={testId}>
             {children}
         </a>
     );
@@ -24,37 +35,41 @@ export function MarketingContactButtons({ label, testId, whatsappTestId }: {
     testId: string;
     whatsappTestId: string;
 }) {
+    const t = useTranslations("Marketing.contact");
+    const { whatsapp } = useContactLinks();
     return (
         <div className="landing-cta-actions">
             <MarketingContactLink className="landing-btn-on-dark" testId={testId}>
                 {label}
             </MarketingContactLink>
             <a
-                href={WHATSAPP_CONTACT_HREF}
+                href={whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="landing-btn-on-dark landing-btn-on-dark--outline"
                 data-testid={whatsappTestId}
             >
                 <MessageCircle size={18} aria-hidden="true" />
-                Escríbenos por WhatsApp
+                {t("whatsappButton")}
             </a>
         </div>
     );
 }
 
 export function MarketingNavActions({ login }: { login: React.ReactNode }) {
+    const t = useTranslations("Marketing.nav");
     return (
         <>
             {login}
             <MarketingContactLink className="btn-primary landing-nav__contact" testId="marketing-nav-contact">
-                Quiero probarlo
+                {t("contact")}
             </MarketingContactLink>
         </>
     );
 }
 
-export function MarketingNav({ action, current }: { action: React.ReactNode; current?: string }) {
+export function MarketingNav({ action, current }: { action: React.ReactNode; current?: LocalizedPath }) {
+    const t = useTranslations("Marketing.pages");
     return (
         <nav className="landing-nav">
             <div className="landing-nav__inner">
@@ -76,7 +91,7 @@ export function MarketingNav({ action, current }: { action: React.ReactNode; cur
                                 className="landing-nav__link"
                                 aria-current={p.path === current ? "page" : undefined}
                             >
-                                {p.label}
+                                {t(p.key)}
                             </Link>
                         </li>
                     ))}
@@ -88,33 +103,31 @@ export function MarketingNav({ action, current }: { action: React.ReactNode; cur
 }
 
 export function MarketingLoginLink() {
+    const t = useTranslations("Marketing.nav");
     return (
-        <Link href="/login" className="landing-nav__login" data-testid="marketing-login-link">
-            Iniciar sesión
-        </Link>
+        <NextLink href="/login" className="landing-nav__login" data-testid="marketing-login-link">
+            {t("login")}
+        </NextLink>
     );
 }
 
 export function MarketingCta() {
+    const t = useTranslations("Marketing.cta");
     return (
         <section className="landing-cta-banner">
             <div className="landing-container">
-                <h2 className="landing-cta-banner__title">
-                    ¿Listo para organizar tu consulta?
-                </h2>
-                <p className="landing-cta-banner__subtitle">
-                    Escríbenos y te ayudamos a configurar tu cuenta, tus servicios y tu enlace de reservas.
-                </p>
+                <h2 className="landing-cta-banner__title">{t("title")}</h2>
+                <p className="landing-cta-banner__subtitle">{t("subtitle")}</p>
                 <MarketingContactButtons
-                    label="Quiero probar Patient Nova"
+                    label={t("button")}
                     testId="marketing-cta-contact"
                     whatsappTestId="marketing-cta-whatsapp"
                 />
                 <p className="landing-cta-banner__note">
-                    O escríbenos directamente a{" "}
-                    <a href={`mailto:${SUPPORT_EMAIL}`} className="landing-cta-link">
-                        {SUPPORT_EMAIL}
-                    </a>
+                    {t.rich("note", {
+                        email: SUPPORT_EMAIL,
+                        mail: (chunks) => <a href={`mailto:${SUPPORT_EMAIL}`} className="landing-cta-link">{chunks}</a>,
+                    })}
                 </p>
             </div>
         </section>
@@ -122,6 +135,8 @@ export function MarketingCta() {
 }
 
 export function MarketingFooter() {
+    const t = useTranslations("Marketing.footer");
+    const pages = useTranslations("Marketing.pages");
     return (
         <footer className="landing-footer">
             <div className="landing-container landing-footer__inner">
@@ -135,29 +150,25 @@ export function MarketingFooter() {
                     />
                     <span className="landing-footer__brand-text">Patient Nova</span>
                 </div>
-                <p className="landing-footer__tagline">
-                    Agenda, reservas en línea e historia clínica para profesionales de la salud.
-                </p>
-                <nav className="landing-footer__links" aria-label="Producto">
+                <p className="landing-footer__tagline">{t("tagline")}</p>
+                <nav className="landing-footer__links" aria-label={t("product")}>
                     {MARKETING_PAGES.map((p) => (
                         <Link key={p.path} href={p.path} className="landing-footer__link">
-                            {p.label}
+                            {pages(p.key)}
                         </Link>
                     ))}
                 </nav>
                 <div className="landing-footer__links">
                     <Link href="/privacy-policy" className="landing-footer__link">
-                        Política de privacidad
+                        {t("privacy")}
                     </Link>
                     <span aria-hidden="true">·</span>
                     <Link href="/terms-of-service" className="landing-footer__link">
-                        Términos de servicio
+                        {t("terms")}
                     </Link>
                 </div>
-                <p className="landing-footer__copy">
-                    © {new Date().getFullYear()} Patient Nova. Todos los derechos
-                    reservados.
-                </p>
+                <LocalizedLanguageSwitcher testId="marketing-language-switcher" />
+                <p className="landing-footer__copy">{t("copyright", { year: new Date().getFullYear() })}</p>
             </div>
         </footer>
     );

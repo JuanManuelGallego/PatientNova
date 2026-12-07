@@ -7,7 +7,12 @@ import messages from "@/messages/es.json";
 import { enumLabels } from "@/src/i18n/enumLabels";
 import { createEmptyForm, type RecordPatientType } from "@/src/types/MedicalRecord";
 
-const labels = enumLabels(createTranslator({ locale: "es", messages, namespace: "Enums" }));
+const words = {
+  labels: enumLabels(createTranslator({ locale: "es", messages, namespace: "Enums" })),
+  t: createTranslator({ locale: "es", messages, namespace: "Records.pdf" }),
+  records: createTranslator({ locale: "es", messages, namespace: "Records" }),
+  language: "es" as const,
+};
 
 // The PDF primitives as plain elements, so the document renders as DOM text.
 vi.mock("@react-pdf/renderer", () => {
@@ -42,7 +47,7 @@ describe("MedicalRecordPDF", () => {
     };
     const form = { ...createEmptyForm(), data: { consultationReason: "Motivo", genogram: "GENO", earlyDevelopment: "ANTIGUO", suelto: "SUELTO" } };
 
-    render(<MedicalRecordPDF form={form} type={typeOf(template, true)} user={null} labels={labels} />);
+    render(<MedicalRecordPDF form={form} type={typeOf(template, true)} user={null} words={words} />);
 
     expect(screen.getByText("Genograma")).toBeInTheDocument();
     expect(screen.getByText("GENO")).toBeInTheDocument();
@@ -62,7 +67,7 @@ describe("MedicalRecordPDF", () => {
     };
     const form = { ...createEmptyForm(), data: { familyObservations: "OBS" } };
 
-    render(<MedicalRecordPDF form={form} type={typeOf(template, false)} user={null} labels={labels} />);
+    render(<MedicalRecordPDF form={form} type={typeOf(template, false)} user={null} words={words} />);
 
     expect(screen.getByText("Composición familiar")).toBeInTheDocument();
     expect(screen.getByText("No se registraron miembros familiares.")).toBeInTheDocument();

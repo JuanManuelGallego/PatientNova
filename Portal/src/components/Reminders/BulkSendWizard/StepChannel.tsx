@@ -6,6 +6,7 @@ import { DateTimeField } from "@/src/components/Pickers/DateTimeField";
 import { StepChannelProps } from "./types";
 import { STATUS_ICONS } from "@/src/config/icons";
 import { ChannelBox } from "@/src/components/Info/ChannelBanner";
+import { useTranslations } from "next-intl";
 
 export const StepChannel = memo(function StepChannel({
   sendMode,
@@ -14,35 +15,34 @@ export const StepChannel = memo(function StepChannel({
   setSentAt,
   onNext,
 }: StepChannelProps) {
+  const t = useTranslations("Reminders.bulk");
   return (
     <div
       className="table-card"
       style={{ padding: 28, display: "flex", flexDirection: "column", gap: 20 }}
     >
       <div>
-        <div className="wizard-section-title">Canal de notificación</div>
+        <div className="wizard-section-title">{t("channel")}</div>
         <ChannelBox icon={STATUS_ICONS.info} iconSize={20} padding="12px 16px">
-          Cada paciente recibe el mensaje por su{" "}
-          <strong>canal de recordatorios</strong> preferido (configurable en su
-          ficha).
+          {t.rich("channelHint", { b: (chunks) => <strong>{chunks}</strong> })}
         </ChannelBox>
       </div>
       <div>
-        <div className="wizard-section-title">Tipo de envío</div>
+        <div className="wizard-section-title">{t("sendType")}</div>
         <div className="form-grid-2">
           {(
             [
               {
                 k: ReminderMode.IMMEDIATE,
-                title: "Enviar ahora",
-                sub: "Envío inmediato a todos",
+                title: t("sendNow"),
+                sub: t("sendNowSub"),
               },
               {
                 k: ReminderMode.SCHEDULED,
-                title: "Programar envío",
-                sub: "Elegir fecha y hora",
+                title: t("schedule"),
+                sub: t("scheduleSub"),
               },
-            ] as const
+            ]
           ).map((opt) => (
             <button
               key={opt.k}
@@ -59,7 +59,7 @@ export const StepChannel = memo(function StepChannel({
       </div>
       {sendMode === ReminderMode.SCHEDULED && (
         <DateTimeField
-          label="Fecha y hora de envío"
+          label={t("sendAt")}
           when="future"
           value={sentAt}
           onChange={setSentAt}
@@ -73,7 +73,7 @@ export const StepChannel = memo(function StepChannel({
           className="btn-primary"
           data-testid="bulk-send-next-button"
         >
-          Continuar →
+          {t("continue")}
         </button>
       </div>
     </div>

@@ -36,8 +36,6 @@ import { useTwilioTemplates } from "@/src/utils/twilioConfig";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { validateHttpUrl } from "@/src/utils/DataValidator";
-import {
-} from "@/src/constants/ui";
 import { useState } from "react";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import { PatientAndTypeStep } from "./PatientAndTypeStep";

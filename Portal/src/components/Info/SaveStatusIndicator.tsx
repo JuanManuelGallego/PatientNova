@@ -1,5 +1,5 @@
 import { STATUS_ICONS } from "@/src/config/icons";
-import { LBL_SAVED, LBL_SAVE_ERROR, LBL_SAVING } from "@/src/constants/ui";
+import { useTranslations } from "next-intl";
 
 export type SaveStatus = "idle" | "saved" | "error";
 
@@ -11,6 +11,7 @@ interface SaveStatusIndicatorProps {
 }
 
 export function SaveStatusIndicator({ saving, status, error = null, testId = "save-status-indicator" }: SaveStatusIndicatorProps) {
+  const t = useTranslations("Common");
   const state = saving ? "saving" : error || status === "error" ? "error" : status;
   return (
     <span
@@ -32,7 +33,7 @@ export function SaveStatusIndicator({ saving, status, error = null, testId = "sa
     >
       {state === "saved" && <STATUS_ICONS.success size={12} aria-hidden="true" style={{ color: "var(--c-success)" }} />}
       {state === "error" && <STATUS_ICONS.warning size={12} aria-hidden="true" />}
-      {state === "saving" ? LBL_SAVING : state === "saved" ? LBL_SAVED : state === "error" ? LBL_SAVE_ERROR : null}
+      {state === "saving" ? t("saving") : state === "saved" ? t("saved") : state === "error" ? t("saveError") : null}
     </span>
   );
 }

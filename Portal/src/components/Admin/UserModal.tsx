@@ -9,9 +9,9 @@ import { RequiredField } from "@/src/components/Info/Required";
 import { InlineError } from "@/src/components/Info/InlineError";
 import { CustomSelect } from "@/src/components/CustomSelect";
 import { PasswordRules, meetsPasswordRules } from "@/src/components/Settings/PasswordRules";
-import { ROLE_LABELS, STATUS_LABELS } from "@/src/components/Admin/userLabels";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 import { ACTION_ICONS } from "@/src/config/icons";
-import { LBL_CANCEL, LBL_SAVING, ERR_SAVE } from "@/src/constants/ui";
 import { AdminRole, AdminStatus, type ManagedUser, type User } from "@/src/types/User";
 import { fillOnTab } from "@/src/utils/fillOnTab";
 
@@ -45,6 +45,9 @@ function options<T extends string>(base: T[], current: T | undefined): T[] {
 }
 
 export function UserModal({ user, onClose, onSaved }: UserModalProps) {
+    const labels = useEnumLabels();
+    const tCommon = useTranslations("Common");
+    const t = useTranslations("Admin");
     const isEdit = !!user;
     const { user: me, refreshUser, logout } = useAuthContext();
     const isSelf = !!user && user.id === me?.id;
@@ -79,17 +82,17 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
     const canSubmit = !saving && !!required && (isEdit || rulesOk);
 
     function buildCreate(): Partial<User> {
-        const t = (k: typeof TEXT_KEYS[number]) => form[k].trim();
+        const text = (k: typeof TEXT_KEYS[number]) => form[k].trim();
         const data: Record<string, string> = {
-            firstName: t("firstName"),
-            lastName: t("lastName"),
-            email: t("email"),
+            firstName: text("firstName"),
+            lastName: text("lastName"),
+            email: text("email"),
             password: form.password,
             role: form.role,
             status: form.status,
         };
-        if (t("displayName")) data.displayName = t("displayName");
-        if (t("jobTitle")) data.jobTitle = t("jobTitle");
+        if (text("displayName")) data.displayName = text("displayName");
+        if (text("jobTitle")) data.jobTitle = text("jobTitle");
         return data as Partial<User>;
     }
 
@@ -132,7 +135,7 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
             }
             onClose();
         } catch (err) {
-            setError(mutationErrorMessage(err, ERR_SAVE));
+            setError(mutationErrorMessage(err, tCommon("saveError")));
         } finally {
             setSaving(false);
         }
@@ -150,23 +153,23 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="modal-header">
-                    <h2 className="modal-title" id={titleId}>{isEdit ? "Editar usuario" : "Nuevo usuario"}</h2>
-                    <button type="button" onClick={onClose} className="btn-close" aria-label="Cerrar" data-testid="user-modal-close-button">
+                    <h2 className="modal-title" id={titleId}>{isEdit ? t("editUser") : t("newUser")}</h2>
+                    <button type="button" onClick={onClose} className="btn-close" aria-label={tCommon("close")} data-testid="user-modal-close-button">
                         <ACTION_ICONS.close size={16} />
                     </button>
                 </div>
 
                 <form className="form-stack" onSubmit={handleSubmit}>
                     <label className="form-label">
-                        <RequiredField label="Nombre" />
+                        <RequiredField label={t("firstName")} />
                         <input className="form-input" value={form.firstName} onChange={set("firstName")} maxLength={MAX_LENGTH.firstName} data-testid="user-first-name-input" required />
                     </label>
                     <label className="form-label">
-                        <RequiredField label="Apellido" />
+                        <RequiredField label={t("lastName")} />
                         <input className="form-input" value={form.lastName} onChange={set("lastName")} maxLength={MAX_LENGTH.lastName} data-testid="user-last-name-input" required />
                     </label>
                     <label className="form-label">
-                        Nombre visible
+                        {t("displayName")}
                         <input
                             className="form-input"
                             value={form.displayName}
@@ -178,11 +181,11 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
                         />
                     </label>
                     <label className="form-label">
-                        Cargo
+                        {t("jobTitle")}
                         <input className="form-input" value={form.jobTitle} onChange={set("jobTitle")} maxLength={MAX_LENGTH.jobTitle} data-testid="user-job-title-input" />
                     </label>
                     <label className="form-label">
-                        <RequiredField label="Correo" />
+                        <RequiredField label={t("email")} />
                         <input
                             className="form-input"
                             type="email"
@@ -193,38 +196,38 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
                             data-testid="user-email-input"
                             required
                         />
-                        {isSelf && <span id={emailHintId} style={HINT}>Si cambias tu correo, se cerrará tu sesión al guardar.</span>}
+                        {isSelf && <span id={emailHintId} style={HINT}>{t("emailChangeHint")}</span>}
                     </label>
                     <label className="form-label">
-                        Rol
+                        {t("role")}
                         <CustomSelect
                             value={form.role}
-                            options={roles.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+                            options={roles.map((r) => ({ value: r, label: labels.userRole(r) }))}
                             onChange={(role) => setForm((f) => ({ ...f, role: role as Form["role"] }))}
                             disabled={isSelf}
-                            aria-label="Rol"
+                            aria-label={t("role")}
                             aria-describedby={isSelf ? selfLockHintId : undefined}
                             data-testid="user-role-select"
                         />
                     </label>
                     <label className="form-label">
-                        Estado
+                        {t("status")}
                         <CustomSelect
                             value={form.status}
-                            options={statuses.map((st) => ({ value: st, label: STATUS_LABELS[st] }))}
+                            options={statuses.map((st) => ({ value: st, label: labels.userStatus(st) }))}
                             onChange={(status) => setForm((f) => ({ ...f, status: status as Form["status"] }))}
                             disabled={isSelf}
-                            aria-label="Estado"
+                            aria-label={t("status")}
                             aria-describedby={isSelf ? selfLockHintId : undefined}
                             data-testid="user-status-select"
                         />
                     </label>
-                    {isSelf && <p id={selfLockHintId} style={HINT}>No puedes cambiar tu propio rol ni estado.</p>}
+                    {isSelf && <p id={selfLockHintId} style={HINT}>{t("selfLock")}</p>}
 
                     {!isEdit && (
                         <>
                             <label className="form-label">
-                                <RequiredField label="Contraseña inicial" />
+                                <RequiredField label={t("initialPassword")} />
                                 <input
                                     className="form-input"
                                     type="password"
@@ -243,10 +246,10 @@ export function UserModal({ user, onClose, onSaved }: UserModalProps) {
 
                     <div className="modal-footer">
                         <button type="button" className="btn-secondary" onClick={onClose} disabled={saving} data-testid="user-modal-cancel-button">
-                            {LBL_CANCEL}
+                            {tCommon("cancel")}
                         </button>
                         <button type="submit" className="btn-primary btn-hero" disabled={!canSubmit} data-testid="user-modal-submit-button">
-                            {saving ? LBL_SAVING : isEdit ? "Guardar" : "Crear usuario"}
+                            {saving ? tCommon("saving") : isEdit ? t("save") : t("createUser")}
                         </button>
                     </div>
                 </form>

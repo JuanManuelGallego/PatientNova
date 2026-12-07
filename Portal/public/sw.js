@@ -1,4 +1,4 @@
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = "pn-static-" + VERSION;
 const OFFLINE_CACHE = "pn-offline-" + VERSION;
 const OFFLINE_URL = "/offline.html";

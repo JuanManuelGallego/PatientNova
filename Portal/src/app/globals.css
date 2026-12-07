@@ -6860,3 +6860,41 @@ button.cal-day-panel__blocked-item {
     inset: -12px -12px -12px -4px;
   }
 }
+
+/* Language switcher: marketing and legal footers, login card */
+.language-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.language-switcher__option {
+  background: none;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--c-gray-500);
+  cursor: pointer;
+}
+
+.language-switcher__option[aria-current="true"] {
+  color: var(--c-brand);
+  font-weight: 600;
+  cursor: default;
+}
+
+.language-switcher__option:focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .language-switcher__option:not([aria-current="true"]):hover {
+    color: var(--c-brand);
+  }
+}

@@ -53,6 +53,7 @@ import { toUtcRangeFromLocalDay } from "@/src/components/Calendar/constants";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useReminderError } from "@/src/hooks/useReminderError";
 import { useEnumLabels, type EnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 enum ActiveTab {
   Active = "Active",
@@ -73,6 +74,7 @@ const statusHistoryOptions = (labels: EnumLabels) => withAllOption(
 );
 
 function RemindersPageContent() {
+  const t = useTranslations("Reminders");
   const timezone = useDisplayTimezone();
   const { stats, fetchStats } = useFetchRemindersStats();
 
@@ -165,7 +167,7 @@ function RemindersPageContent() {
     <>
       <PageLayout>
         <PageHeader
-          title="Recordatorios"
+          title={t("title")}
           subtitle={todayString(timezone)}
           actions={
             <>
@@ -183,35 +185,35 @@ function RemindersPageContent() {
                 className="btn-primary btn-hero"
                 data-testid="reminders-new-button"
               >
-                Nuevo recordatorio
+                {t("new")}
               </button>
             </>
           }
         />
         <div className="stats-grid">
           <StatCard
-            label="Activos"
+            label={t("active")}
             value={
               stats
                 ? (stats.byStatus[ ReminderStatus.PENDING ] || 0) +
                   (stats.byStatus[ ReminderStatus.QUEUED ] || 0)
                 : undefined
             }
-            sub="este mes"
+            sub={t("thisMonth")}
             accent="var(--c-link)"
             icon={Send}
           />
           <StatCard
-            label="Enviados"
+            label={t("sent")}
             value={stats ? stats.byStatus[ ReminderStatus.SENT ] || 0 : undefined}
-            sub="este mes"
+            sub={t("thisMonth")}
             accent="var(--c-success)"
             icon={Megaphone}
           />
           <StatCard
-            label="Fallidos"
+            label={t("failed")}
             value={stats ? stats.byStatus[ ReminderStatus.FAILED ] || 0 : undefined}
-            sub="este mes"
+            sub={t("thisMonth")}
             accent="var(--c-error)"
             icon={AlertTriangle}
           />
@@ -224,7 +226,7 @@ function RemindersPageContent() {
         {activeTab !== "Bulk" && (
           <FilterBar
             {...searchProps}
-            placeholder="Nombre del paciente, número o correo exactos, canal…"
+            placeholder={t("search")}
             testId="reminders-search-input"
           />
         )}
@@ -239,13 +241,13 @@ function RemindersPageContent() {
         )}
         {patientId && (
           <div className="text-muted" style={{ marginBottom: 12 }}>
-            Filtrando por paciente: {filterPatient?.name} {filterPatient?.lastName}{" "}
+            {t("filteringBy", { name: `${filterPatient?.name ?? ""} ${filterPatient?.lastName ?? ""}`.trim() })}{" "}
             <button
               type="button"
               onClick={() => setPatientId("")}
               style={{ background: "none", border: "none", color: "#2563eb", cursor: "pointer", padding: 0 }}
             >
-              Quitar filtro
+              {t("clearFilter")}
             </button>
           </div>
         )}
@@ -393,14 +395,15 @@ function ActiveRemindersTab({
   order: "asc" | "desc";
   onSort: (sortKey: string) => void;
 }) {
+  const t = useTranslations("Reminders");
   const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const columns = useMemo<ColumnDef[]>(
     () => [
-      { label: "Destinatario" },
-      { label: "Canal" },
+      { label: t("recipient") },
+      { label: t("channel") },
       {
-        label: "Estado",
+        label: t("status"),
         sortKey: "status",
         filter: {
           kind: "enum",
@@ -415,7 +418,7 @@ function ActiveRemindersTab({
         },
       },
       {
-        label: "Programado para",
+        label: t("scheduledFor"),
         sortKey: "sendAt",
         filter: {
           kind: "date-range",
@@ -428,11 +431,11 @@ function ActiveRemindersTab({
           triggerTestId: "reminder-date-range-filter-trigger",
         },
       },
-      { label: "Dentro de" },
-      { label: "Creado el", priority: "secondary" },
+      { label: t("in") },
+      { label: t("createdOn"), priority: "secondary" },
       { label: "", priority: "actions" },
     ],
-    [statusFilter, dateFilter, setStatusFilter, setDateFilter, setPage, labels],
+    [statusFilter, dateFilter, setStatusFilter, setDateFilter, setPage, labels, t],
   );
 
   return (
@@ -473,12 +476,12 @@ function ActiveRemindersTab({
                 className="btn-action-edit"
                 data-testid={`reminder-reschedule-button-${reminder.id}`}
               >
-                Reprogramar
+                {t("reschedule")}
               </button>
               <button
                 onClick={() => setCancelReminder(reminder)}
                 className="btn-action-delete"
-                aria-label="Cancelar recordatorio"
+                aria-label={t("cancel")}
                 data-testid={`reminder-row-cancel-button-${reminder.id}`}
               >
                 <ACTION_ICONS.close size={14} />
@@ -495,8 +498,8 @@ function ActiveRemindersTab({
       emptyState={hasError ? undefined : (
         <EmptyState
           icon={STATUS_ICONS.bell}
-          title="Sin recordatorios activos"
-          sub="Haz clic en Nuevo recordatorio para programar el primero."
+          title={t("noActive")}
+          sub={t("noActiveSub")}
         />
       )}
       footer={
@@ -505,7 +508,7 @@ function ActiveRemindersTab({
           total={total}
           totalPages={totalPages}
           pageSize={PAGE_SIZE}
-          label="recordatorios"
+          label={t("countLabel")}
           onPageChange={setPage}
         />
       }
@@ -548,15 +551,16 @@ function HistoryRemindersTab({
   order: "asc" | "desc";
   onSort: (sortKey: string) => void;
 }) {
+  const t = useTranslations("Reminders");
   const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const reminderError = useReminderError();
   const columns = useMemo<ColumnDef[]>(
     () => [
-      { label: "Destinatario" },
-      { label: "Canal" },
+      { label: t("recipient") },
+      { label: t("channel") },
       {
-        label: "Estado",
+        label: t("status"),
         sortKey: "status",
         filter: {
           kind: "enum",
@@ -571,7 +575,7 @@ function HistoryRemindersTab({
         },
       },
       {
-        label: "Programado para",
+        label: t("scheduledFor"),
         sortKey: "sendAt",
         filter: {
           kind: "date-range",
@@ -585,15 +589,15 @@ function HistoryRemindersTab({
         },
       },
       {
-        label: "Última actualización",
+        label: t("lastUpdate"),
         sortKey: "updatedAt",
         priority: "secondary",
       },
-      { label: "ID del mensaje", priority: "secondary" },
-      { label: "Error" },
+      { label: t("messageId"), priority: "secondary" },
+      { label: t("error") },
       { label: "", priority: "actions" },
     ],
-    [statusFilter, dateFilter, setStatusFilter, setDateFilter, setPage, labels],
+    [statusFilter, dateFilter, setStatusFilter, setDateFilter, setPage, labels, t],
   );
 
   return (
@@ -646,7 +650,7 @@ function HistoryRemindersTab({
                 <button
                   onClick={() => onRetry(reminder.id)}
                   disabled={(reminder.retryCount ?? 0) > MAX_RETRIES}
-                  title={(reminder.retryCount ?? 0) > MAX_RETRIES ? 'Máximo de reintentos alcanzado' : undefined}
+                  title={(reminder.retryCount ?? 0) > MAX_RETRIES ? t("retriesExhausted") : undefined}
                   className="btn-action-edit"
                   data-testid={`reminder-row-retry-button-${reminder.id}`}
                 >
@@ -671,8 +675,8 @@ function HistoryRemindersTab({
       emptyState={hasError ? undefined : (
         <EmptyState
           icon={STATUS_ICONS.clipboard}
-          title="Sin historial aún"
-          sub="Los recordatorios enviados, fallidos y cancelados aparecerán aquí."
+          title={t("noHistory")}
+          sub={t("noHistorySub")}
         />
       )}
       footer={
@@ -681,7 +685,7 @@ function HistoryRemindersTab({
           total={total}
           totalPages={totalPages}
           pageSize={PAGE_SIZE}
-          label="recordatorios"
+          label={t("countLabel")}
           onPageChange={setPage}
         />
       }
@@ -690,6 +694,7 @@ function HistoryRemindersTab({
 }
 
 function BulkTab() {
+  const t = useTranslations("Reminders");
   const { patients, loading: loadingPatients } = useFetchAllPatients();
   return (
     <div className="bulk-section fade-in">
@@ -698,11 +703,9 @@ function BulkTab() {
           <Megaphone size={20} />
         </span>
         <div>
-          <div className="bulk-info__title">Envío masivo</div>
+          <div className="bulk-info__title">{t("bulkTitle")}</div>
           <div className="bulk-info__desc">
-            Envía el mismo mensaje a múltiples pacientes a la vez. Solo se
-            incluyen pacientes con estado <strong>Activo</strong> y número
-            registrado para el canal seleccionado.
+            {t.rich("bulkDesc", { b: (chunks) => <strong>{chunks}</strong> })}
           </div>
         </div>
       </div>
@@ -725,12 +728,13 @@ function ReminderTabs({
   onTabChange: (tab: ActiveTab) => void;
   stats: ReturnType<typeof useFetchRemindersStats>[ "stats" ];
 }) {
+  const t = useTranslations("Reminders");
   return (
     <TabNav
       items={[
-        { key: ActiveTab.Active, label: "Activos" },
-        { key: ActiveTab.History, label: "Historial" },
-        { key: ActiveTab.Bulk, label: "Envío masivo" },
+        { key: ActiveTab.Active, label: t("tabs.active") },
+        { key: ActiveTab.History, label: t("tabs.history") },
+        { key: ActiveTab.Bulk, label: t("tabs.bulk") },
       ]}
       active={activeTab}
       onSelect={(key) => onTabChange(key as ActiveTab)}

@@ -5,7 +5,7 @@ import { LoginPage } from '../pages/LoginPage';
 export async function openProviderPage(browser: Browser, email: string): Promise<{ context: BrowserContext; page: Page }> {
     const context = await browser.newContext({
         baseURL: Env.baseUrl,
-        locale: 'en-US',
+        locale: 'es-CO',
         timezoneId: process.env.TZ,
         ...(Env.vercelAutomationBypassSecret && {
             extraHTTPHeaders: {

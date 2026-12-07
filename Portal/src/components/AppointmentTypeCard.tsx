@@ -3,6 +3,7 @@ import { AppointmentType } from "@/src/types/Appointment";
 import { ACTION_ICONS, DETAIL_ICONS } from "@/src/config/icons";
 import { OnlineBadge } from "@/src/components/OnlineBadge";
 import { fmtMoney } from "@/src/utils/money";
+import { useTranslations } from "next-intl";
 
 export function AppointmentTypeCard({
   type,
@@ -15,6 +16,7 @@ export function AppointmentTypeCard({
   onDelete?: () => void;
   inactive?: boolean;
 }) {
+  const t = useTranslations("Widgets");
   return (
     <div
       className="location-card"
@@ -59,14 +61,14 @@ export function AppointmentTypeCard({
           </div>
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-          <button className="btn-action-edit" onClick={onEdit} title="Editar" data-testid={`appointment-type-edit-button-${type.id}`}>
+          <button className="btn-action-edit" onClick={onEdit} title={t("edit")} data-testid={`appointment-type-edit-button-${type.id}`}>
             <ACTION_ICONS.edit size={14} /> Editar
           </button>
           <button
             className="btn-action-delete"
             onClick={onDelete}
-            title="Desactivar"
-            aria-label={`Desactivar tipo de cita ${type.name}`}
+            title={t("deactivate")}
+            aria-label={t("deactivateType", { name: type.name })}
             data-testid={`appointment-type-delete-button-${type.id}`}
           >
             <ACTION_ICONS.delete size={14} aria-hidden="true" />

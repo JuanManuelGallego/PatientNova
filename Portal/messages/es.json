@@ -1,7 +1,9 @@
 {
   "Metadata": {
     "title": "Patient Nova",
-    "description": "Gestión clínica para profesionales de la salud: pacientes, citas, calendario y recordatorios."
+    "description": "Gestión clínica para profesionales de la salud: pacientes, citas, calendario y recordatorios.",
+    "ogTitle": "La plataforma moderna para profesionales de la salud",
+    "ogSubtitle": "Pacientes, citas y recordatorios automáticos en un solo lugar."
   },
   "ReminderErrors": {
     "twilio": {
@@ -312,7 +314,9 @@
     "patientNotFound": "Paciente no encontrado",
     "messageEmpty": "El mensaje no puede estar vacío",
     "search": "Buscar…",
-    "clearSearch": "Limpiar búsqueda"
+    "clearSearch": "Limpiar búsqueda",
+    "retry": "Reintentar",
+    "clear": "Borrar"
   },
   "Table": {
     "showing": "Mostrando <b>{from}–{to}</b> de <b>{total}</b> {label}",
@@ -362,7 +366,21 @@
       "WHATSAPP": "número de WhatsApp",
       "SMS": "número de SMS",
       "EMAIL": "correo electrónico"
-    }
+    },
+    "imageTooLarge": "La imagen debe ser menor a 5 MB",
+    "notImage": "Selecciona un archivo de imagen",
+    "online": "En línea",
+    "virtual": "Virtual",
+    "edit": "Editar",
+    "deactivate": "Desactivar",
+    "deactivateType": "Desactivar tipo de cita {name}",
+    "delete": "Eliminar",
+    "deleteLocation": "Eliminar consultorio {name}",
+    "fileReady": "Tu archivo está listo",
+    "share": "Compartir",
+    "close": "Cerrar",
+    "shareHint": "Toca Compartir para guardarlo o enviarlo.",
+    "captchaFailed": "No pudimos verificar que eres una persona. Recarga la página e inténtalo de nuevo."
   },
   "Alerts": {
     "pendingRequests": "{count, plural, one {1 solicitud de cita en línea espera tu respuesta.} other {# solicitudes de cita en línea esperan tu respuesta.}} Cada una guarda su horario hasta que la apruebes, la rechaces o venza.",
@@ -474,7 +492,24 @@
       "GRANDMOTHER": "Abuela",
       "OTHER": "Otro"
     },
-    "all": "Todos"
+    "all": "Todos",
+    "RequestStatus": {
+      "PENDING": "Pendiente",
+      "APPROVED": "Aprobada",
+      "REJECTED": "Rechazada",
+      "EXPIRED": "Vencida",
+      "CANCELLED": "Cancelada por el paciente"
+    },
+    "UserRole": {
+      "VIEWER": "Lector",
+      "ADMIN": "Administrador",
+      "SUPER_ADMIN": "Superadministrador"
+    },
+    "UserStatus": {
+      "ACTIVE": "Activo",
+      "INACTIVE": "Inactivo",
+      "PENDING": "Pendiente"
+    }
   },
   "ApiErrors": {
     "codes": {
@@ -582,7 +617,11 @@
       "uploadConsent": "No pudimos subir el formulario de consentimiento.",
       "sendWelcome": "No pudimos enviar el mensaje de bienvenida.",
       "retry": "Error al reintentar",
-      "save": "Error al guardar"
+      "save": "Error al guardar",
+      "login": "Correo o contraseña incorrectos.",
+      "deleteUser": "No pudimos eliminar la cuenta.",
+      "restoreUser": "No pudimos restaurar la cuenta.",
+      "unlockUser": "No pudimos desbloquear la cuenta."
     }
   },
   "Pickers": {
@@ -872,7 +911,8 @@
       "noAppointments": "No hay citas para este paciente.",
       "noUpcomingReminders": "No hay recordatorios próximos para este paciente.",
       "noPastReminders": "No hay recordatorios pasados para este paciente.",
-      "noReminders": "No hay recordatorios para este paciente."
+      "noReminders": "No hay recordatorios para este paciente.",
+      "noContact": "Sin información de contacto registrada"
     },
     "request": {
       "title": "Solicitud",
@@ -1072,7 +1112,9 @@
       "deleteConfirm": "Sí, eliminar",
       "deleting": "Eliminando…",
       "deleteBody": "¿Deseas eliminar <b>{name}</b>? Se eliminan también sus formularios de consentimiento. Solo se puede eliminar si ningún paciente lo usa."
-    }
+    },
+    "layoutTitle": "Configuración",
+    "layoutSubtitle": "Gestiona tu cuenta y tu consulta"
   },
   "Booking": {
     "autosave": "Los cambios de esta página se guardan automáticamente.",
@@ -1408,5 +1450,815 @@
     "noAddress": "No hay dirección registrada",
     "noInstructions": "No hay instrucciones registradas",
     "meetingLinkPending": "Te enviaremos el enlace pronto"
+  },
+  "Reminders": {
+    "title": "Recordatorios",
+    "new": "Nuevo recordatorio",
+    "active": "Activos",
+    "sent": "Enviados",
+    "failed": "Fallidos",
+    "thisMonth": "este mes",
+    "search": "Nombre del paciente, número o correo exactos, canal…",
+    "filteringBy": "Filtrando por paciente: {name}",
+    "clearFilter": "Quitar filtro",
+    "recipient": "Destinatario",
+    "channel": "Canal",
+    "status": "Estado",
+    "scheduledFor": "Programado para",
+    "in": "Dentro de",
+    "createdOn": "Creado el",
+    "reschedule": "Reprogramar",
+    "cancel": "Cancelar recordatorio",
+    "noActive": "Sin recordatorios activos",
+    "noActiveSub": "Haz clic en Nuevo recordatorio para programar el primero.",
+    "countLabel": "recordatorios",
+    "lastUpdate": "Última actualización",
+    "messageId": "ID del mensaje",
+    "error": "Error",
+    "retriesExhausted": "Máximo de reintentos alcanzado",
+    "noHistory": "Sin historial aún",
+    "noHistorySub": "Los recordatorios enviados, fallidos y cancelados aparecerán aquí.",
+    "bulkTitle": "Envío masivo",
+    "bulkDesc": "Envía el mismo mensaje a múltiples pacientes a la vez. Solo se incluyen pacientes con estado <b>Activo</b> y número registrado para el canal seleccionado.",
+    "tabs": {
+      "active": "Activos",
+      "history": "Historial",
+      "bulk": "Envío masivo"
+    },
+    "bulk": {
+      "channel": "Canal de notificación",
+      "channelHint": "Cada paciente recibe el mensaje por su <b>canal de recordatorios</b> preferido (configurable en su ficha).",
+      "sendNow": "Enviar ahora",
+      "sendNowSub": "Envío inmediato a todos",
+      "schedule": "Programar envío",
+      "scheduleSub": "Elegir fecha y hora",
+      "sendAt": "Fecha y hora de envío",
+      "continue": "Continuar →",
+      "pickPatients": "Seleccionar pacientes",
+      "selectedCount": "{selected} de {total} seleccionados",
+      "deselectAll": "Deseleccionar todos",
+      "selectAll": "Seleccionar todos",
+      "noEligible": "Ningún paciente activo tiene datos de contacto para su canal de recordatorios.",
+      "back": "Atrás",
+      "template": "Plantilla",
+      "pickTemplate": "Seleccionar plantilla…",
+      "sharedVariables": "Variables compartidas",
+      "preview": "Vista previa del mensaje",
+      "sending": "Enviando…",
+      "sendTo": "{mode, select, now {Enviar} other {Programar}} a {count, plural, one {# paciente} other {# pacientes}}",
+      "steps": {
+        "send": "Envío",
+        "patients": "Pacientes",
+        "template": "Plantilla"
+      },
+      "sendFailed": "Error al enviar",
+      "sendType": "Tipo de envío"
+    }
+  },
+  "Dashboard": {
+    "title": "Vista general",
+    "morning": "Buenos días",
+    "afternoon": "Buenas tardes",
+    "evening": "Buenas noches",
+    "newAppointment": "Nueva cita",
+    "newPatient": "Nuevo paciente",
+    "todayAppointments": "Citas hoy",
+    "scheduled": "programadas",
+    "patients": "Pacientes",
+    "activeCount": "{count} activos",
+    "reminders": "Recordatorios",
+    "pendingThisMonth": "pendientes este mes",
+    "unpaid": "Sin pagar",
+    "revenue": "Ingresos",
+    "collectedThisMonth": "total cobrado este mes",
+    "today": "Citas de hoy",
+    "seeAll": "Ver todas →",
+    "calendar": "calendario",
+    "noAppointmentsToday": "No hay citas para hoy",
+    "quickAccess": "Acceso rápido",
+    "registered": "{count} registrados",
+    "totalAppointments": "{count} en total",
+    "appointments": "Citas",
+    "calendarLabel": "Calendario",
+    "monthView": "Vista mensual",
+    "scheduledThisMonth": "{count} programados este mes",
+    "records": "Historias clínicas",
+    "recordsDesc": "Historial médico completo",
+    "settings": "Configuración",
+    "settingsDesc": "Preferencias",
+    "pendingRequests": "Solicitudes pendientes",
+    "done": "completado",
+    "noPendingRequests": "No hay solicitudes pendientes",
+    "expires": "Vence {when}",
+    "todayScheduled": "{count} citas programadas",
+    "awaitingReply": "{count, plural, one {# esperando tu respuesta} other {# esperando tu respuesta}}"
+  },
+  "Requests": {
+    "title": "Solicitudes",
+    "refresh": "Actualizar",
+    "tabs": {
+      "pending": "Pendientes",
+      "resolved": "Resueltas",
+      "expired": "Vencidas"
+    },
+    "empty": {
+      "pending": "No hay solicitudes pendientes",
+      "pendingSub": "Cuando un paciente solicite una cita en línea, aparecerá aquí.",
+      "resolved": "Aún no hay solicitudes resueltas",
+      "resolvedSub": "Las solicitudes aprobadas, rechazadas o canceladas aparecen aquí.",
+      "expired": "No hay solicitudes vencidas",
+      "expiredSub": "Las solicitudes que nadie respondió a tiempo aparecen aquí."
+    },
+    "patient": "Paciente",
+    "requested": "Cita solicitada",
+    "typeAndPlace": "Tipo y lugar",
+    "status": "Estado",
+    "expiresIn": "Vence en",
+    "resolved": "Resuelta",
+    "expired": "Venció",
+    "reviewSuffix": " (paciente inactivo o eliminado)",
+    "received": "Recibida {date}",
+    "expiresWhen": "Vence: {when}",
+    "reviewBadge": "Paciente inactivo o eliminado",
+    "countLabel": "solicitudes"
+  },
+  "Appointments": {
+    "all": "Todos",
+    "paid": "Pagadas",
+    "unpaid": "Sin pagar",
+    "patient": "Paciente",
+    "type": "Tipo",
+    "when": "Fecha y hora",
+    "location": "Ubicación",
+    "reminder": "Recordatorio",
+    "status": "Estado",
+    "payment": "Pago",
+    "title": "Citas",
+    "new": "Nueva cita",
+    "today": "Hoy",
+    "todaySub": "citas de hoy",
+    "unconfirmed": "Sin confirmar",
+    "unconfirmedSub": "citas programadas",
+    "unpaidSub": "requieren cobro",
+    "monthRevenue": "Ingresos del mes",
+    "monthRevenueSub": "cobrado este mes",
+    "upcoming": "Próximas",
+    "history": "Historial",
+    "filteringBy": "Filtrando por paciente: {name}",
+    "clearFilter": "Quitar filtro",
+    "search": "Buscar paciente por nombre o apellido…",
+    "noReminder": "Sin recordatorio",
+    "confirm": "Confirmar cita",
+    "markPaid": "Marcar como pagada",
+    "edit": "Editar",
+    "cancel": "Cancelar cita",
+    "noResults": "Sin resultados",
+    "noResultsSub": "Prueba ajustando los filtros o crea una nueva cita.",
+    "countLabel": "citas"
+  },
+  "Patients": {
+    "noContact": "Sin datos de contacto",
+    "patient": "Paciente",
+    "email": "Correo",
+    "whatsapp": "WhatsApp",
+    "sms": "SMS",
+    "registered": "Registrado",
+    "title": "Pacientes",
+    "new": "Nuevo paciente",
+    "total": "Total pacientes",
+    "totalSub": "en el sistema",
+    "active": "Activos",
+    "activeSub": "reciben notificaciones",
+    "inactive": "Inactivos",
+    "inactiveSub": "sin notificaciones",
+    "search": "Nombre o apellido, correo o teléfono exactos…",
+    "edit": "Editar",
+    "deactivate": "Desactivar paciente",
+    "reactivate": "Reactivar paciente",
+    "noResults": "Sin resultados",
+    "noPatients": "No hay pacientes aún",
+    "noResultsSub": "Prueba ajustando los filtros de búsqueda.",
+    "noPatientsSub": "Haz clic en \"Nuevo paciente\" para agregar el primero.",
+    "countLabel": "pacientes"
+  },
+  "Admin": {
+    "title": "Usuarios",
+    "subtitle": "Cuentas de los profesionales que usan Patient Nova",
+    "noAccess": "No tienes acceso a esta página",
+    "noAccessSub": "Solo un superadministrador puede gestionar usuarios.",
+    "active": "Activos",
+    "deleted": "Eliminados",
+    "you": "Tú",
+    "locked": "Bloqueado",
+    "lastLogin": "Último acceso: {date}",
+    "neverLoggedIn": "Nunca ha iniciado sesión",
+    "restore": "Restaurar",
+    "unlock": "Desbloquear",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "accounts": "Cuentas",
+    "accountsDesc": "Crea, edita o desactiva el acceso de cada profesional",
+    "newUser": "Nuevo usuario",
+    "noDeleted": "Sin cuentas eliminadas",
+    "noDeletedSub": "Las cuentas que elimines aparecerán aquí para restaurarlas.",
+    "noUsers": "Sin usuarios",
+    "noUsersSub": "Crea la primera cuenta con «Nuevo usuario».",
+    "confirmDelete": "¿Eliminar a {name}?",
+    "confirmDeleteText": "No podrá iniciar sesión y se cerrarán sus sesiones. Sus pacientes y citas se conservan, y puedes restaurar la cuenta después.",
+    "deletedPill": "Eliminado",
+    "editUser": "Editar usuario",
+    "firstName": "Nombre",
+    "lastName": "Apellido",
+    "displayName": "Nombre visible",
+    "jobTitle": "Cargo",
+    "email": "Correo",
+    "emailChangeHint": "Si cambias tu correo, se cerrará tu sesión al guardar.",
+    "role": "Rol",
+    "status": "Estado",
+    "selfLock": "No puedes cambiar tu propio rol ni estado.",
+    "initialPassword": "Contraseña inicial",
+    "save": "Guardar",
+    "createUser": "Crear usuario"
+  },
+  "Activity": {
+    "title": "Actividad",
+    "subtitle": "Historial de acciones realizadas en el sistema",
+    "refresh": "Actualizar",
+    "refreshLabel": "Actualizar actividad",
+    "search": "Buscar por actor, descripción o entidad…",
+    "action": "Acción",
+    "entity": "Entidad",
+    "description": "Descripción",
+    "source": "Origen",
+    "date": "Fecha",
+    "empty": "Sin registros de actividad",
+    "emptySub": "Las acciones realizadas en el sistema aparecerán aquí.",
+    "countLabel": "registros"
+  },
+  "Records": {
+    "patientTypeLine": "Tipo de paciente: <b>{name}</b>",
+    "title": "Historias clínicas",
+    "pickPatient": "Seleccionar paciente…",
+    "loading": "Cargando historia clínica...",
+    "create": "Crear historia clínica",
+    "evolution": "Notas de evolución",
+    "downloadPdf": "Descargar PDF",
+    "selectPatient": "Seleccionar paciente",
+    "patient": "Paciente",
+    "noRecord": "El paciente no tiene una historia clínica registrada.",
+    "documents": "Documentos relacionados",
+    "generalTitle": "Datos generales",
+    "familyTitle": "Composición familiar",
+    "fullName": "Nombre completo",
+    "nationalId": "Cédula",
+    "sex": "Sexo",
+    "pickSex": "Seleccionar sexo…",
+    "birthDate": "Fecha de nacimiento",
+    "age": "Edad",
+    "birthPlace": "Lugar de nacimiento",
+    "birthPlaceHint": "Ciudad y departamento.",
+    "previousFields": "Campos anteriores",
+    "previousFieldsHint": "Estos campos ya no están en la plantilla. Se conservan solo para consulta.",
+    "others": "Otros",
+    "archived": "Historias archivadas",
+    "archivedHint": "Datos guardados antes de cambiar el tipo de paciente. Solo lectura.",
+    "subsystemRelations": "Relación entre subsistemas",
+    "subsystem": "Subsistema",
+    "communication": "Comunicación",
+    "hierarchy": "Jerarquía",
+    "limits": "Límites",
+    "family": {
+      "title": "Miembros de la familia",
+      "add": "Agregar miembro",
+      "remove": "Eliminar",
+      "name": "Nombre",
+      "sex": "Sexo",
+      "pickSex": "Seleccionar sexo…",
+      "age": "Edad",
+      "relationship": "Parentesco",
+      "pickRelationship": "Seleccionar parentesco…",
+      "relation": "Relación"
+    },
+    "notes": {
+      "title": "Notas de evolución",
+      "add": "Agregar nota de evolución",
+      "note": "Nota de evolución - {label}",
+      "remove": "Eliminar nota de evolución",
+      "date": "Fecha",
+      "text": "Nota",
+      "textHint": "Se escribe después de la cita."
+    },
+    "docs": {
+      "tooLarge": "\"{name}\" supera el límite de 5 MB.",
+      "empty": "\"{name}\" está vacío.",
+      "uploadFailed": "No se pudo subir el archivo.",
+      "replaceFailed": "No se pudo reemplazar el archivo.",
+      "downloadFailed": "No se pudo descargar el archivo.",
+      "renameFailed": "No se pudo renombrar el archivo.",
+      "deleteFailed": "No se pudo eliminar el archivo.",
+      "uploading": "Subiendo…",
+      "drop": "Arrastra archivos aquí o haz clic para seleccionar",
+      "types": "PDF, Word, Excel, imágenes · Máx. 5 MB por archivo",
+      "confirmDelete": "¿Eliminar?",
+      "yes": "Sí",
+      "no": "No",
+      "download": "Descargar",
+      "rename": "Renombrar",
+      "replace": "Reemplazar archivo",
+      "delete": "Eliminar",
+      "none": "No hay documentos adjuntos."
+    },
+    "pdf": {
+      "noInfo": "Sin información",
+      "generatedOn": "Generado el {date} · {author}",
+      "page": "Página {page} de {total}",
+      "noFamily": "No se registraron miembros familiares.",
+      "member": "Miembro {n}",
+      "relationDescription": "Descripción de la relación",
+      "noNotes": "No se han registrado notas de evolución.",
+      "note": "Nota de evolución — {label}",
+      "noContent": "Sin contenido.",
+      "noRelations": "No se han registrado relaciones entre subsistemas.",
+      "functional": "Funcional",
+      "dysfunctional": "Disfuncional",
+      "nationalId": "Documento nacional",
+      "title": "Historia clínica",
+      "documentTitle": "Historia Clínica — {name}",
+      "patient": "Paciente",
+      "filename": "Historia Clínica — {id}.pdf",
+      "filePatient": "paciente"
+    },
+    "archivedOn": "{type} · archivada el {date}"
+  },
+  "GoogleOAuth": {
+    "errors": {
+      "invalid_state": "La autorización expiró o no es válida. Inténtalo de nuevo.",
+      "state_consumed": "Esta autorización ya se usó. Inténtalo de nuevo.",
+      "token_revoked": "Google revocó la autorización. Vuelve a conectar tu cuenta.",
+      "scope_missing": "No se concedió el permiso de Google Meet. Inténtalo de nuevo y acepta ese permiso.",
+      "config_missing": "La integración con Google no está configurada. Contacta al administrador.",
+      "callback_failed": "No se pudo conectar tu cuenta de Google. Inténtalo de nuevo.",
+      "missing_parameters": "Faltan datos de la autorización. Inténtalo de nuevo."
+    },
+    "connecting": "Conectando tu cuenta de Google…",
+    "connected": "Cuenta de Google conectada",
+    "returning": "Volviendo a Patient Nova…",
+    "canClose": "Ya puedes cerrar esta ventana y continuar.",
+    "closeWindow": "Cerrar ventana",
+    "returningTo": "Volviendo a <b>{path}</b>…",
+    "failed": "No se pudo conectar Google",
+    "backToApp": "Volver a Patient Nova",
+    "startFailed": "No se pudo iniciar la conexión con Google.",
+    "popupBlocked": "No se pudo abrir la ventana de Google. Permite ventanas emergentes o conecta tu cuenta desde Configuración.",
+    "popupClosed": "La ventana de Google se cerró. Conecta tu cuenta desde Configuración e inténtalo de nuevo."
+  },
+  "Login": {
+    "subtitle": "Inicia sesión en tu cuenta",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "showPassword": "Mostrar contraseña",
+    "signingIn": "Iniciando sesión…",
+    "signIn": "Iniciar sesión",
+    "backHome": "Volver al inicio",
+    "wrong": "Credenciales incorrectas",
+    "metaTitle": "Iniciar sesión | Patient Nova"
+  },
+  "TemplateEditor": {
+    "saveFailed": "No pudimos guardar la plantilla.",
+    "untitled": "Sin título",
+    "unnamed": "Sin nombre",
+    "usedBy": "{count, plural, one {Lo usa 1 paciente.} other {Lo usan # pacientes.}}",
+    "backToTypes": "Tipos de paciente",
+    "subtitleReadOnly": "Plantilla de historia clínica. Solo un administrador puede editarla.",
+    "subtitle": "Plantilla de historia clínica. {patients}",
+    "view": "Vista",
+    "template": "Plantilla",
+    "preview": "Vista previa",
+    "tables": "Tablas",
+    "tablesHint": "Al apagar una tabla se oculta en la historia; lo ya registrado se conserva.",
+    "familyMembers": "Miembros de familia",
+    "familyMembersHint": "Nombre, sexo, edad, parentesco y relación de cada miembro.",
+    "subsystemRelations": "Relaciones de subsistemas",
+    "subsystemRelationsHint": "Cómo se relacionan entre sí los subsistemas de la familia.",
+    "noSectionsReadOnly": "Esta plantilla no tiene secciones: la historia muestra solo los datos de identificación.",
+    "noSections": "Sin secciones. La historia muestra solo los datos de identificación hasta que añadas una.",
+    "addSection": "Añadir sección",
+    "sectionLimit": "La plantilla admite hasta {max} secciones.",
+    "fieldLimit": "La plantilla admite hasta {max} campos{removed, plural, =0 {.} other {, contando los # eliminados.}}",
+    "unsaved": "Cambios sin guardar",
+    "discard": "Descartar",
+    "saving": "Guardando…",
+    "save": "Guardar plantilla",
+    "removeField": "Eliminar campo",
+    "confirmRemove": "Sí, eliminar",
+    "removeFieldText": "El campo <b>{name}</b> deja de aparecer en las historias clínicas. Lo que ya está escrito en él se conserva y se muestra en \"Campos anteriores\". Una vez guardado, no se puede volver a añadir.",
+    "unnamedLower": "sin nombre",
+    "removeSection": "Eliminar sección",
+    "removeSectionText": "La sección <b>{name}</b> y sus campos dejan de aparecer en las historias clínicas. Lo que ya está escrito en ellos se conserva y se muestra en \"Campos anteriores\". Una vez guardado, no se puede deshacer.",
+    "untitledLower": "sin título",
+    "leave": "Salir sin guardar",
+    "keepEditing": "Seguir editando",
+    "leaveText": "Los cambios de la plantilla que no guardaste se pierden.",
+    "previewNote": "Así se verá la historia clínica de un paciente de este tipo, con los cambios sin guardar. Las notas de evolución y los documentos aparecen al final de todas las historias.",
+    "kinds": {
+      "text": "Una línea",
+      "longText": "Varias líneas"
+    },
+    "quoted": "«{text}»",
+    "fieldRole": "campo reordenable",
+    "moveField": "Mover el campo {name}",
+    "fieldName": "Nombre del campo",
+    "kindFixed": "El tipo de un campo guardado no cambia.",
+    "fieldKind": "Tipo de campo",
+    "required": "Obligatorio",
+    "removeFieldLabel": "Eliminar el campo {name}",
+    "sectionRole": "sección reordenable",
+    "sectionLabel": "Sección {name}",
+    "moveSection": "Mover la sección {name}",
+    "sectionTitle": "Título de la sección",
+    "removeSectionLabel": "Eliminar la sección {name}",
+    "firstSectionNote": "La primera sección muestra también el nombre, el documento, el sexo y la fecha y el lugar de nacimiento.",
+    "noFieldsReadOnly": "Esta sección no tiene campos.",
+    "noFields": "Sin campos. Añade uno o arrastra aquí un campo de otra sección.",
+    "addField": "Añadir campo",
+    "dnd": {
+      "section": "la sección {name}",
+      "sectionPosition": "posición {at} de {total}",
+      "inSection": "en {section}",
+      "field": "el campo {name}",
+      "fieldPosition": "posición {at} de {total} en {section}",
+      "picked": "Tomaste {item}, {position}.",
+      "moving": "Moviendo {item}: {position}.",
+      "noDrop": "Aquí no se puede soltar.",
+      "dropped": "Soltaste {item}: {position}.",
+      "droppedInPlace": "Soltaste {item} sin moverlo.",
+      "cancelled": "Cancelaste el movimiento de {item}.",
+      "instructions": "Para mover este elemento, presiona Espacio o Enter. Muévelo con las flechas y presiona Espacio o Enter para soltarlo, o Escape para cancelar."
+    },
+    "titleError": "Escribe un título de hasta {max} caracteres.",
+    "labelError": "Escribe un nombre de hasta {max} caracteres."
+  },
+  "Language": {
+    "label": "Idioma"
+  },
+  "Marketing": {
+    "contact": {
+      "emailSubject": "Quiero probar Patient Nova",
+      "emailBody": "Hola, me interesa Patient Nova para mi consulta.\n\nMi nombre:\nMi especialidad:\nCiudad:\n",
+      "whatsappText": "Hola, quiero probar Patient Nova para mi consulta.",
+      "whatsappButton": "Escríbenos por WhatsApp"
+    },
+    "nav": {
+      "contact": "Quiero probarlo",
+      "login": "Iniciar sesión"
+    },
+    "pages": {
+      "booking": "Reserva en línea",
+      "reminders": "Recordatorios",
+      "records": "Historia clínica",
+      "faq": "Preguntas frecuentes"
+    },
+    "cta": {
+      "title": "¿Listo para organizar tu consulta?",
+      "subtitle": "Escríbenos y te ayudamos a configurar tu cuenta, tus servicios y tu enlace de reservas.",
+      "button": "Quiero probar Patient Nova",
+      "note": "O escríbenos directamente a <mail>{email}</mail>"
+    },
+    "footer": {
+      "tagline": "Agenda, reservas en línea e historia clínica para profesionales de la salud.",
+      "product": "Producto",
+      "privacy": "Política de privacidad",
+      "terms": "Términos de servicio",
+      "copyright": "© {year} Patient Nova. Todos los derechos reservados."
+    },
+    "related": "También en Patient Nova",
+    "shots": {
+      "calendar": {
+        "alt": "Calendario semanal de Patient Nova con las citas de cada día, los bloqueos de almuerzo y una solicitud en línea pendiente de revisión.",
+        "caption": "Tu semana: citas, horarios bloqueados y reservas en línea en el mismo calendario."
+      },
+      "requests": {
+        "alt": "Bandeja de solicitudes de cita en línea pendientes, con el paciente, la fecha solicitada, el tipo de cita, el lugar y el tiempo que falta para que venzan.",
+        "caption": "Cada solicitud muestra quién la pidió, para cuándo y cuánto tiempo guarda el horario."
+      },
+      "bookingAvailability": {
+        "alt": "Disponibilidad semanal para reservas en línea: franjas horarias de lunes a sábado, con el domingo sin atención.",
+        "caption": "Tu horario de atención, por días y franjas."
+      },
+      "reminders": {
+        "alt": "Historial de recordatorios enviados por WhatsApp y correo, con el estado de cada envío y la fecha programada.",
+        "caption": "Cada recordatorio con su canal y su estado."
+      },
+      "medicalRecord": {
+        "alt": "Historia clínica individual con los datos generales del paciente y el motivo de consulta.",
+        "caption": "La historia clínica de cada paciente, con datos de ejemplo."
+      }
+    },
+    "hero": {
+      "label": "Ejemplo: un paciente elige día y hora en la página de reservas de su profesional desde el celular, y recibe el recordatorio de la cita por WhatsApp.",
+      "provider": "Dra. Natalia Ríos",
+      "role": "Nutricionista dietista",
+      "step": "¿Cuándo te queda bien?",
+      "pickDay": "Elige un día",
+      "weekdays": [
+        "lun",
+        "mar",
+        "mié",
+        "jue"
+      ],
+      "timesOf": "Horarios del martes 18",
+      "times": [
+        "8:00 a. m.",
+        "9:00 a. m.",
+        "10:30 a. m.",
+        "2:00 p. m.",
+        "3:00 p. m.",
+        "4:30 p. m."
+      ],
+      "now": "ahora",
+      "message": "Recordatorio: tu cita con Dra. Natalia Ríos es mañana, martes 18, a las 9:00 a. m. en el Consultorio 302."
+    },
+    "landing": {
+      "metaTitle": "Agenda y reservas en línea para tu consulta | Patient Nova",
+      "metaDescription": "Tus pacientes reservan desde tu enlace, sin crear cuenta, y reciben recordatorios por WhatsApp. Agenda, calendario e historia clínica en un solo lugar.",
+      "login": "Iniciar sesión",
+      "badge": "Para profesionales de la salud",
+      "title": "Agenda, reservas en línea e historia clínica para tu consulta",
+      "subtitle": "Tus pacientes reservan desde un enlace y reciben recordatorios por WhatsApp, SMS o correo. Tú llevas la agenda y la historia clínica en el mismo lugar.",
+      "cta": "Quiero probarlo",
+      "ctaNote": "Te ayudamos a configurar tu cuenta y tu enlace de reservas.",
+      "trustLabel": "Seguridad y soporte",
+      "trust": {
+        "encrypted": "Datos de pacientes cifrados",
+        "law": "Tratamiento de datos bajo la Ley 1581 de 2012",
+        "support": "Soporte en español por WhatsApp"
+      },
+      "featuresTitle": "Todo lo que necesitas para gestionar tu consulta",
+      "featuresSubtitle": "Patient Nova reúne la agenda, las reservas, los recordatorios y la historia clínica en una plataforma pensada para tu consulta, sea cual sea tu especialidad.",
+      "features": {
+        "booking": {
+          "title": "Reserva en línea",
+          "desc": "Tus pacientes eligen servicio, día y hora desde tu enlace, sin crear cuenta, y confirman por correo o WhatsApp."
+        },
+        "reminders": {
+          "title": "Recordatorios automáticos",
+          "desc": "Por WhatsApp, SMS o correo, en el momento que elijas. Menos ausencias, menos mensajes a mano."
+        },
+        "records": {
+          "title": "Historia clínica",
+          "desc": "Antecedentes, notas de evolución, documentos y exportación a PDF, también para historias familiares."
+        },
+        "calendar": {
+          "title": "Agenda y calendario",
+          "desc": "Tus citas, pagos y bloqueos en un calendario. Las reservas en línea nunca se cruzan con tu agenda."
+        },
+        "virtual": {
+          "title": "Citas virtuales",
+          "desc": "Conecta Google y las citas virtuales que reservan tus pacientes reciben su enlace de Meet solas."
+        },
+        "data": {
+          "title": "Datos protegidos",
+          "desc": "Datos de pacientes cifrados, acceso por usuario y registro de actividad, bajo la Ley 1581 de 2012."
+        }
+      },
+      "learnMore": "Conoce más <hidden>sobre {title}</hidden>",
+      "stepsTitle": "Así empiezas",
+      "steps": {
+        "write": {
+          "title": "Escríbenos",
+          "desc": "Por WhatsApp o por correo, cuéntanos sobre tu consulta. Nosotros creamos tu cuenta."
+        },
+        "setup": {
+          "title": "Configuramos tu consulta contigo",
+          "desc": "Tus servicios, tus consultorios o la opción virtual, y tu horario de atención. Te acompañamos en cada paso."
+        },
+        "share": {
+          "title": "Comparte tu enlace",
+          "desc": "Publica tu enlace de reservas o su código QR y deja que tus pacientes agenden solos."
+        }
+      },
+      "faqTitle": "Preguntas frecuentes",
+      "faqs": {
+        "account": {
+          "q": "¿Mis pacientes necesitan una cuenta?",
+          "a": "No. Reservan desde tu enlace y confirman con el enlace que reciben por correo o WhatsApp."
+        },
+        "approve": {
+          "q": "¿Puedo aprobar cada reserva?",
+          "a": "Sí. Con el modo de aprobación, cada reserva llega a tus solicitudes y aparta el horario mientras decides."
+        },
+        "mobile": {
+          "q": "¿Funciona en el celular?",
+          "a": "Sí, en el navegador del computador, la tableta o el celular, para ti y para tus pacientes."
+        },
+        "price": {
+          "q": "¿Cuánto cuesta?",
+          "a": "Escríbenos por <wa>WhatsApp</wa> o a <mail>{email}</mail> y te contamos los planes y precios según tu consulta."
+        }
+      },
+      "allFaqs": "Ver todas las preguntas frecuentes",
+      "testimonials": "Lo que dicen quienes ya lo usan"
+    },
+    "booking": {
+      "metaTitle": "Agenda en línea para tu consulta | Patient Nova",
+      "metaDescription": "Tus pacientes reservan su cita desde un enlace, sin crear cuenta, y la confirman por correo o WhatsApp. Tú decides horarios, servicios y si apruebas cada solicitud.",
+      "badge": "Reserva en línea",
+      "title": "Agenda en línea para tu consulta",
+      "intro": "Comparte un enlace y deja que tus pacientes elijan el servicio, el día y la hora. Sin llamadas de ida y vuelta, sin citas cruzadas y sin pedirles que creen una cuenta.",
+      "sections": {
+        "how": {
+          "title": "Cómo reservan tus pacientes",
+          "paragraphs": [
+            "Tu página de reservas muestra tus servicios con su duración y precio, tus consultorios o la opción virtual, y solo los horarios que de verdad tienes libres.",
+            "El paciente elige, escribe su nombre y su correo o WhatsApp, y recibe un enlace para confirmar. Mientras tanto el horario queda apartado para que nadie más lo tome. La cita se agenda cuando el paciente confirma; si no lo hace, el horario se libera solo."
+          ]
+        },
+        "rules": {
+          "title": "Tú pones las reglas",
+          "bullets": [
+            "Tu horario semanal de atención, por días y franjas.",
+            "Qué servicios y qué consultorios se pueden reservar en línea.",
+            "Con cuánta anticipación mínima se puede reservar y hasta cuántos días adelante.",
+            "Tiempo de descanso entre citas y cada cuánto empiezan los horarios disponibles.",
+            "Confirmación inmediata, o revisar y aprobar cada solicitud antes de que se convierta en cita."
+          ]
+        },
+        "approval": {
+          "title": "Apruebas cada solicitud, si quieres",
+          "paragraphs": [
+            "Con el modo de aprobación, la reserva que confirma el paciente llega a tus solicitudes y guarda el horario mientras decides. La apruebas y se convierte en cita, o la rechazas y el horario se libera; si no respondes a tiempo, vence sola."
+          ]
+        },
+        "conflicts": {
+          "title": "Sin cruces con tu agenda",
+          "paragraphs": [
+            "Las reservas en línea y las citas que agendas tú comparten el mismo calendario. Un horario ocupado, bloqueado o apartado por otra reserva no se ofrece, y tu agenda siempre tiene prioridad sobre una reserva que el paciente aún no ha confirmado."
+          ]
+        },
+        "meet": {
+          "title": "Citas virtuales con Google Meet",
+          "paragraphs": [
+            "Si conectas tu cuenta de Google, las citas virtuales que reservan tus pacientes reciben su enlace de Google Meet automáticamente, y el paciente lo recibe en sus mensajes."
+          ]
+        },
+        "link": {
+          "title": "Tu enlace, en todas partes",
+          "paragraphs": [
+            "Tienes una dirección propia y un código QR para tu perfil de Instagram, tu firma de correo, tu consultorio o tus tarjetas. Si quieres, tu página también puede aparecer en Google con tu nombre, especialidad y presentación.",
+            "Antes de reservar, el paciente ve quién responde por sus datos y cómo contactarte sin usar el portal, y autoriza el tratamiento de sus datos personales."
+          ]
+        }
+      }
+    },
+    "reminders": {
+      "metaTitle": "Recordatorios de citas por WhatsApp, SMS y correo | Patient Nova",
+      "metaDescription": "Reduce las ausencias con recordatorios automáticos de citas por WhatsApp, SMS o correo electrónico, enviados en el momento que elijas.",
+      "badge": "Recordatorios",
+      "title": "Recordatorios de citas por WhatsApp, SMS y correo",
+      "intro": "Cada cita puede llevar su recordatorio automático, por el canal que prefiere cada paciente. Menos ausencias y menos mensajes escritos a mano.",
+      "sections": {
+        "channel": {
+          "title": "El canal de cada paciente",
+          "paragraphs": [
+            "Cada paciente tiene su canal preferido: WhatsApp, SMS o correo electrónico. El recordatorio sale por ese canal, con tu nombre, la fecha, la hora y el lugar o el enlace de la videollamada."
+          ]
+        },
+        "when": {
+          "title": "Cuándo se envía",
+          "paragraphs": [
+            "Eliges el momento de cada recordatorio:"
+          ],
+          "bullets": [
+            "Una hora antes de la cita.",
+            "Un día antes.",
+            "La mañana del día de la cita.",
+            "La mañana o la tarde del día anterior.",
+            "En una fecha y hora que elijas, o de inmediato."
+          ]
+        },
+        "online": {
+          "title": "También para las reservas en línea",
+          "paragraphs": [
+            "Las citas que reservan tus pacientes desde tu enlace reciben su recordatorio automáticamente, con el momento que configures una sola vez. Si la cita cambia de hora, el recordatorio se mueve con ella; si se cancela, no se envía."
+          ]
+        },
+        "overview": {
+          "title": "Todo a la vista",
+          "paragraphs": [
+            "En la sección de recordatorios ves cuáles están programados, cuáles se enviaron y cuáles fallaron, para que nada se quede sin avisar.",
+            "Las citas reservadas en línea guardan la zona horaria del paciente, así que quien vive en otro país recibe la hora correcta en sus mensajes."
+          ]
+        }
+      }
+    },
+    "records": {
+      "metaTitle": "Historia clínica digital para tu consulta | Patient Nova",
+      "metaDescription": "Historia clínica digital para profesionales de la salud: antecedentes, notas de evolución, documentos y exportación a PDF, con historias individuales y familiares.",
+      "badge": "Historia clínica",
+      "title": "Historia clínica digital para tu consulta",
+      "intro": "Lleva la historia de cada paciente o familia en un solo lugar, con sus notas de evolución y documentos, y exporta un PDF cuando lo necesites.",
+      "sections": {
+        "individual": {
+          "title": "Historia individual",
+          "paragraphs": [
+            "Hoy la historia clínica sigue la estructura de la consulta psicológica, con secciones para:"
+          ],
+          "bullets": [
+            "Datos generales e identificación del paciente.",
+            "Motivo de consulta y objetivo del proceso.",
+            "Desarrollo temprano, escolaridad y trabajo, hábitos y estilo de vida.",
+            "Eventos traumáticos, consideraciones emocionales y físicas, antecedentes de salud mental."
+          ]
+        },
+        "family": {
+          "title": "Historia familiar",
+          "paragraphs": [
+            "Para la terapia de pareja y de familia, la historia incluye los miembros de la familia y su parentesco, espacio para el genograma y las relaciones entre subsistemas."
+          ],
+          "bullets": [
+            "Tipo de familia y ciclo vital.",
+            "Comunicación, reglas, límites y flexibilidad.",
+            "Recursos, dificultades, contexto familiar y expectativas."
+          ]
+        },
+        "notes": {
+          "title": "Notas de evolución y documentos",
+          "paragraphs": [
+            "Registra una nota de evolución por sesión, con su fecha, y adjunta los documentos del proceso: consentimientos, informes o resultados.",
+            "Cuando necesites compartir o archivar la historia, la exportas a PDF."
+          ]
+        },
+        "data": {
+          "title": "Datos protegidos",
+          "paragraphs": [
+            "Los datos de identificación y contacto de tus pacientes se guardan cifrados, el acceso es por usuario y cada cambio queda en un registro de actividad. El tratamiento de datos sigue la Ley 1581 de 2012 de protección de datos personales."
+          ]
+        }
+      }
+    },
+    "faq": {
+      "metaTitle": "Preguntas frecuentes | Patient Nova",
+      "metaDescription": "Cómo empezar, precios, cómo reservan tus pacientes, recordatorios por WhatsApp, citas virtuales y protección de datos en Patient Nova.",
+      "badge": "Preguntas frecuentes",
+      "title": "Preguntas frecuentes sobre Patient Nova",
+      "intro": "Lo que más nos preguntan los profesionales antes de empezar.",
+      "items": {
+        "what": {
+          "q": "¿Qué es Patient Nova?",
+          "a": "Una plataforma web para llevar tu consulta: pacientes, agenda y calendario, reservas en línea, recordatorios automáticos e historia clínica, en un solo lugar."
+        },
+        "who": {
+          "q": "¿Para quién es?",
+          "a": "Para profesionales de la salud que atienden pacientes en consultorio o de forma virtual. La agenda, las reservas en línea y los recordatorios sirven para cualquier especialidad; la historia clínica tiene hoy la estructura de la consulta psicológica, individual y familiar."
+        },
+        "start": {
+          "q": "¿Cómo empiezo?",
+          "a": "Escríbenos por <wa>WhatsApp</wa> o a <mail>{email}</mail>. Creamos tu cuenta y te ayudamos a configurar tus servicios, tu horario y tu enlace de reservas."
+        },
+        "price": {
+          "q": "¿Cuánto cuesta?",
+          "a": "Escríbenos por <wa>WhatsApp</wa> o a <mail>{email}</mail> y te contamos los planes y precios según tu consulta."
+        },
+        "account": {
+          "q": "¿Mis pacientes tienen que crear una cuenta o instalar algo?",
+          "a": "No. Reservan desde tu enlace en el navegador, escriben su nombre y su correo o WhatsApp, y confirman con el enlace que reciben."
+        },
+        "confirm": {
+          "q": "¿Cómo se confirma una reserva en línea?",
+          "a": "El paciente recibe un enlace por correo o WhatsApp, según elija. El horario queda apartado unos minutos y la cita se agenda cuando el paciente pulsa confirmar. Si no confirma, el horario se libera solo."
+        },
+        "approve": {
+          "q": "¿Puedo revisar cada reserva antes de aceptarla?",
+          "a": "Sí. En el modo de aprobación, cada reserva confirmada llega a tus solicitudes y aparta el horario mientras decides. Al aprobarla se crea la cita; si la rechazas, el paciente recibe un aviso."
+        },
+        "channels": {
+          "q": "¿Por dónde llegan los recordatorios?",
+          "a": "Por el canal de cada paciente: WhatsApp, SMS o correo electrónico, en el momento que elijas. Más detalles en <reminders>recordatorios</reminders>."
+        },
+        "virtual": {
+          "q": "¿Puedo atender citas virtuales?",
+          "a": "Sí. Si conectas tu cuenta de Google, las citas virtuales que reservan tus pacientes reciben su enlace de Google Meet automáticamente. En las citas que agendas tú, agregas el enlace de la videollamada."
+        },
+        "google": {
+          "q": "¿Mi página de reservas aparece en Google?",
+          "a": "Solo si tú lo decides. Por defecto, tu página la ve únicamente quien tiene tu enlace. Puedes activar «Aparecer en Google» en la configuración de tu reserva en línea, y aplica mientras las reservas estén abiertas."
+        },
+        "mobile": {
+          "q": "¿Funciona en el celular?",
+          "a": "Sí. Patient Nova funciona en el navegador del computador, la tableta o el celular, para ti y para tus pacientes."
+        },
+        "data": {
+          "q": "¿Cómo protegen los datos de mis pacientes?",
+          "a": "Los datos de identificación y contacto se guardan cifrados, el acceso es por usuario y cada cambio queda registrado. El tratamiento sigue la Ley 1581 de 2012; lee nuestra <privacy>política de privacidad</privacy>."
+        }
+      }
+    }
+  },
+  "Legal": {
+    "toc": "Tabla de contenidos",
+    "lastUpdated": "Última actualización: {date}",
+    "login": "Iniciar sesión",
+    "translationNotice": "Esta es una traducción de la versión en español, que es la que rige."
   }
 }

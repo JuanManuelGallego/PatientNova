@@ -1,14 +1,17 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import LandingPage, { metadata } from "@/src/app/(provider)/page";
+import LandingPage, { generateMetadata } from "@/src/app/[locale]/page";
 import robots from "@/src/app/robots";
 import sitemap from "@/src/app/sitemap";
-import { metadata as loginMetadata } from "@/src/app/(provider)/login/layout";
+import { generateMetadata as loginMetadata } from "@/src/app/(provider)/login/layout";
 
 const auth = vi.hoisted(() => ({ value: { isAuthenticated: false, initializing: true } }));
 const replace = vi.hoisted(() => vi.fn());
 
-vi.mock("@/src/providers/AuthContext", () => ({ useAuthContext: () => auth.value }));
+vi.mock("@/src/providers/AuthContext", () => ({
+  useAuthContext: () => auth.value,
+  AuthProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("@/src/components/Modals/LoginModal", () => ({ LoginModal: () => <div role="dialog">login</div> }));
 const fetchSlugs = vi.hoisted(() => vi.fn<() => Promise<string[]>>());
@@ -104,15 +107,17 @@ describe("landing page", () => {
     expect(replace).toHaveBeenCalledWith("/dashboard");
   });
 
-  it("declares its own title, description and canonical URL", () => {
+  it("declares its own title, description and canonical URL", async () => {
+    const metadata = await generateMetadata();
     expect(metadata.title).toMatch(/Patient Nova/);
     expect(metadata.description).not.toMatch(/Dashboard/);
     expect(metadata.alternates?.canonical).toBe("/");
   });
 
-  it("keeps the preview image its own openGraph would otherwise drop", () => {
-    const images = metadata.openGraph?.images;
-    expect(JSON.stringify(images)).toContain("/opengraph-image");
+  it("names its English and French versions for search engines", async () => {
+    const metadata = await generateMetadata();
+    expect(metadata.alternates?.languages).toEqual({ es: "/", en: "/en", fr: "/fr", "x-default": "/" });
+    expect(metadata.openGraph).toMatchObject({ locale: "es_CO", alternateLocale: [ "en_US", "fr_CA" ] });
   });
 
   it("embeds WebSite and Organization structured data with an absolute logo", () => {
@@ -126,8 +131,8 @@ describe("landing page", () => {
 });
 
 describe("login page metadata", () => {
-  it("is noindex so brand searches land on the landing page", () => {
-    expect(loginMetadata.robots).toMatchObject({ index: false });
+  it("is noindex so brand searches land on the landing page", async () => {
+    expect((await loginMetadata()).robots).toMatchObject({ index: false });
   });
 });
 
@@ -147,6 +152,8 @@ describe("robots and sitemap", () => {
     expect(urls).toContain("https://www.patientnova.net/reserva-en-linea");
     expect(urls).toContain("https://www.patientnova.net/preguntas-frecuentes");
     expect(urls).toContain("https://www.patientnova.net/privacy-policy");
+    expect(urls).toContain("https://www.patientnova.net/en/online-booking");
+    expect(urls).toContain("https://www.patientnova.net/fr/politique-de-confidentialite");
     expect(urls.filter((u) => u.includes("/book"))).toEqual([ "https://www.patientnova.net/book/dra-ana" ]);
   });
 

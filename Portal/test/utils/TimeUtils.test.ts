@@ -41,6 +41,14 @@ describe("fmtDate / fmtTime / fmtDateTime", () => {
         expect(fmtDateTime(undefined)).toBe("Invalid Date");
     });
 
+    it("tells the time on each language's own clock", () => {
+        const iso = "2026-12-14T21:00:00Z";
+        const zone = "America/Bogota";
+        expect(fmtTime(iso, zone, "es-CO")).toMatch(/^04:00\sp\.\sm\.$/);
+        expect(fmtTime(iso, zone, "en-US")).toMatch(/^04:00\sPM$/);
+        expect(fmtTime(iso, zone, "fr-CA")).toMatch(/^16\sh\s00$/);
+        expect(fmtDateTime(iso, zone, "fr-CA")).toMatch(/16\sh\s00$/);
+    });
 });
 
 describe("getDate", () => {

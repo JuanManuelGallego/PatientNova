@@ -13,6 +13,7 @@ import { Download, RefreshCw, FolderOpen } from "lucide-react";
 import { useSaveFile } from "@/src/hooks/useSaveFile";
 import { documentsApi } from "@/src/api/medical-records/documentsApi";
 import { mutationErrorMessage } from "@/src/api/base/useApiMutation";
+import { useTranslations } from "next-intl";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB per file
 
@@ -45,9 +46,9 @@ function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
-const sizeProblem = (file: File) => {
-  if (file.size > MAX_FILE_BYTES) return `"${file.name}" supera el límite de 5 MB.`;
-  return file.size === 0 ? `"${file.name}" está vacío.` : null;
+const sizeProblem = (file: File, t: (key: "tooLarge" | "empty", values: { name: string }) => string) => {
+  if (file.size > MAX_FILE_BYTES) return t("tooLarge", { name: file.name });
+  return file.size === 0 ? t("empty", { name: file.name }) : null;
 };
 
 interface Props {
@@ -57,6 +58,7 @@ interface Props {
 }
 
 export function DocumentsSection({ recordId, documents: loaded }: Props) {
+  const t = useTranslations("Records.docs");
   const timezone = useDisplayTimezone();
   const locale = useFormatLocale();
   const { save, retryDialog } = useSaveFile();
@@ -108,7 +110,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
       setUploading(true);
       try {
         for (const file of chosen) {
-          const problem = sizeProblem(file);
+          const problem = sizeProblem(file, t);
           if (problem) {
             setError(problem);
             continue;
@@ -119,7 +121,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
       } finally {
         setUploading(false);
       }
-    }, "No se pudo subir el archivo.");
+    }, t("uploadFailed"));
   }
 
   // ── Replace file ──────────────────────────────────────────────────────────
@@ -130,14 +132,14 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
     if (replaceRef.current) replaceRef.current.value = "";
     if (!file || !id) return;
     setReplacingId(null);
-    const problem = sizeProblem(file);
+    const problem = sizeProblem(file, t);
     if (problem) {
       setError(problem);
       return;
     }
     await run(async () => {
       update(await documentsApi.replace(recordId, id, { name: file.name, data: await readFileAsBase64(file) }));
-    }, "No se pudo reemplazar el archivo.");
+    }, t("replaceFailed"));
   }
 
   // ── Download ──────────────────────────────────────────────────────────────
@@ -145,7 +147,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
   async function handleDownload(doc: MedicalDocument) {
     await run(async () => {
       await save(await documentsApi.download(recordId, doc.id), doc.name);
-    }, "No se pudo descargar el archivo.");
+    }, t("downloadFailed"));
   }
 
   // ── Rename ────────────────────────────────────────────────────────────────
@@ -169,7 +171,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
     if (!name || name === doc.name) return;
     await run(async () => {
       update(await documentsApi.rename(recordId, doc.id, name));
-    }, "No se pudo renombrar el archivo.");
+    }, t("renameFailed"));
   }
 
   // ── Delete ────────────────────────────────────────────────────────────────
@@ -179,7 +181,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
     await run(async () => {
       await documentsApi.remove(recordId, id);
       setDocuments((current) => current.filter((d) => d.id !== id));
-    }, "No se pudo eliminar el archivo.");
+    }, t("deleteFailed"));
   }
 
   // ── Drag-and-drop ─────────────────────────────────────────────────────────
@@ -227,8 +229,8 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
           }}
         >
           {uploading
-            ? "Subiendo…"
-            : "Arrastra archivos aquí o haz clic para seleccionar"}
+            ? t("uploading")
+            : t("drop")}
         </p>
         <p
           style={{
@@ -237,7 +239,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
             color: "var(--c-gray-400)",
           }}
         >
-          PDF, Word, Excel, imágenes · Máx. 5 MB por archivo
+          {t("types")}
         </p>
       </div>
       <input
@@ -334,7 +336,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
                       whiteSpace: "nowrap",
                     }}
                   >
-                    ¿Eliminar?
+                    {t("confirmDelete")}
                   </span>
                   <button
                     type="button"
@@ -346,7 +348,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
                     }}
                     onClick={() => handleDelete(doc.id)}
                   >
-                    Sí
+                    {t("yes")}
                   </button>
                   <button
                     type="button"
@@ -354,13 +356,13 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
                     style={{ padding: "2px 10px", fontSize: 12 }}
                     onClick={() => setConfirmDeleteId(null)}
                   >
-                    No
+                    {t("no")}
                   </button>
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 4 }}>
                   <ActionBtn
-                    title="Descargar"
+                    title={t("download")}
                     disabled={busy}
                     onClick={() => void handleDownload(doc)}
                     testId={`medical-document-download-${doc.id}`}
@@ -368,7 +370,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
                     <Download size={14} />
                   </ActionBtn>
                   <ActionBtn
-                    title="Renombrar"
+                    title={t("rename")}
                     disabled={busy}
                     onClick={() => startRename(doc)}
                     testId={`medical-document-rename-${doc.id}`}
@@ -376,7 +378,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
                     <ACTION_ICONS.edit size={14} />
                   </ActionBtn>
                   <ActionBtn
-                    title="Reemplazar archivo"
+                    title={t("replace")}
                     disabled={busy}
                     onClick={() => {
                       setReplacingId(doc.id);
@@ -387,7 +389,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
                     <RefreshCw size={14} />
                   </ActionBtn>
                   <ActionBtn
-                    title="Eliminar"
+                    title={t("delete")}
                     disabled={busy}
                     onClick={() => setConfirmDeleteId(doc.id)}
                     testId={`medical-document-delete-${doc.id}`}
@@ -412,7 +414,7 @@ export function DocumentsSection({ recordId, documents: loaded }: Props) {
             margin: 0,
           }}
         >
-          No hay documentos adjuntos.
+          {t("none")}
         </p>
       )}
     </div>

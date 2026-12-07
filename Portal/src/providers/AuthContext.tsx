@@ -1,15 +1,17 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { API_BASE } from "@/src/config/api";
 import { ApiResponse } from "@/src/types/API";
 import { User } from '@/src/types/User';
 import { clearCsrfToken, fetchWithAuth } from "@/src/api/base/fetchWithAuth";
-import { apiErrorMessage } from "@/src/api/base/errorMessages";
+import { apiErrorMessage, apiFallback } from "@/src/api/base/errorMessages";
 import { ApiClientError, parseEnvelope } from "@/src/api/base/apiClients";
 import { setDisplayTimezone } from "@/src/utils/TimeUtils";
 import { clearAppCaches } from "@/src/utils/appCaches";
 import { reportClientError } from "@/src/utils/observability/sentry";
+import { readLocaleCookie, writeLocaleCookie } from "@/src/i18n/localeCookie";
 
 interface AuthContextValue {
     user: User | null;
@@ -28,8 +30,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [ user, setUserState ] = useState<User | null>(null);
-    // Provider-side times render in the user's timezone; set it before the state update so the
-    // re-render already formats with it (components subscribe via `useDisplayTimezone`).
     const setUser = useCallback((next: User | null) => {
         setDisplayTimezone(next?.timezone, (invalid) =>
             reportClientError(new Error(`Invalid user timezone "${invalid}", using the browser's`)));
@@ -37,6 +37,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, []);
     const [ initializing, setInitializing ] = useState(true);
     const [ loading, setLoading ] = useState(false);
+    const router = useRouter();
+    const language = user?.language;
+
+    // The provider's saved language is the one the app speaks: pages without one in their URL read it from the cookie.
+    useEffect(() => {
+        if (!language || readLocaleCookie() === language) return;
+        writeLocaleCookie(language);
+        router.refresh();
+    }, [ language, router ]);
     const [ error, setError ] = useState<string | null>(null);
 
     const verifySession = useCallback(async () => {
@@ -80,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
 
             // On the login form a bare 401 means bad credentials, not an expired session.
-            const loggedIn = await parseEnvelope<User>(res, { 401: "Correo o contraseña incorrectos." });
+            const loggedIn = await parseEnvelope<User>(res, { 401: apiFallback("login") });
 
             clearCsrfToken();
             setUser(loggedIn);

@@ -8,17 +8,15 @@ import { CustomSelect } from "@/src/components/CustomSelect";
 import { FieldError } from "@/src/components/Info/InlineError";
 import type { TemplateFieldKind } from "@/src/types/PatientType";
 import { MAX_TEMPLATE_TEXT, type DraftField } from "@/src/utils/templateDraft";
-import { fieldDndId, type DragData } from "./templateDnd";
+import { fieldDndId, type DragData, type TemplateEditorTranslator } from "./templateDnd";
 import styles from "./TemplateEditor.module.css";
-
-export const KIND_LABELS: Record<TemplateFieldKind, string> = {
-  text: "Una línea",
-  longText: "Varias líneas",
-};
+import { useTranslations } from "next-intl";
 
 export const labelInputId = (fieldId: string) => `template-label-${fieldId}`;
 
-const named = (label: string) => (label.trim() ? `«${label.trim()}»` : "sin nombre");
+const KINDS: TemplateFieldKind[] = [ "text", "longText" ];
+
+const named = (t: TemplateEditorTranslator, label: string) => (label.trim() ? t("quoted", { text: label.trim() }) : t("unnamedLower"));
 
 type Props = {
   field: DraftField;
@@ -30,12 +28,13 @@ type Props = {
 };
 
 export function TemplateFieldRow({ field, sectionId, readOnly, error, onChange, onRemove }: Props) {
+  const t = useTranslations("TemplateEditor");
   const data: DragData = { type: "field", sectionId, fieldId: field.id };
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: fieldDndId(field.id),
     data,
     disabled: readOnly,
-    attributes: { roleDescription: "campo reordenable" },
+    attributes: { roleDescription: t("fieldRole") },
   });
   const errorId = `${labelInputId(field.id)}-error`;
 
@@ -54,7 +53,7 @@ export function TemplateFieldRow({ field, sectionId, readOnly, error, onChange, 
             className={styles.handle}
             {...attributes}
             {...listeners}
-            aria-label={`Mover el campo ${named(field.label)}`}
+            aria-label={t("moveField", { name: named(t, field.label) })}
           >
             <GripVertical size={16} aria-hidden="true" />
           </button>
@@ -68,8 +67,8 @@ export function TemplateFieldRow({ field, sectionId, readOnly, error, onChange, 
             type="text"
             value={field.label}
             maxLength={MAX_TEMPLATE_TEXT}
-            placeholder="Nombre del campo"
-            aria-label="Nombre del campo"
+            placeholder={t("fieldName")}
+            aria-label={t("fieldName")}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
             onChange={(e) => onChange({ label: e.target.value })}
@@ -79,21 +78,21 @@ export function TemplateFieldRow({ field, sectionId, readOnly, error, onChange, 
       </div>
       <div className={styles.fieldControls}>
         {readOnly || field.key !== null ? (
-          <span className={styles.kindFixed} title={readOnly ? undefined : "El tipo de un campo guardado no cambia."}>
-            {KIND_LABELS[ field.kind ]}
+          <span className={styles.kindFixed} title={readOnly ? undefined : t("kindFixed")}>
+            {t(`kinds.${field.kind}`)}
           </span>
         ) : (
           <CustomSelect
             className={styles.kindSelect}
             value={field.kind}
-            options={Object.entries(KIND_LABELS).map(([ value, label ]) => ({ value, label }))}
+            options={KINDS.map((value) => ({ value, label: t(`kinds.${value}`) }))}
             onChange={(kind) => onChange({ kind: kind as TemplateFieldKind })}
-            aria-label="Tipo de campo"
+            aria-label={t("fieldKind")}
             data-testid="template-field-kind"
           />
         )}
         {readOnly ? (
-          field.required && <span className={styles.requiredFixed}>Obligatorio</span>
+          field.required && <span className={styles.requiredFixed}>{t("required")}</span>
         ) : (
           <label className={styles.required}>
             <input
@@ -102,7 +101,7 @@ export function TemplateFieldRow({ field, sectionId, readOnly, error, onChange, 
               onChange={(e) => onChange({ required: e.target.checked })}
               data-testid="template-field-required"
             />
-            Obligatorio
+            {t("required")}
           </label>
         )}
         {!readOnly && (
@@ -110,7 +109,7 @@ export function TemplateFieldRow({ field, sectionId, readOnly, error, onChange, 
             type="button"
             className={styles.remove}
             onClick={onRemove}
-            aria-label={`Eliminar el campo ${named(field.label)}`}
+            aria-label={t("removeFieldLabel", { name: named(t, field.label) })}
             data-testid="template-field-remove"
           >
             <ACTION_ICONS.delete size={14} aria-hidden="true" />

@@ -6,6 +6,7 @@ import { STATUS_ICONS } from "@/src/config/icons";
 import { settingsHref } from "@/src/config/navigation";
 import { OAUTH_POPUP_CHANNEL_KEY, OAUTH_REDIRECT_KEY } from "@/src/hooks/useGoogleOAuthPopup";
 import { OAUTH_RETURN_PATHS, type OAuthCompletionResult } from "@/src/types/Google";
+import { useTranslations } from "next-intl";
 
 function notifyCompletion(message: OAuthCompletionResult & { type: string }) {
   let notified = false;
@@ -28,6 +29,7 @@ function notifyCompletion(message: OAuthCompletionResult & { type: string }) {
 }
 
 function GoogleOAuthCompleteContent() {
+  const t = useTranslations("GoogleOAuth");
   const router = useRouter();
   const searchParams = useSearchParams();
   const [ status, setStatus ] = useState<"loading" | "success" | "error">("loading");
@@ -71,16 +73,8 @@ function GoogleOAuthCompleteContent() {
     } else if (success === "false" || error) {
       setStatus("error");
       notifiedRef.current = true;
-      const errorMessages: Record<string, string> = {
-        invalid_state: "La autorización expiró o no es válida. Inténtalo de nuevo.",
-        state_consumed: "Esta autorización ya se usó. Inténtalo de nuevo.",
-        token_revoked: "Google revocó la autorización. Vuelve a conectar tu cuenta.",
-        scope_missing: "No se concedió el permiso de Google Meet. Inténtalo de nuevo y acepta ese permiso.",
-        config_missing: "La integración con Google no está configurada. Contacta al administrador.",
-        callback_failed: "No se pudo conectar tu cuenta de Google. Inténtalo de nuevo.",
-        missing_parameters: "Faltan datos de la autorización. Inténtalo de nuevo.",
-      };
-      const msg = errorMessages[error ?? ""] ?? "No se pudo conectar tu cuenta de Google. Inténtalo de nuevo.";
+      const key = `errors.${error ?? ""}`;
+      const msg = t.has(key as "errors.callback_failed") ? t(key as "errors.callback_failed") : t("errors.callback_failed");
       setErrorMessage(msg);
       const message = {
         type: "GOOGLE_OAUTH_COMPLETE",
@@ -89,14 +83,14 @@ function GoogleOAuthCompleteContent() {
       };
       notifyCompletion(message);
     }
-  }, [ success, error, rp, router ]);
+  }, [ success, error, rp, router, t ]);
 
   if (status === "loading") {
     return (
       <div className="page-container" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
         <div className="card" style={{ textAlign: "center", padding: 40 }}>
           <div className="spinner" style={{ margin: "0 auto 16px" }} />
-          <p style={{ color: "var(--c-gray-500)" }}>Conectando tu cuenta de Google…</p>
+          <p style={{ color: "var(--c-gray-500)" }}>{t("connecting")}</p>
         </div>
       </div>
     );
@@ -107,26 +101,26 @@ function GoogleOAuthCompleteContent() {
       <div className="page-container" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
         <div className="card" style={{ textAlign: "center", padding: 40, maxWidth: 400 }}>
           <STATUS_ICONS.success size={48} style={{ color: "var(--c-success)", marginBottom: 16 }} />
-          <h2 style={{ marginBottom: 8 }}>Cuenta de Google conectada</h2>
+          <h2 style={{ marginBottom: 8 }}>{t("connected")}</h2>
           {redirectFlow ? (
-            <p style={{ color: "var(--c-gray-500)" }}>Volviendo a Patient Nova…</p>
+            <p style={{ color: "var(--c-gray-500)" }}>{t("returning")}</p>
           ) : (
             <>
               <p style={{ color: "var(--c-gray-500)", marginBottom: 24 }}>
-                Ya puedes cerrar esta ventana y continuar.
+                {t("canClose")}
               </p>
               <button
                 onClick={() => window.close()}
                 className="btn-primary"
                 style={{ width: "100%" }}
               >
-                Cerrar ventana
+                {t("closeWindow")}
               </button>
             </>
           )}
           {rp && !redirectFlow && (
             <p style={{ marginTop: 16, fontSize: 14, color: "var(--c-gray-400)" }}>
-              Volviendo a <strong>{rp}</strong>…
+              {t.rich("returningTo", { path: rp, b: (chunks) => <strong>{chunks}</strong> })}
             </p>
           )}
         </div>
@@ -138,7 +132,7 @@ function GoogleOAuthCompleteContent() {
     <div className="page-container" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
       <div className="card" style={{ textAlign: "center", padding: 40, maxWidth: 400 }}>
         <STATUS_ICONS.danger size={48} style={{ color: "var(--c-error)", marginBottom: 16 }} />
-        <h2 style={{ marginBottom: 8 }}>No se pudo conectar Google</h2>
+        <h2 style={{ marginBottom: 8 }}>{t("failed")}</h2>
         <p style={{ color: "var(--c-gray-500)", marginBottom: 24 }}>
           {errorMessage}
         </p>
@@ -155,7 +149,7 @@ function GoogleOAuthCompleteContent() {
           className="btn-primary"
           style={{ width: "100%", marginBottom: 12 }}
         >
-          {rp || redirectFlow ? "Volver a Patient Nova" : "Cerrar ventana"}
+          {rp || redirectFlow ? t("backToApp") : t("closeWindow")}
         </button>
         {!redirectFlow && (
           <button
@@ -163,7 +157,7 @@ function GoogleOAuthCompleteContent() {
             className="btn-secondary"
             style={{ width: "100%" }}
           >
-            Cerrar ventana
+            {t("closeWindow")}
           </button>
         )}
       </div>
@@ -172,12 +166,13 @@ function GoogleOAuthCompleteContent() {
 }
 
 export default function GoogleOAuthCompletePage() {
+  const t = useTranslations("GoogleOAuth");
   return (
     <Suspense fallback={(
       <div className="page-container" role="status" aria-live="polite" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
         <div className="card" style={{ textAlign: "center", padding: 40 }}>
           <div className="spinner" style={{ margin: "0 auto 16px" }} />
-          <p style={{ color: "var(--c-gray-500)" }}>Conectando tu cuenta de Google…</p>
+          <p style={{ color: "var(--c-gray-500)" }}>{t("connecting")}</p>
         </div>
       </div>
     )}>

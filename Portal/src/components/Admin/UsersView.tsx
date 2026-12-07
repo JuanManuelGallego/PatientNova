@@ -16,23 +16,24 @@ import { useAuthContext } from "@/src/providers/AuthContext";
 import { fmtDateTime } from "@/src/utils/TimeUtils";
 import { AdminStatus, type ManagedUser } from "@/src/types/User";
 import { UserModal } from "./UserModal";
-import { ROLE_LABELS, userDisplayName } from "./userLabels";
+import { userDisplayName } from "./userLabels";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 import { UserStatusPill } from "./UserStatusPill";
+import { apiFallback } from "@/src/api/base/errorMessages";
 
 enum UsersTab {
     Active = "active",
     Deleted = "deleted",
 }
 
-const TABS = [
-    { key: UsersTab.Active, label: "Activos" },
-    { key: UsersTab.Deleted, label: "Eliminados" },
-];
-
 const BRAND_PILL: React.CSSProperties = { background: "var(--c-brand-light)", color: "var(--c-brand)" };
 const SUBTEXT: React.CSSProperties = { fontSize: 12, color: "var(--c-gray-500)", marginTop: 2 };
 
 export function UsersView() {
+    const labels = useEnumLabels();
+    const tCommon = useTranslations("Common");
+    const t = useTranslations("Admin");
     const { user: me } = useAuthContext();
     const timezone = useDisplayTimezone();
     const [ tab, setTab ] = useState<UsersTab>(UsersTab.Active);
@@ -55,7 +56,7 @@ export function UsersView() {
             setDeleteTarget(null);
             refetch();
         } catch (err) {
-            setDeleteError(mutationErrorMessage(err, "No pudimos eliminar la cuenta."));
+            setDeleteError(mutationErrorMessage(err, apiFallback("deleteUser")));
         }
     }
 
@@ -65,7 +66,7 @@ export function UsersView() {
             await restoreUser(u.id);
             refetch();
         } catch (err) {
-            setRowError(mutationErrorMessage(err, "No pudimos restaurar la cuenta."));
+            setRowError(mutationErrorMessage(err, apiFallback("restoreUser")));
         }
     }
 
@@ -75,7 +76,7 @@ export function UsersView() {
             await updateUser(u.id, { status: AdminStatus.ACTIVE });
             refetch();
         } catch (err) {
-            setRowError(mutationErrorMessage(err, "No pudimos desbloquear la cuenta."));
+            setRowError(mutationErrorMessage(err, apiFallback("unlockUser")));
         }
     }
 
@@ -93,32 +94,32 @@ export function UsersView() {
                     <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontWeight: 600, fontSize: 14 }}>
                             <span style={{ overflowWrap: "anywhere" }}>{userDisplayName(u)}</span>
-                            {isMe && <span className="pill" style={BRAND_PILL}>Tú</span>}
-                            <span className="pill" style={BRAND_PILL}>{ROLE_LABELS[u.role]}</span>
+                            {isMe && <span className="pill" style={BRAND_PILL}>{t("you")}</span>}
+                            <span className="pill" style={BRAND_PILL}>{labels.userRole(u.role)}</span>
                             <UserStatusPill status={u.status} isDeleted={u.isDeleted} />
                             {isLocked && (
                                 <span className="pill status-icon-pill">
                                     <STATUS_ICONS.warning size={15} style={{ color: "var(--c-warning)" }} aria-hidden="true" />
-                                    Bloqueado
+                                    {t("locked")}
                                 </span>
                             )}
                         </div>
                         <div style={{ ...SUBTEXT, overflowWrap: "anywhere" }}>{u.email}</div>
                         <div style={SUBTEXT}>
-                            {u.lastLoginAt ? `Último acceso: ${fmtDateTime(u.lastLoginAt, timezone)}` : "Nunca ha iniciado sesión"}
+                            {u.lastLoginAt ? t("lastLogin", { date: fmtDateTime(u.lastLoginAt, timezone) }) : t("neverLoggedIn")}
                         </div>
                     </div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         {u.isDeleted ? (
-                            <button type="button" className="btn-secondary" disabled={restoring} onClick={() => handleRestore(u)}>Restaurar</button>
+                            <button type="button" className="btn-secondary" disabled={restoring} onClick={() => handleRestore(u)}>{t("restore")}</button>
                         ) : (
                             <>
                                 {isLocked && u.status === AdminStatus.ACTIVE && (
-                                    <button type="button" className="btn-secondary" disabled={unlocking} onClick={() => handleUnlock(u)}>Desbloquear</button>
+                                    <button type="button" className="btn-secondary" disabled={unlocking} onClick={() => handleUnlock(u)}>{t("unlock")}</button>
                                 )}
-                                <button type="button" className="btn-secondary" onClick={() => { setRowError(null); setModalUser(u); }}>Editar</button>
+                                <button type="button" className="btn-secondary" onClick={() => { setRowError(null); setModalUser(u); }}>{t("edit")}</button>
                                 {!isMe && (
-                                    <button type="button" className="btn-secondary" onClick={() => { setRowError(null); setDeleteError(null); setDeleteTarget(u); }}>Eliminar</button>
+                                    <button type="button" className="btn-secondary" onClick={() => { setRowError(null); setDeleteError(null); setDeleteTarget(u); }}>{t("delete")}</button>
                                 )}
                             </>
                         )}
@@ -131,27 +132,27 @@ export function UsersView() {
     return (
         <div className="settings-stack">
             <PageHeader
-                title="Usuarios"
-                subtitle="Cuentas de los profesionales que usan Patient Nova"
-                actions={<button type="button" className="btn-primary btn-hero" onClick={() => setModalUser(null)} data-testid="users-new-button">Nuevo usuario</button>}
+                title={t("title")}
+                subtitle={t("subtitle")}
+                actions={<button type="button" className="btn-primary btn-hero" onClick={() => setModalUser(null)} data-testid="users-new-button">{t("newUser")}</button>}
             />
             <TabNav
-                items={TABS}
+                items={[ { key: UsersTab.Active, label: t("active") }, { key: UsersTab.Deleted, label: t("deleted") } ]}
                 active={tab}
                 onSelect={(key) => { setRowError(null); setTab(key as UsersTab); }}
                 testIdPrefix="users-tab"
             />
             {rowError && <InlineError message={rowError} />}
             <SettingsList<ManagedUser>
-                title="Cuentas"
-                description="Crea, edita o desactiva el acceso de cada profesional"
+                title={t("accounts")}
+                description={t("accountsDesc")}
                 items={shown}
                 loading={loading}
                 error={error}
                 onRetry={() => refetch()}
                 empty={tab === UsersTab.Deleted
-                    ? { icon: ACTION_ICONS.delete, title: "Sin cuentas eliminadas", sub: "Las cuentas que elimines aparecerán aquí para restaurarlas." }
-                    : { icon: UserCog, title: "Sin usuarios", sub: "Crea la primera cuenta con «Nuevo usuario»." }}
+                    ? { icon: ACTION_ICONS.delete, title: t("noDeleted"), sub: t("noDeletedSub") }
+                    : { icon: UserCog, title: t("noUsers"), sub: t("noUsersSub") }}
                 renderItem={renderRow}
             />
             {modalUser !== undefined && (
@@ -164,14 +165,14 @@ export function UsersView() {
             {deleteTarget && (
                 <ConfirmDialog
                     icon={ACTION_ICONS.delete}
-                    title={`¿Eliminar a ${userDisplayName(deleteTarget)}?`}
-                    confirmLabel="Eliminar"
+                    title={t("confirmDelete", { name: userDisplayName(deleteTarget) })}
+                    confirmLabel={tCommon("delete")}
                     loading={deleting}
                     error={deleteError}
                     onClose={() => setDeleteTarget(null)}
                     onConfirm={confirmDelete}
                 >
-                    <p className="modal-confirm__text">No podrá iniciar sesión y se cerrarán sus sesiones. Sus pacientes y citas se conservan, y puedes restaurar la cuenta después.</p>
+                    <p className="modal-confirm__text">{t("confirmDeleteText")}</p>
                 </ConfirmDialog>
             )}
         </div>

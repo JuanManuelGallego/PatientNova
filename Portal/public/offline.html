@@ -35,6 +35,22 @@
   <button type="button" id="retry">Reintentar</button>
 </main>
 <script>
+  var TEXT = {
+    en: { title: "Offline", heading: "You're offline", body: "Check your internet connection. Your data is still saved in Patient Nova; try again when you have a signal.", retry: "Try again" },
+    fr: { title: "Hors ligne", heading: "Hors ligne", body: "Vérifiez votre connexion Internet. Vos données restent enregistrées dans Patient Nova; réessayez quand vous aurez du réseau.", retry: "Réessayer" }
+  };
+  try {
+    var saved = (document.cookie.match(/(?:^|; )NEXT_LOCALE=([a-z]+)/) || [])[1];
+    var lang = saved || (navigator.language || "es").slice(0, 2).toLowerCase();
+    var text = TEXT[lang];
+    if (text) {
+      document.documentElement.lang = lang;
+      document.title = text.title + " | Patient Nova";
+      document.querySelector("h1").textContent = text.heading;
+      document.querySelector("p").textContent = text.body;
+      document.getElementById("retry").textContent = text.retry;
+    }
+  } catch (e) {}
   document.getElementById("retry").addEventListener("click", function () { location.reload(); });
 </script>
 </body>

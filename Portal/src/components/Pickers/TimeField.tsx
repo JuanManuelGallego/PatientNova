@@ -55,6 +55,7 @@ export function TimeField(props: TimeFieldProps) {
     const format = useTimeFormat(formatProp);
     const language = useLanguage();
     const t = useTranslations("Pickers");
+    const tCommon = useTranslations("Common");
     const words: TimeProblemWords = {
         typeAs: (example) => t("typeAs", { example }),
         between: (from, to, step) => t("between", { from, to, step }),
@@ -210,7 +211,7 @@ export function TimeField(props: TimeFieldProps) {
     );
 
     const clear = allowClear && value !== null && !disabled && (
-        <button type="button" className={styles.timeClear} aria-label="Borrar" onClick={() => { setTyped(null); onChange(null); }}>
+        <button type="button" className={styles.timeClear} aria-label={tCommon("clear")} onClick={() => { setTyped(null); onChange(null); }}>
             <X size={16} aria-hidden="true" />
         </button>
     );

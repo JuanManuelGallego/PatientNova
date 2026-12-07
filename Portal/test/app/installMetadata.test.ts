@@ -14,7 +14,7 @@ vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) 
 describe("installed app metadata", () => {
     it("links the manifest from provider pages and the login page only", async () => {
         expect(protectedLayout.metadata.manifest).toBe(WEB_MANIFEST_PATH);
-        expect(loginLayout.metadata.manifest).toBe(WEB_MANIFEST_PATH);
+        expect((await loginLayout.generateMetadata()).manifest).toBe(WEB_MANIFEST_PATH);
         expect((await root.generateMetadata()).manifest).toBeUndefined();
         expect((providerLayout as { metadata?: unknown }).metadata).toBeUndefined();
     });

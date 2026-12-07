@@ -41,6 +41,7 @@ import {
 import { useDrawerNavigation } from "@/src/hooks/useDrawerNavigation";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useFormatLocale } from "@/src/i18n/LanguageProvider";
+import { useTranslations } from "next-intl";
 
 enum PatientTab {
   Active = "active",
@@ -48,6 +49,7 @@ enum PatientTab {
 }
 
 function PatientContactLine({ patient }: { patient: Patient }) {
+  const t = useTranslations("Patients");
   if (patient.email) {
     return (
       <>
@@ -72,10 +74,11 @@ function PatientContactLine({ patient }: { patient: Patient }) {
       </>
     );
   }
-  return <>Sin datos de contacto</>;
+  return <>{t("noContact")}</>;
 }
 
 function PatientsPageContent() {
+  const t = useTranslations("Patients");
   const timezone = useDisplayTimezone();
   const locale = useFormatLocale();
   const { stats, fetchStats } = useFetchPatientsStats();
@@ -147,27 +150,27 @@ function PatientsPageContent() {
   const columns = useMemo<ColumnDef[]>(
     () => [
       {
-        label: "Paciente",
+        label: t("patient"),
         sortKey: "name",
       },
-      { label: "Correo" },
-      { label: "WhatsApp" },
-      { label: "SMS", priority: "secondary" },
+      { label: t("email") },
+      { label: t("whatsapp") },
+      { label: t("sms"), priority: "secondary" },
       {
-        label: "Registrado",
+        label: t("registered"),
         sortKey: "createdAt",
         priority: "secondary",
       },
       { label: "", priority: "actions" },
     ],
-    [],
+    [t],
   );
 
   return (
     <>
       <PageLayout>
         <PageHeader
-          title="Pacientes"
+          title={t("title")}
           subtitle={todayString(timezone)}
           actions={
             <>
@@ -185,38 +188,38 @@ function PatientsPageContent() {
                 className="btn-primary btn-hero"
                 data-testid="patients-new-button"
               >
-                Nuevo paciente
+                {t("new")}
               </button>
             </>
           }
         />
         <div className="stats-grid">
           <StatCard
-            label="Total pacientes"
+            label={t("total")}
             value={stats?.total}
-            sub="en el sistema"
+            sub={t("totalSub")}
             accent="var(--c-brand)"
             icon={Users}
           />
           <StatCard
-            label="Activos"
+            label={t("active")}
             value={stats ? (stats.byStatus[PatientStatus.ACTIVE] ?? 0) : undefined}
-            sub="reciben notificaciones"
+            sub={t("activeSub")}
             accent="var(--c-success)"
             icon={UserCheck}
           />
           <StatCard
-            label="Inactivos"
+            label={t("inactive")}
             value={stats ? (stats.byStatus[PatientStatus.INACTIVE] ?? 0) : undefined}
-            sub="sin notificaciones"
+            sub={t("inactiveSub")}
             accent="var(--c-warning)"
             icon={UserX}
           />
         </div>
         <TabNav
           items={[
-            { key: PatientTab.Active, label: "Activos" },
-            { key: PatientTab.Inactive, label: "Inactivos" },
+            { key: PatientTab.Active, label: t("active") },
+            { key: PatientTab.Inactive, label: t("inactive") },
           ]}
           active={activeTab}
           onSelect={(key) => handleTabChange(key as PatientTab)}
@@ -224,7 +227,7 @@ function PatientsPageContent() {
         />
         <FilterBar
           {...searchProps}
-          placeholder="Nombre o apellido, correo o teléfono exactos…"
+          placeholder={t("search")}
         />
         {error && <ErrorBanner msg={error} onRetry={fetchPatients} />}
         <DataTable
@@ -294,7 +297,7 @@ function PatientsPageContent() {
                     className="btn-action-edit"
                     data-testid={`patient-edit-button-${p.id}`}
                   >
-                    Editar
+                    {t("edit")}
                   </button>
                   <button
                     onClick={(e) => {
@@ -303,8 +306,8 @@ function PatientsPageContent() {
                     }}
                     className={isActive ? "btn-action-delete" : "btn-action-activate"}
                     data-testid={`patient-delete-button-${p.id}`}
-                    title={isActive ? "Desactivar paciente" : "Reactivar paciente"}
-                    aria-label={isActive ? "Desactivar paciente" : "Reactivar paciente"}
+                    title={isActive ? t("deactivate") : t("reactivate")}
+                    aria-label={isActive ? t("deactivate") : t("reactivate")}
                   >
                     {isActive ? (
                       <ACTION_ICONS.cancel size={14} aria-hidden="true" />
@@ -340,13 +343,13 @@ function PatientsPageContent() {
               icon={STATUS_ICONS.search}
               title={
                 searchProps.value
-                  ? "Sin resultados"
-                  : "No hay pacientes aún"
+                  ? t("noResults")
+                  : t("noPatients")
               }
               sub={
                 searchProps.value
-                  ? "Prueba ajustando los filtros de búsqueda."
-                  : 'Haz clic en "Nuevo paciente" para agregar el primero.'
+                  ? t("noResultsSub")
+                  : t("noPatientsSub")
               }
             />
           )}
@@ -356,7 +359,7 @@ function PatientsPageContent() {
               total={total}
               totalPages={totalPages}
               pageSize={PAGE_SIZE}
-              label="pacientes"
+              label={t("countLabel")}
               onPageChange={setPage}
             />
           }

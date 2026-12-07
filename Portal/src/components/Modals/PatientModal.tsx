@@ -12,8 +12,6 @@ import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import { RequiredField } from "../Info/Required";
 import { CountryCodeInput } from "../CountryCodeInput";
 import { CustomSelect } from "../CustomSelect";
-import {
-} from "@/src/constants/ui";
 import { Channel } from "@/src/types/Reminder";
 import { useFetchPatientTypes } from "@/src/api/patient-types/useFetchPatientTypes";
 import { useSendWelcome } from "@/src/api/patients/useSendWelcome";

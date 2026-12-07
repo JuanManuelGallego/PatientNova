@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountProfile } from "@/src/components/Settings/AccountProfile";
@@ -45,5 +45,14 @@ describe("AccountProfile", () => {
         const email = screen.getByTestId("profile-email");
         expect(email).toHaveValue("ana@example.com");
         expect(email).toBeDisabled();
+    });
+
+    it("saves the language at once, so the app can switch to it", async () => {
+        render(<AccountProfile />);
+        await userEvent.click(within(screen.getByTestId("profile-language-select")).getByRole("combobox"));
+        await userEvent.click(screen.getByRole("option", { name: "English" }));
+
+        expect(autosave.schedule.mock.calls.at(-1)?.[ 0 ]).toMatchObject({ language: "en" });
+        expect(autosave.flush).toHaveBeenCalled();
     });
 });

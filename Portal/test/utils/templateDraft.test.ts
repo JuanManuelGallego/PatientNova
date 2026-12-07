@@ -17,6 +17,8 @@ import {
   visibleSections,
 } from "@/src/utils/templateDraft";
 
+const WORDS = { title: "title", label: "label" };
+
 const field = (key: string, removedAt: string | null = null) =>
   ({ key, label: key.toUpperCase(), kind: "longText" as const, required: false, removedAt });
 
@@ -85,8 +87,8 @@ describe("template draft", () => {
 
   it("asks for a title and a name, ignoring removed fields and hidden sections", () => {
     const draft = toDraft({ sections: [ { title: " ", fields: [ { ...field("a"), label: "" }, { ...field("z", "2026-01-01"), label: "" } ] } ] });
-    expect(Object.keys(validateDraft(draft))).toEqual([ `${draft[ 0 ]!.id}:title`, "field-a:label" ]);
-    expect(validateDraft(toDraft(template))).toEqual({});
+    expect(Object.keys(validateDraft(draft, WORDS))).toEqual([ `${draft[ 0 ]!.id}:title`, "field-a:label" ]);
+    expect(validateDraft(toDraft(template), WORDS)).toEqual({});
   });
 
   it("places a server error on the input it names", () => {

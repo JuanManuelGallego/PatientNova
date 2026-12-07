@@ -5,6 +5,7 @@ import { FamilyTable } from "../FamilyTable";
 import { GeneralDataSection, type IdentityKey } from "./GeneralDataSection";
 import { SubsystemRelationsTable } from "./SubsystemRelationsTable";
 import { TemplateFields } from "./TemplateFields";
+import { useTranslations } from "next-intl";
 
 type RecordCardBodyProps = {
   card: RecordCard;
@@ -17,6 +18,7 @@ type RecordCardBodyProps = {
 
 /** Same block order as the PDF. */
 export function RecordCardBody({ card, form, onIdentity, onData, onFamilyMembers, onSubsystemRelations }: RecordCardBodyProps) {
+  const t = useTranslations("Records");
   const hasGrid = card.fields.length > 0 || card.subsystemTable;
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -31,7 +33,7 @@ export function RecordCardBody({ card, form, onIdentity, onData, onFamilyMembers
           <TemplateFields fields={card.fields} data={form.data} onChange={onData} />
           {card.subsystemTable && (
             <div style={{ gridColumn: "1 / -1" }}>
-              <span className="form-label">Relación entre subsistemas</span>
+              <span className="form-label">{t("subsystemRelations")}</span>
               <SubsystemRelationsTable relations={form.subsystemRelations || []} onChange={onSubsystemRelations} />
             </div>
           )}

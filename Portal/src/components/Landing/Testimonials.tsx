@@ -1,13 +1,15 @@
+import { useTranslations } from "next-intl";
 import type { Testimonial } from "@/src/config/testimonials";
 
 export function Testimonials({ items }: { items: readonly Testimonial[] }) {
+    const t = useTranslations("Marketing.landing");
     if (items.length === 0) return null;
     return (
         <section className="landing-section landing-section--white" aria-labelledby="testimonials-title">
             <div className="landing-container">
                 <div className="landing-section-header">
                     <h2 id="testimonials-title" className="landing-section-title">
-                        Lo que dicen quienes ya lo usan
+                        {t("testimonials")}
                     </h2>
                 </div>
                 <div className="landing-testimonials" data-count={Math.min(items.length, 3)}>

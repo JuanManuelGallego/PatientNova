@@ -61,6 +61,7 @@ import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 import { fmtMoney } from "@/src/utils/money";
 import { useEnumLabels, type EnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 enum AppointmentTab {
   Upcoming = "upcoming",
@@ -73,19 +74,17 @@ const tabStatuses = (tab: AppointmentTab): AppointmentStatus[] =>
 const statusOptions = (tab: AppointmentTab, labels: EnumLabels) =>
   withAllOption(tabStatuses(tab), labels.appointmentStatus, labels.all());
 
-const PAID_OPTIONS = [
-  { value: "", label: "Todos" },
-  { value: "true", label: "Pagadas" },
-  { value: "false", label: "Sin pagar" },
+const paidOptions = (t: (key: "all" | "paid" | "unpaid") => string) => [
+  { value: "", label: t("all") },
+  { value: "true", label: t("paid") },
+  { value: "false", label: t("unpaid") },
 ];
 
-const TYPE_OPTIONS = (types: { id: string; name: string }[]) =>
-  [{ value: "", label: "Todos" }, ...types.map(({ id, name }) => ({ value: id, label: name }))];
-
-const LOCATION_OPTIONS = (locations: { id: string; name: string }[]) =>
-  [{ value: "", label: "Todos" }, ...locations.map(({ id, name }) => ({ value: id, label: name }))];
+const namedOptions = (items: { id: string; name: string }[], all: string) =>
+  [{ value: "", label: all }, ...items.map(({ id, name }) => ({ value: id, label: name }))];
 
 function AppointmentsPageContent() {
+  const t = useTranslations("Appointments");
   const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const locale = useFormatLocale();
@@ -184,13 +183,13 @@ function AppointmentsPageContent() {
 
   const columns = useMemo<ColumnDef[]>(
     () => [
-      { label: "Paciente" },
+      { label: t("patient") },
       {
-        label: "Tipo",
+        label: t("type"),
         priority: "secondary",
         filter: {
           kind: "single-enum",
-          options: TYPE_OPTIONS(appointmentTypes),
+          options: namedOptions(appointmentTypes, t("all")),
           value: typeId,
           onChange: (v: string) => {
             setTypeId(v);
@@ -201,7 +200,7 @@ function AppointmentsPageContent() {
         },
       },
       {
-        label: "Fecha y hora",
+        label: t("when"),
         sortKey: "startAt",
         filter: {
           kind: "date-range",
@@ -215,11 +214,11 @@ function AppointmentsPageContent() {
         },
       },
       {
-        label: "Ubicación",
+        label: t("location"),
         priority: "secondary",
         filter: {
           kind: "single-enum",
-          options: LOCATION_OPTIONS(locations),
+          options: namedOptions(locations, t("all")),
           value: locationId,
           onChange: (v: string) => {
             setLocationId(v);
@@ -229,9 +228,9 @@ function AppointmentsPageContent() {
           triggerTestId: "appointment-location-filter-trigger",
         },
       },
-      { label: "Recordatorio", priority: "secondary" },
+      { label: t("reminder"), priority: "secondary" },
       {
-        label: "Estado",
+        label: t("status"),
         sortKey: "status",
         filter: {
           kind: "enum",
@@ -246,11 +245,11 @@ function AppointmentsPageContent() {
         },
       },
       {
-        label: "Pago",
+        label: t("payment"),
         sortKey: "price",
         filter: {
           kind: "enum",
-          options: PAID_OPTIONS,
+          options: paidOptions(t),
           value: paid,
           onChange: (v: string[]) => {
             setPaid(v);
@@ -262,7 +261,7 @@ function AppointmentsPageContent() {
       },
       { label: "", priority: "actions" },
     ],
-    [status, paid, dateRange, typeId, locationId, activeTab, appointmentTypes, locations, setStatus, setPaid, setDateRange, setTypeId, setLocationId, setPage, labels],
+    [status, paid, dateRange, typeId, locationId, activeTab, appointmentTypes, locations, setStatus, setPaid, setDateRange, setTypeId, setLocationId, setPage, labels, t],
   );
 
   const { appointments, loading, error, fetchAppointments, total, totalPages } =
@@ -272,7 +271,7 @@ function AppointmentsPageContent() {
     <>
       <PageLayout>
         <PageHeader
-          title="Citas"
+          title={t("title")}
           subtitle={todayString(timezone, locale)}
           actions={
             <>
@@ -292,45 +291,45 @@ function AppointmentsPageContent() {
                 className={`btn-primary btn-hero ${FAB_REPLACED_CLASS}`}
                 data-testid="appointments-new-button"
               >
-                Nueva cita
+                {t("new")}
               </button>
             </>
           }
         />
         <div className="stats-grid">
           <StatCard
-            label="Hoy"
+            label={t("today")}
             value={stats?.todayCount}
-            sub="citas de hoy"
+            sub={t("todaySub")}
             accent="var(--c-brand-accent)"
             icon={CalendarCheck}
           />
           <StatCard
-            label="Sin confirmar"
+            label={t("unconfirmed")}
             value={stats?.byStatus[ AppointmentStatus.SCHEDULED ]}
-            sub="citas programadas"
+            sub={t("unconfirmedSub")}
             accent="var(--c-warning)"
             icon={Clock}
           />
           <StatCard
-            label="Sin pagar"
+            label={t("unpaid")}
             value={stats?.unpaidCount}
-            sub="requieren cobro"
+            sub={t("unpaidSub")}
             accent="var(--c-error)"
             icon={AlertCircle}
           />
           <StatCard
-            label="Ingresos del mes"
+            label={t("monthRevenue")}
             value={stats ? fmtMoney(stats.paidRevenueThisMonth, locale) : undefined}
-            sub="cobrado este mes"
+            sub={t("monthRevenueSub")}
             accent="var(--c-success)"
             icon={DollarSign}
           />
         </div>
         <TabNav
           items={[
-            { key: AppointmentTab.Upcoming, label: "Próximas" },
-            { key: AppointmentTab.History, label: "Historial" },
+            { key: AppointmentTab.Upcoming, label: t("upcoming") },
+            { key: AppointmentTab.History, label: t("history") },
           ]}
           active={activeTab}
           onSelect={(key) => handleTabChange(key as AppointmentTab)}
@@ -339,19 +338,19 @@ function AppointmentsPageContent() {
         {error && <ErrorBanner msg={error} onRetry={fetchAppointments} />}
         {patientId && (
           <div className="text-muted" style={{ marginBottom: 12 }}>
-            Filtrando por paciente: {filterPatient?.name} {filterPatient?.lastName}{" "}
+            {t("filteringBy", { name: `${filterPatient?.name ?? ""} ${filterPatient?.lastName ?? ""}`.trim() })}{" "}
             <button
               type="button"
               onClick={() => setPatientId("")}
               style={{ background: "none", border: "none", color: "#2563eb", cursor: "pointer", padding: 0 }}
             >
-              Quitar filtro
+              {t("clearFilter")}
             </button>
           </div>
         )}
         <FilterBar
           {...searchProps}
-          placeholder="Buscar paciente por nombre o apellido…"
+          placeholder={t("search")}
           testId="appointments-search-input"
         />
         <DataTable
@@ -441,7 +440,7 @@ function AppointmentsPageContent() {
                     status={a.reminder?.status || ReminderStatus.FAILED}
                   />
                 ) : (
-                  <EmptyStatusPill label="Sin recordatorio" />
+                  <EmptyStatusPill label={t("noReminder")} />
                 )}
               </td>
               <td className="td" onClick={(e) => e.stopPropagation()}>
@@ -452,8 +451,8 @@ function AppointmentsPageContent() {
                       type="button"
                       onClick={() => actions.current?.confirmAppointment(a)}
                       className="btn-table-action"
-                      title="Confirmar cita"
-                      aria-label="Confirmar cita"
+                      title={t("confirm")}
+                      aria-label={t("confirm")}
                       data-testid={`appointment-confirm-button-${a.id}`}
                     >
                       <STATUS_ICONS.confirmed size={15} aria-hidden="true" />
@@ -471,8 +470,8 @@ function AppointmentsPageContent() {
                           type="button"
                           onClick={() => actions.current?.payAppointment(a)}
                           className="btn-table-action"
-                          title="Marcar como pagada"
-                          aria-label="Marcar como pagada"
+                          title={t("markPaid")}
+                          aria-label={t("markPaid")}
                           data-testid={`appointment-pay-button-${a.id}`}
                         >
                           <DETAIL_ICONS.creditCard size={15} aria-hidden="true" />
@@ -489,13 +488,13 @@ function AppointmentsPageContent() {
                       className="btn-action-edit"
                       data-testid={`appointment-edit-button-${a.id}`}
                       >
-                      Editar
+                      {t("edit")}
                     </button>
                     {(a.status == AppointmentStatus.CONFIRMED || a.status == AppointmentStatus.SCHEDULED) &&
                     (<button
                         onClick={() => actions.current?.cancelAppointment(a)}
                         className="btn-action-delete"
-                        aria-label="Cancelar cita"
+                        aria-label={t("cancel")}
                         data-testid={`appointment-delete-button-${a.id}`}
                       >
                         <ACTION_ICONS.close size={14} />
@@ -545,8 +544,8 @@ function AppointmentsPageContent() {
           emptyState={error ? undefined : (
             <EmptyState
               icon={STATUS_ICONS.search}
-              title="Sin resultados"
-              sub="Prueba ajustando los filtros o crea una nueva cita."
+              title={t("noResults")}
+              sub={t("noResultsSub")}
             />
           )}
           footer={
@@ -555,13 +554,13 @@ function AppointmentsPageContent() {
               total={total}
               totalPages={totalPages}
               pageSize={PAGE_SIZE}
-              label="citas"
+              label={t("countLabel")}
               onPageChange={setPage}
               testIdPrefix="appointments-pagination"
             />
           }
         />
-        <Fab label="Nueva cita" onClick={() => setShowCreate(true)} testId="appointments-fab-new-appointment" />
+        <Fab label={t("new")} onClick={() => setShowCreate(true)} testId="appointments-fab-new-appointment" />
       </PageLayout>
       {showCreate && (
         <AppointmentModal

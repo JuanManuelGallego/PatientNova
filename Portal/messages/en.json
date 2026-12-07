@@ -1,7 +1,9 @@
 {
   "Metadata": {
     "title": "Patient Nova",
-    "description": "Practice management for health professionals: patients, appointments, calendar and reminders."
+    "description": "Practice management for health professionals: patients, appointments, calendar and reminders.",
+    "ogTitle": "The modern platform for health professionals",
+    "ogSubtitle": "Patients, appointments and automatic reminders in one place."
   },
   "ReminderErrors": {
     "twilio": {
@@ -312,7 +314,9 @@
     "patientNotFound": "Patient not found",
     "messageEmpty": "The message cannot be empty",
     "search": "Search…",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "retry": "Try again",
+    "clear": "Clear"
   },
   "Table": {
     "showing": "Showing <b>{from}–{to}</b> of <b>{total}</b> {label}",
@@ -362,7 +366,21 @@
       "WHATSAPP": "WhatsApp number",
       "SMS": "SMS number",
       "EMAIL": "email address"
-    }
+    },
+    "imageTooLarge": "The image must be smaller than 5 MB",
+    "notImage": "Select an image file",
+    "online": "Online",
+    "virtual": "Virtual",
+    "edit": "Edit",
+    "deactivate": "Deactivate",
+    "deactivateType": "Deactivate appointment type {name}",
+    "delete": "Delete",
+    "deleteLocation": "Delete location {name}",
+    "fileReady": "Your file is ready",
+    "share": "Share",
+    "close": "Close",
+    "shareHint": "Tap Share to save or send it.",
+    "captchaFailed": "We couldn't verify that you're a person. Reload the page and try again."
   },
   "Alerts": {
     "pendingRequests": "{count, plural, one {1 online appointment request is waiting for your answer.} other {# online appointment requests are waiting for your answer.}} Each one holds its time until you approve it, decline it or it expires.",
@@ -474,7 +492,24 @@
       "GRANDMOTHER": "Grandmother",
       "OTHER": "Other"
     },
-    "all": "All"
+    "all": "All",
+    "RequestStatus": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Declined",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled by the patient"
+    },
+    "UserRole": {
+      "VIEWER": "Viewer",
+      "ADMIN": "Administrator",
+      "SUPER_ADMIN": "Super administrator"
+    },
+    "UserStatus": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive",
+      "PENDING": "Pending"
+    }
   },
   "ApiErrors": {
     "codes": {
@@ -582,7 +617,11 @@
       "uploadConsent": "We could not upload the consent form.",
       "sendWelcome": "We could not send the welcome message.",
       "retry": "Could not retry",
-      "save": "Could not save"
+      "save": "Could not save",
+      "login": "Incorrect email or password.",
+      "deleteUser": "We couldn't delete the account.",
+      "restoreUser": "We couldn't restore the account.",
+      "unlockUser": "We couldn't unlock the account."
     }
   },
   "Pickers": {
@@ -872,7 +911,8 @@
       "noAppointments": "No appointments for this patient.",
       "noUpcomingReminders": "No upcoming reminders for this patient.",
       "noPastReminders": "No past reminders for this patient.",
-      "noReminders": "No reminders for this patient."
+      "noReminders": "No reminders for this patient.",
+      "noContact": "No contact details on file"
     },
     "request": {
       "title": "Request",
@@ -1072,7 +1112,9 @@
       "deleteConfirm": "Yes, delete",
       "deleting": "Deleting…",
       "deleteBody": "Delete <b>{name}</b>? Its consent forms are deleted too. It can only be deleted if no patient uses it."
-    }
+    },
+    "layoutTitle": "Settings",
+    "layoutSubtitle": "Manage your account and your practice"
   },
   "Booking": {
     "autosave": "Changes on this page are saved automatically.",
@@ -1408,5 +1450,815 @@
     "noAddress": "No address on file",
     "noInstructions": "No instructions on file",
     "meetingLinkPending": "We will send you the link soon"
+  },
+  "Reminders": {
+    "title": "Reminders",
+    "new": "New reminder",
+    "active": "Active",
+    "sent": "Sent",
+    "failed": "Failed",
+    "thisMonth": "this month",
+    "search": "Patient name, exact number or email, channel…",
+    "filteringBy": "Filtering by patient: {name}",
+    "clearFilter": "Clear filter",
+    "recipient": "Recipient",
+    "channel": "Channel",
+    "status": "Status",
+    "scheduledFor": "Scheduled for",
+    "in": "Sends",
+    "createdOn": "Created on",
+    "reschedule": "Reschedule",
+    "cancel": "Cancel reminder",
+    "noActive": "No active reminders",
+    "noActiveSub": "Click New reminder to schedule the first one.",
+    "countLabel": "reminders",
+    "lastUpdate": "Last update",
+    "messageId": "Message ID",
+    "error": "Error",
+    "retriesExhausted": "Maximum retries reached",
+    "noHistory": "No history yet",
+    "noHistorySub": "Sent, failed and cancelled reminders will show up here.",
+    "bulkTitle": "Bulk send",
+    "bulkDesc": "Send the same message to many patients at once. Only patients with status <b>Active</b> and a number on file for the selected channel are included.",
+    "tabs": {
+      "active": "Active",
+      "history": "History",
+      "bulk": "Bulk send"
+    },
+    "bulk": {
+      "channel": "Notification channel",
+      "channelHint": "Each patient gets the message through their preferred <b>reminder channel</b> (set on their profile).",
+      "sendNow": "Send now",
+      "sendNowSub": "Sent to everyone right away",
+      "schedule": "Schedule send",
+      "scheduleSub": "Choose date and time",
+      "sendAt": "Send date and time",
+      "continue": "Continue →",
+      "pickPatients": "Select patients",
+      "selectedCount": "{selected} of {total} selected",
+      "deselectAll": "Deselect all",
+      "selectAll": "Select all",
+      "noEligible": "No active patient has contact details for their reminder channel.",
+      "back": "Back",
+      "template": "Template",
+      "pickTemplate": "Select template…",
+      "sharedVariables": "Shared variables",
+      "preview": "Message preview",
+      "sending": "Sending…",
+      "sendTo": "{mode, select, now {Send} other {Schedule}} to {count, plural, one {# patient} other {# patients}}",
+      "steps": {
+        "send": "Send",
+        "patients": "Patients",
+        "template": "Template"
+      },
+      "sendFailed": "Could not send",
+      "sendType": "Send type"
+    }
+  },
+  "Dashboard": {
+    "title": "Overview",
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "newAppointment": "New appointment",
+    "newPatient": "New patient",
+    "todayAppointments": "Appointments today",
+    "scheduled": "scheduled",
+    "patients": "Patients",
+    "activeCount": "{count} active",
+    "reminders": "Reminders",
+    "pendingThisMonth": "pending this month",
+    "unpaid": "Unpaid",
+    "revenue": "Revenue",
+    "collectedThisMonth": "collected this month",
+    "today": "Today's appointments",
+    "seeAll": "See all →",
+    "calendar": "calendar",
+    "noAppointmentsToday": "No appointments today",
+    "quickAccess": "Quick access",
+    "registered": "{count} registered",
+    "totalAppointments": "{count} in total",
+    "appointments": "Appointments",
+    "calendarLabel": "Calendar",
+    "monthView": "Month view",
+    "scheduledThisMonth": "{count} scheduled this month",
+    "records": "Clinical records",
+    "recordsDesc": "Complete medical history",
+    "settings": "Settings",
+    "settingsDesc": "Preferences",
+    "pendingRequests": "Pending requests",
+    "done": "done",
+    "noPendingRequests": "No pending requests",
+    "expires": "Expires {when}",
+    "todayScheduled": "{count} scheduled",
+    "awaitingReply": "{count, plural, one {# awaiting your reply} other {# awaiting your reply}}"
+  },
+  "Requests": {
+    "title": "Requests",
+    "refresh": "Refresh",
+    "tabs": {
+      "pending": "Pending",
+      "resolved": "Resolved",
+      "expired": "Expired"
+    },
+    "empty": {
+      "pending": "No pending requests",
+      "pendingSub": "When a patient requests an appointment online, it will show up here.",
+      "resolved": "No resolved requests yet",
+      "resolvedSub": "Approved, declined or cancelled requests show up here.",
+      "expired": "No expired requests",
+      "expiredSub": "Requests nobody answered in time show up here."
+    },
+    "patient": "Patient",
+    "requested": "Requested appointment",
+    "typeAndPlace": "Type and place",
+    "status": "Status",
+    "expiresIn": "Expires",
+    "resolved": "Resolved",
+    "expired": "Expired",
+    "reviewSuffix": " (inactive or deleted patient)",
+    "received": "Received {date}",
+    "expiresWhen": "Expires: {when}",
+    "reviewBadge": "Inactive or deleted patient",
+    "countLabel": "requests"
+  },
+  "Appointments": {
+    "all": "All",
+    "paid": "Paid",
+    "unpaid": "Unpaid",
+    "patient": "Patient",
+    "type": "Type",
+    "when": "Date and time",
+    "location": "Location",
+    "reminder": "Reminder",
+    "status": "Status",
+    "payment": "Payment",
+    "title": "Appointments",
+    "new": "New appointment",
+    "today": "Today",
+    "todaySub": "appointments today",
+    "unconfirmed": "Unconfirmed",
+    "unconfirmedSub": "scheduled appointments",
+    "unpaidSub": "awaiting payment",
+    "monthRevenue": "Revenue this month",
+    "monthRevenueSub": "collected this month",
+    "upcoming": "Upcoming",
+    "history": "History",
+    "filteringBy": "Filtering by patient: {name}",
+    "clearFilter": "Clear filter",
+    "search": "Search patient by first or last name…",
+    "noReminder": "No reminder",
+    "confirm": "Confirm appointment",
+    "markPaid": "Mark as paid",
+    "edit": "Edit",
+    "cancel": "Cancel appointment",
+    "noResults": "No results",
+    "noResultsSub": "Try adjusting the filters or create a new appointment.",
+    "countLabel": "appointments"
+  },
+  "Patients": {
+    "noContact": "No contact details",
+    "patient": "Patient",
+    "email": "Email",
+    "whatsapp": "WhatsApp",
+    "sms": "SMS",
+    "registered": "Registered",
+    "title": "Patients",
+    "new": "New patient",
+    "total": "Total patients",
+    "totalSub": "in the system",
+    "active": "Active",
+    "activeSub": "receive notifications",
+    "inactive": "Inactive",
+    "inactiveSub": "no notifications",
+    "search": "First or last name, exact email or phone…",
+    "edit": "Edit",
+    "deactivate": "Deactivate patient",
+    "reactivate": "Reactivate patient",
+    "noResults": "No results",
+    "noPatients": "No patients yet",
+    "noResultsSub": "Try adjusting the search filters.",
+    "noPatientsSub": "Click \"New patient\" to add the first one.",
+    "countLabel": "patients"
+  },
+  "Admin": {
+    "title": "Users",
+    "subtitle": "Accounts of the professionals who use Patient Nova",
+    "noAccess": "You don't have access to this page",
+    "noAccessSub": "Only a super administrator can manage users.",
+    "active": "Active",
+    "deleted": "Deleted",
+    "you": "You",
+    "locked": "Locked",
+    "lastLogin": "Last sign-in: {date}",
+    "neverLoggedIn": "Never signed in",
+    "restore": "Restore",
+    "unlock": "Unlock",
+    "edit": "Edit",
+    "delete": "Delete",
+    "accounts": "Accounts",
+    "accountsDesc": "Create, edit or deactivate each professional's access",
+    "newUser": "New user",
+    "noDeleted": "No deleted accounts",
+    "noDeletedSub": "Accounts you delete will show up here so you can restore them.",
+    "noUsers": "No users",
+    "noUsersSub": "Create the first account with “New user”.",
+    "confirmDelete": "Delete {name}?",
+    "confirmDeleteText": "They won't be able to sign in and their sessions will end. Their patients and appointments are kept, and you can restore the account later.",
+    "deletedPill": "Deleted",
+    "editUser": "Edit user",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "displayName": "Display name",
+    "jobTitle": "Job title",
+    "email": "Email",
+    "emailChangeHint": "If you change your email, you'll be signed out when you save.",
+    "role": "Role",
+    "status": "Status",
+    "selfLock": "You can't change your own role or status.",
+    "initialPassword": "Initial password",
+    "save": "Save",
+    "createUser": "Create user"
+  },
+  "Activity": {
+    "title": "Activity",
+    "subtitle": "History of actions taken in the system",
+    "refresh": "Refresh",
+    "refreshLabel": "Refresh activity",
+    "search": "Search by actor, description or entity…",
+    "action": "Action",
+    "entity": "Entity",
+    "description": "Description",
+    "source": "Source",
+    "date": "Date",
+    "empty": "No activity yet",
+    "emptySub": "Actions taken in the system will show up here.",
+    "countLabel": "entries"
+  },
+  "Records": {
+    "patientTypeLine": "Patient type: <b>{name}</b>",
+    "title": "Clinical records",
+    "pickPatient": "Select patient…",
+    "loading": "Loading clinical record...",
+    "create": "Create clinical record",
+    "evolution": "Progress notes",
+    "downloadPdf": "Download PDF",
+    "selectPatient": "Select patient",
+    "patient": "Patient",
+    "noRecord": "This patient has no clinical record yet.",
+    "documents": "Related documents",
+    "generalTitle": "General information",
+    "familyTitle": "Family composition",
+    "fullName": "Full name",
+    "nationalId": "ID number",
+    "sex": "Sex",
+    "pickSex": "Select sex…",
+    "birthDate": "Date of birth",
+    "age": "Age",
+    "birthPlace": "Place of birth",
+    "birthPlaceHint": "City and state or province.",
+    "previousFields": "Previous fields",
+    "previousFieldsHint": "These fields are no longer in the template. They are kept for reference only.",
+    "others": "Other",
+    "archived": "Archived records",
+    "archivedHint": "Data saved before the patient type changed. Read only.",
+    "subsystemRelations": "Subsystem relations",
+    "subsystem": "Subsystem",
+    "communication": "Communication",
+    "hierarchy": "Hierarchy",
+    "limits": "Boundaries",
+    "family": {
+      "title": "Family members",
+      "add": "Add member",
+      "remove": "Remove",
+      "name": "Name",
+      "sex": "Sex",
+      "pickSex": "Select sex…",
+      "age": "Age",
+      "relationship": "Relationship",
+      "pickRelationship": "Select relationship…",
+      "relation": "Relation"
+    },
+    "notes": {
+      "title": "Progress notes",
+      "add": "Add progress note",
+      "note": "Progress note - {label}",
+      "remove": "Delete progress note",
+      "date": "Date",
+      "text": "Note",
+      "textHint": "Written after the appointment."
+    },
+    "docs": {
+      "tooLarge": "“{name}” is over the 5 MB limit.",
+      "empty": "“{name}” is empty.",
+      "uploadFailed": "We couldn't upload the file.",
+      "replaceFailed": "We couldn't replace the file.",
+      "downloadFailed": "We couldn't download the file.",
+      "renameFailed": "We couldn't rename the file.",
+      "deleteFailed": "We couldn't delete the file.",
+      "uploading": "Uploading…",
+      "drop": "Drag files here or click to select",
+      "types": "PDF, Word, Excel, images · Max. 5 MB per file",
+      "confirmDelete": "Delete?",
+      "yes": "Yes",
+      "no": "No",
+      "download": "Download",
+      "rename": "Rename",
+      "replace": "Replace file",
+      "delete": "Delete",
+      "none": "No attached documents."
+    },
+    "pdf": {
+      "noInfo": "No information",
+      "generatedOn": "Generated on {date} · {author}",
+      "page": "Page {page} of {total}",
+      "noFamily": "No family members were recorded.",
+      "member": "Member {n}",
+      "relationDescription": "Description of the relationship",
+      "noNotes": "No progress notes have been recorded.",
+      "note": "Progress note — {label}",
+      "noContent": "No content.",
+      "noRelations": "No subsystem relations have been recorded.",
+      "functional": "Functional",
+      "dysfunctional": "Dysfunctional",
+      "nationalId": "ID number",
+      "title": "Clinical record",
+      "documentTitle": "Clinical record — {name}",
+      "patient": "Patient",
+      "filename": "Clinical record — {id}.pdf",
+      "filePatient": "patient"
+    },
+    "archivedOn": "{type} · archived on {date}"
+  },
+  "GoogleOAuth": {
+    "errors": {
+      "invalid_state": "The authorization expired or is not valid. Please try again.",
+      "state_consumed": "This authorization was already used. Please try again.",
+      "token_revoked": "Google revoked the authorization. Reconnect your account.",
+      "scope_missing": "The Google Meet permission was not granted. Try again and accept that permission.",
+      "config_missing": "The Google integration is not set up. Contact the administrator.",
+      "callback_failed": "We couldn't connect your Google account. Please try again.",
+      "missing_parameters": "Authorization details are missing. Please try again."
+    },
+    "connecting": "Connecting your Google account…",
+    "connected": "Google account connected",
+    "returning": "Returning to Patient Nova…",
+    "canClose": "You can close this window and continue.",
+    "closeWindow": "Close window",
+    "returningTo": "Returning to <b>{path}</b>…",
+    "failed": "Couldn't connect Google",
+    "backToApp": "Back to Patient Nova",
+    "startFailed": "We couldn't start the Google connection.",
+    "popupBlocked": "We couldn't open the Google window. Allow pop-ups or connect your account from Settings.",
+    "popupClosed": "The Google window was closed. Connect your account from Settings and try again."
+  },
+  "Login": {
+    "subtitle": "Sign in to your account",
+    "email": "Email",
+    "password": "Password",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password",
+    "signingIn": "Signing in…",
+    "signIn": "Sign in",
+    "backHome": "Back to home",
+    "wrong": "Incorrect credentials",
+    "metaTitle": "Sign in | Patient Nova"
+  },
+  "TemplateEditor": {
+    "saveFailed": "We couldn't save the template.",
+    "untitled": "Untitled",
+    "unnamed": "Unnamed",
+    "usedBy": "{count, plural, one {Used by 1 patient.} other {Used by # patients.}}",
+    "backToTypes": "Patient types",
+    "subtitleReadOnly": "Clinical record template. Only an administrator can edit it.",
+    "subtitle": "Clinical record template. {patients}",
+    "view": "View",
+    "template": "Template",
+    "preview": "Preview",
+    "tables": "Tables",
+    "tablesHint": "Turning a table off hides it in the record; what was already recorded is kept.",
+    "familyMembers": "Family members",
+    "familyMembersHint": "Name, sex, age, relationship and relation of each member.",
+    "subsystemRelations": "Subsystem relations",
+    "subsystemRelationsHint": "How the family's subsystems relate to one another.",
+    "noSectionsReadOnly": "This template has no sections: the record shows only the identification data.",
+    "noSections": "No sections. The record shows only the identification data until you add one.",
+    "addSection": "Add section",
+    "sectionLimit": "The template allows up to {max} sections.",
+    "fieldLimit": "The template allows up to {max} fields{removed, plural, =0 {.} other {, counting the # removed.}}",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard",
+    "saving": "Saving…",
+    "save": "Save template",
+    "removeField": "Remove field",
+    "confirmRemove": "Yes, remove",
+    "removeFieldText": "The field <b>{name}</b> no longer appears in clinical records. What is already written in it is kept and shown under \"Previous fields\". Once saved, it can't be added back.",
+    "unnamedLower": "unnamed",
+    "removeSection": "Remove section",
+    "removeSectionText": "The section <b>{name}</b> and its fields no longer appear in clinical records. What is already written in them is kept and shown under \"Previous fields\". Once saved, this can't be undone.",
+    "untitledLower": "untitled",
+    "leave": "Leave without saving",
+    "keepEditing": "Keep editing",
+    "leaveText": "The template changes you didn't save will be lost.",
+    "previewNote": "This is how the clinical record of a patient of this type will look, with the unsaved changes. Progress notes and documents appear at the end of every record.",
+    "kinds": {
+      "text": "Single line",
+      "longText": "Multiple lines"
+    },
+    "quoted": "“{text}”",
+    "fieldRole": "sortable field",
+    "moveField": "Move the field {name}",
+    "fieldName": "Field name",
+    "kindFixed": "A saved field's type doesn't change.",
+    "fieldKind": "Field type",
+    "required": "Required",
+    "removeFieldLabel": "Remove the field {name}",
+    "sectionRole": "sortable section",
+    "sectionLabel": "Section {name}",
+    "moveSection": "Move the section {name}",
+    "sectionTitle": "Section title",
+    "removeSectionLabel": "Remove the section {name}",
+    "firstSectionNote": "The first section also shows the name, ID, sex, and date and place of birth.",
+    "noFieldsReadOnly": "This section has no fields.",
+    "noFields": "No fields. Add one or drag a field here from another section.",
+    "addField": "Add field",
+    "dnd": {
+      "section": "the section {name}",
+      "sectionPosition": "position {at} of {total}",
+      "inSection": "in {section}",
+      "field": "the field {name}",
+      "fieldPosition": "position {at} of {total} in {section}",
+      "picked": "Picked up {item}, {position}.",
+      "moving": "Moving {item}: {position}.",
+      "noDrop": "You can't drop here.",
+      "dropped": "Dropped {item}: {position}.",
+      "droppedInPlace": "Dropped {item} without moving it.",
+      "cancelled": "Cancelled moving {item}.",
+      "instructions": "To move this item, press Space or Enter. Move it with the arrow keys and press Space or Enter to drop it, or Escape to cancel."
+    },
+    "titleError": "Write a title of up to {max} characters.",
+    "labelError": "Write a name of up to {max} characters."
+  },
+  "Language": {
+    "label": "Language"
+  },
+  "Marketing": {
+    "contact": {
+      "emailSubject": "I want to try Patient Nova",
+      "emailBody": "Hi, I'm interested in Patient Nova for my practice.\n\nMy name:\nMy specialty:\nCity:\n",
+      "whatsappText": "Hi, I want to try Patient Nova for my practice.",
+      "whatsappButton": "Message us on WhatsApp"
+    },
+    "nav": {
+      "contact": "Try it",
+      "login": "Sign in"
+    },
+    "pages": {
+      "booking": "Online booking",
+      "reminders": "Reminders",
+      "records": "Clinical records",
+      "faq": "FAQ"
+    },
+    "cta": {
+      "title": "Ready to organize your practice?",
+      "subtitle": "Write to us and we'll help you set up your account, your services and your booking link.",
+      "button": "I want to try Patient Nova",
+      "note": "Or email us directly at <mail>{email}</mail>"
+    },
+    "footer": {
+      "tagline": "Scheduling, online booking and clinical records for health professionals.",
+      "product": "Product",
+      "privacy": "Privacy policy",
+      "terms": "Terms of service",
+      "copyright": "© {year} Patient Nova. All rights reserved."
+    },
+    "related": "Also in Patient Nova",
+    "shots": {
+      "calendar": {
+        "alt": "Patient Nova weekly calendar with each day's appointments, lunch blocks and an online request awaiting review.",
+        "caption": "Your week: appointments, blocked times and online bookings in the same calendar."
+      },
+      "requests": {
+        "alt": "Inbox of pending online appointment requests, with the patient, the requested date, the appointment type, the place and the time left before each expires.",
+        "caption": "Each request shows who asked, for when, and how long it holds the time slot."
+      },
+      "bookingAvailability": {
+        "alt": "Weekly availability for online booking: time ranges from Monday to Saturday, with no hours on Sunday.",
+        "caption": "Your working hours, by day and time range."
+      },
+      "reminders": {
+        "alt": "History of reminders sent by WhatsApp and email, with each send's status and scheduled date.",
+        "caption": "Every reminder with its channel and status."
+      },
+      "medicalRecord": {
+        "alt": "Individual clinical record with the patient's general information and reason for consultation.",
+        "caption": "Each patient's clinical record, with sample data."
+      }
+    },
+    "hero": {
+      "label": "Example: a patient picks a day and time on their professional's booking page from their phone, and gets the appointment reminder on WhatsApp.",
+      "provider": "Dr. Natalia Ríos",
+      "role": "Registered dietitian",
+      "step": "When works for you?",
+      "pickDay": "Pick a day",
+      "weekdays": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu"
+      ],
+      "timesOf": "Times on Tuesday the 18th",
+      "times": [
+        "8:00 AM",
+        "9:00 AM",
+        "10:30 AM",
+        "2:00 PM",
+        "3:00 PM",
+        "4:30 PM"
+      ],
+      "now": "now",
+      "message": "Reminder: your appointment with Dr. Natalia Ríos is tomorrow, Tuesday the 18th, at 9:00 AM in Office 302."
+    },
+    "landing": {
+      "metaTitle": "Scheduling and online booking for your practice | Patient Nova",
+      "metaDescription": "Your patients book from your link, without creating an account, and get reminders on WhatsApp. Schedule, calendar and clinical records in one place.",
+      "login": "Sign in",
+      "badge": "For health professionals",
+      "title": "Scheduling, online booking and clinical records for your practice",
+      "subtitle": "Your patients book from a link and get reminders by WhatsApp, text message or email. You keep your schedule and clinical records in the same place.",
+      "cta": "Try it",
+      "ctaNote": "We help you set up your account and your booking link.",
+      "trustLabel": "Security and support",
+      "trust": {
+        "encrypted": "Encrypted patient data",
+        "law": "Data processed under Colombia's Law 1581 of 2012",
+        "support": "Support by WhatsApp and email"
+      },
+      "featuresTitle": "Everything you need to run your practice",
+      "featuresSubtitle": "Patient Nova brings scheduling, booking, reminders and clinical records together in one platform designed for your practice, whatever your specialty.",
+      "features": {
+        "booking": {
+          "title": "Online booking",
+          "desc": "Your patients pick a service, day and time from your link, without creating an account, and confirm by email or WhatsApp."
+        },
+        "reminders": {
+          "title": "Automatic reminders",
+          "desc": "By WhatsApp, text message or email, at the moment you choose. Fewer no-shows, fewer messages by hand."
+        },
+        "records": {
+          "title": "Clinical records",
+          "desc": "History, progress notes, documents and PDF export, for family records too."
+        },
+        "calendar": {
+          "title": "Schedule and calendar",
+          "desc": "Your appointments, payments and blocked times in one calendar. Online bookings never clash with your schedule."
+        },
+        "virtual": {
+          "title": "Virtual appointments",
+          "desc": "Connect Google and the virtual appointments your patients book get their Meet link on their own."
+        },
+        "data": {
+          "title": "Protected data",
+          "desc": "Encrypted patient data, per-user access and an activity log, under Colombia's Law 1581 of 2012."
+        }
+      },
+      "learnMore": "Learn more <hidden>about {title}</hidden>",
+      "stepsTitle": "How to get started",
+      "steps": {
+        "write": {
+          "title": "Write to us",
+          "desc": "By WhatsApp or email, tell us about your practice. We create your account."
+        },
+        "setup": {
+          "title": "We set up your practice with you",
+          "desc": "Your services, your offices or the virtual option, and your working hours. We help you every step of the way."
+        },
+        "share": {
+          "title": "Share your link",
+          "desc": "Publish your booking link or its QR code and let your patients book on their own."
+        }
+      },
+      "faqTitle": "Frequently asked questions",
+      "faqs": {
+        "account": {
+          "q": "Do my patients need an account?",
+          "a": "No. They book from your link and confirm with the link they receive by email or WhatsApp."
+        },
+        "approve": {
+          "q": "Can I approve each booking?",
+          "a": "Yes. In approval mode, each booking arrives in your requests and holds the time slot while you decide."
+        },
+        "mobile": {
+          "q": "Does it work on a phone?",
+          "a": "Yes, in the browser on a computer, tablet or phone, for you and for your patients."
+        },
+        "price": {
+          "q": "How much does it cost?",
+          "a": "Message us on <wa>WhatsApp</wa> or at <mail>{email}</mail> and we'll tell you about plans and prices for your practice."
+        }
+      },
+      "allFaqs": "See all frequently asked questions",
+      "testimonials": "What people who already use it say"
+    },
+    "booking": {
+      "metaTitle": "Online scheduling for your practice | Patient Nova",
+      "metaDescription": "Your patients book their appointment from a link, without creating an account, and confirm it by email or WhatsApp. You decide the hours, the services and whether you approve each request.",
+      "badge": "Online booking",
+      "title": "Online scheduling for your practice",
+      "intro": "Share a link and let your patients choose the service, day and time. No back-and-forth calls, no double bookings and no need for them to create an account.",
+      "sections": {
+        "how": {
+          "title": "How your patients book",
+          "paragraphs": [
+            "Your booking page shows your services with their length and price, your offices or the virtual option, and only the times you are actually free.",
+            "The patient chooses, enters their name and their email or WhatsApp, and receives a link to confirm. Meanwhile the time slot is held so nobody else takes it. The appointment is booked when the patient confirms; if they don't, the slot is released on its own."
+          ]
+        },
+        "rules": {
+          "title": "You set the rules",
+          "bullets": [
+            "Your weekly working hours, by day and time range.",
+            "Which services and which offices can be booked online.",
+            "How far in advance a booking must be made, and how many days ahead it can be.",
+            "Break time between appointments and how often available times start.",
+            "Instant confirmation, or reviewing and approving each request before it becomes an appointment."
+          ]
+        },
+        "approval": {
+          "title": "Approve each request, if you want",
+          "paragraphs": [
+            "In approval mode, the booking the patient confirms arrives in your requests and holds the time slot while you decide. Approve it and it becomes an appointment, or decline it and the slot is released; if you don't answer in time, it expires on its own."
+          ]
+        },
+        "conflicts": {
+          "title": "No clashes with your schedule",
+          "paragraphs": [
+            "Online bookings and the appointments you schedule share the same calendar. A time that is taken, blocked or held by another booking is not offered, and your schedule always takes priority over a booking the patient has not confirmed yet."
+          ]
+        },
+        "meet": {
+          "title": "Virtual appointments with Google Meet",
+          "paragraphs": [
+            "If you connect your Google account, the virtual appointments your patients book get their Google Meet link automatically, and the patient receives it in their messages."
+          ]
+        },
+        "link": {
+          "title": "Your link, everywhere",
+          "paragraphs": [
+            "You get your own address and a QR code for your Instagram profile, your email signature, your office or your business cards. If you want, your page can also appear on Google with your name, specialty and introduction.",
+            "Before booking, the patient sees who is responsible for their data and how to reach you without using the portal, and authorizes the processing of their personal data."
+          ]
+        }
+      }
+    },
+    "reminders": {
+      "metaTitle": "Appointment reminders by WhatsApp, text message and email | Patient Nova",
+      "metaDescription": "Reduce no-shows with automatic appointment reminders by WhatsApp, text message or email, sent at the moment you choose.",
+      "badge": "Reminders",
+      "title": "Appointment reminders by WhatsApp, text message and email",
+      "intro": "Each appointment can carry its own automatic reminder, through the channel each patient prefers. Fewer no-shows and fewer messages written by hand.",
+      "sections": {
+        "channel": {
+          "title": "Each patient's channel",
+          "paragraphs": [
+            "Each patient has a preferred channel: WhatsApp, text message or email. The reminder goes out through that channel, with your name, the date, the time and the place or the video call link."
+          ]
+        },
+        "when": {
+          "title": "When it is sent",
+          "paragraphs": [
+            "You choose the moment of each reminder:"
+          ],
+          "bullets": [
+            "One hour before the appointment.",
+            "One day before.",
+            "The morning of the appointment.",
+            "The morning or afternoon of the day before.",
+            "At a date and time you choose, or right away."
+          ]
+        },
+        "online": {
+          "title": "For online bookings too",
+          "paragraphs": [
+            "Appointments your patients book from your link get their reminder automatically, at the moment you set up once. If the appointment moves, the reminder moves with it; if it is cancelled, it is not sent."
+          ]
+        },
+        "overview": {
+          "title": "Everything in view",
+          "paragraphs": [
+            "In the reminders section you see which ones are scheduled, which were sent and which failed, so no one is left without notice.",
+            "Appointments booked online keep the patient's time zone, so someone who lives in another country gets the right time in their messages."
+          ]
+        }
+      }
+    },
+    "records": {
+      "metaTitle": "Digital clinical records for your practice | Patient Nova",
+      "metaDescription": "Digital clinical records for health professionals: history, progress notes, documents and PDF export, with individual and family records.",
+      "badge": "Clinical records",
+      "title": "Digital clinical records for your practice",
+      "intro": "Keep each patient's or family's record in one place, with their progress notes and documents, and export a PDF whenever you need it.",
+      "sections": {
+        "individual": {
+          "title": "Individual record",
+          "paragraphs": [
+            "Today the clinical record follows the structure of a psychology consultation, with sections for:"
+          ],
+          "bullets": [
+            "General information and patient identification.",
+            "Reason for consultation and goal of the process.",
+            "Early development, schooling and work, habits and lifestyle.",
+            "Traumatic events, emotional and physical considerations, mental health history."
+          ]
+        },
+        "family": {
+          "title": "Family record",
+          "paragraphs": [
+            "For couples and family therapy, the record includes the family members and their relationships, space for the genogram, and the relations between subsystems."
+          ],
+          "bullets": [
+            "Family type and life cycle.",
+            "Communication, rules, boundaries and flexibility.",
+            "Resources, difficulties, family context and expectations."
+          ]
+        },
+        "notes": {
+          "title": "Progress notes and documents",
+          "paragraphs": [
+            "Record one progress note per session, with its date, and attach the documents of the process: consents, reports or results.",
+            "When you need to share or archive the record, you export it to PDF."
+          ]
+        },
+        "data": {
+          "title": "Protected data",
+          "paragraphs": [
+            "Your patients' identification and contact details are stored encrypted, access is per user, and every change is kept in an activity log. Data processing follows Colombia's Law 1581 of 2012 on personal data protection."
+          ]
+        }
+      }
+    },
+    "faq": {
+      "metaTitle": "Frequently asked questions | Patient Nova",
+      "metaDescription": "How to get started, pricing, how your patients book, WhatsApp reminders, virtual appointments and data protection in Patient Nova.",
+      "badge": "FAQ",
+      "title": "Frequently asked questions about Patient Nova",
+      "intro": "What professionals ask us most before getting started.",
+      "items": {
+        "what": {
+          "q": "What is Patient Nova?",
+          "a": "A web platform to run your practice: patients, schedule and calendar, online booking, automatic reminders and clinical records, in one place."
+        },
+        "who": {
+          "q": "Who is it for?",
+          "a": "For health professionals who see patients in an office or virtually. Scheduling, online booking and reminders work for any specialty; the clinical record currently follows the structure of a psychology consultation, individual and family."
+        },
+        "start": {
+          "q": "How do I get started?",
+          "a": "Message us on <wa>WhatsApp</wa> or at <mail>{email}</mail>. We create your account and help you set up your services, your hours and your booking link."
+        },
+        "price": {
+          "q": "How much does it cost?",
+          "a": "Message us on <wa>WhatsApp</wa> or at <mail>{email}</mail> and we'll tell you about plans and prices for your practice."
+        },
+        "account": {
+          "q": "Do my patients have to create an account or install anything?",
+          "a": "No. They book from your link in the browser, enter their name and their email or WhatsApp, and confirm with the link they receive."
+        },
+        "confirm": {
+          "q": "How is an online booking confirmed?",
+          "a": "The patient receives a link by email or WhatsApp, as they choose. The time slot is held for a few minutes and the appointment is booked when the patient clicks confirm. If they don't confirm, the slot is released on its own."
+        },
+        "approve": {
+          "q": "Can I review each booking before accepting it?",
+          "a": "Yes. In approval mode, each confirmed booking arrives in your requests and holds the time slot while you decide. Approving it creates the appointment; if you decline it, the patient is notified."
+        },
+        "channels": {
+          "q": "How are reminders delivered?",
+          "a": "Through each patient's channel: WhatsApp, text message or email, at the moment you choose. More details in <reminders>reminders</reminders>."
+        },
+        "virtual": {
+          "q": "Can I hold virtual appointments?",
+          "a": "Yes. If you connect your Google account, the virtual appointments your patients book get their Google Meet link automatically. For the appointments you schedule, you add the video call link."
+        },
+        "google": {
+          "q": "Does my booking page appear on Google?",
+          "a": "Only if you decide so. By default, only people with your link see your page. You can turn on “Appear on Google” in your online booking settings, and it applies while bookings are open."
+        },
+        "mobile": {
+          "q": "Does it work on a phone?",
+          "a": "Yes. Patient Nova works in the browser on a computer, tablet or phone, for you and for your patients."
+        },
+        "data": {
+          "q": "How do you protect my patients' data?",
+          "a": "Identification and contact details are stored encrypted, access is per user, and every change is logged. Processing follows Colombia's Law 1581 of 2012; read our <privacy>privacy policy</privacy>."
+        }
+      }
+    }
+  },
+  "Legal": {
+    "toc": "Table of contents",
+    "lastUpdated": "Last updated: {date}",
+    "login": "Sign in",
+    "translationNotice": "This is a translation of the Spanish version, which is the one that governs."
   }
 }

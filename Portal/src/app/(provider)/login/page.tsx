@@ -7,8 +7,11 @@ import { STATUS_ICONS } from "@/src/config/icons";
 import { sameOriginPath } from "@/src/utils/sameOriginPath";
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { CookieLanguageSwitcher } from "@/src/components/LanguageSwitcher";
 
 function LoginForm() {
+  const t = useTranslations("Login");
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, loading, error, isAuthenticated, initializing, verifySession } =
@@ -53,12 +56,12 @@ function LoginForm() {
             style={{ borderRadius: "var(--r-lg)" }}
           />
           <h1 className="login-card__title">PatientNova</h1>
-          <p className="login-card__subtitle">Inicia sesión en tu cuenta</p>
+          <p className="login-card__subtitle">{t("subtitle")}</p>
         </div>
 
         <form className="login-card__form" onSubmit={handleSubmit} noValidate>
           <label className="form-label">
-            Correo electrónico
+            {t("email")}
             <input
               className="form-input"
               type="email"
@@ -72,7 +75,7 @@ function LoginForm() {
           </label>
 
           <label className="form-label">
-            Contraseña
+            {t("password")}
             <div className="password-wrapper">
               <input
                 className="form-input"
@@ -89,7 +92,7 @@ function LoginForm() {
                 className="password-toggle"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={
-                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                  showPassword ? t("hidePassword") : t("showPassword")
                 }
                 tabIndex={-1}
               >
@@ -101,7 +104,7 @@ function LoginForm() {
           {error && (
             <div className="login-card__error" role="alert" style={{ display: "flex", alignItems: "center", gap: 6 }} data-testid="login-error-alert">
               <STATUS_ICONS.warning size={14} />{" "}
-              Credenciales incorrectas
+              {t("wrong")}
             </div>
           )}
 
@@ -111,7 +114,7 @@ function LoginForm() {
             disabled={loading || !email || !password}
             data-testid="login-submit-button"
           >
-            {loading ? "Iniciando sesión…" : "Iniciar sesión"}
+            {loading ? t("signingIn") : t("signIn")}
           </button>
 
           <button
@@ -119,9 +122,10 @@ function LoginForm() {
             className="btn-secondary login-card__submit"
             onClick={() => router.push("/")}
           >
-            {"Volver al inicio"}
+            {t("backHome")}
           </button>
         </form>
+        <CookieLanguageSwitcher testId="login-language-switcher" />
       </div>
     </div>
   );

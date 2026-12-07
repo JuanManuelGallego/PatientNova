@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/src/providers/Providers";
 import ProviderLayout from "@/src/app/(provider)/layout";
 
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+
 vi.mock("nuqs/adapters/next/app", () => ({
   NuqsAdapter: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));

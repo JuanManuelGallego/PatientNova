@@ -1,4 +1,7 @@
 import { Newsreader } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { LanguageProvider } from "@/src/i18n/LanguageProvider";
+import messages from "@/messages/es.json";
 import { PublicFooter } from "@/src/components/PublicBooking/PublicChrome";
 import styles from "@/src/components/PublicBooking/PublicChrome.module.css";
 
@@ -14,9 +17,14 @@ const providerFont = Newsreader({
 
 export default function BookLayout({ children }: { children: React.ReactNode }) {
     return (
-        <div data-theme="light" className={`${styles.frame} ${providerFont.variable}`}>
-            {children}
-            <PublicFooter />
-        </div>
+        // Booking pages are written in Spanish until patients get their own language (localization phase 4).
+        <NextIntlClientProvider locale="es" messages={messages}>
+            <LanguageProvider language="es">
+                <div data-theme="light" className={`${styles.frame} ${providerFont.variable}`}>
+                    {children}
+                    <PublicFooter />
+                </div>
+            </LanguageProvider>
+        </NextIntlClientProvider>
     );
 }

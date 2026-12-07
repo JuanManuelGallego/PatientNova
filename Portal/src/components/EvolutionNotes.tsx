@@ -3,6 +3,7 @@ import { createEmptyNote, EvolutionNote } from "@/src/types/MedicalRecord";
 import { DateTimePicker } from "./DateTimePicker";
 import { fmtCalendarDay } from "@/src/utils/TimeUtils";
 import { ACTION_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 type EvolutionNotesProps = {
   evolutionNotes: EvolutionNote[];
@@ -13,6 +14,7 @@ export function EvolutionNotes({
   evolutionNotes,
   onChange,
 }: EvolutionNotesProps) {
+  const t = useTranslations("Records.notes");
   function updateMember(i: number, field: keyof EvolutionNote, val: string) {
     onChange(evolutionNotes.map((m, idx) => (idx === i ? { ...m, [ field ]: val } : m)));
   }
@@ -22,9 +24,9 @@ export function EvolutionNotes({
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c-gray-900)" }}>Notas de evolución</div>
+        <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c-gray-900)" }}>{t("title")}</div>
         <button type="button" className="btn-primary" onClick={addRow} data-testid="evolution-notes-add-button">
-          Agregar nota de evolución
+          {t("add")}
         </button>
       </div>
       <div style={{ display: "grid", gap: 18 }}>
@@ -42,14 +44,14 @@ export function EvolutionNotes({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <div style={{ fontWeight: 600, color: "var(--c-gray-900)" }}>
-                Nota de evolución - {note.date ? fmtCalendarDay(note.date) : `#${index + 1}`}
+                {t("note", { label: note.date ? fmtCalendarDay(note.date) : `#${index + 1}` })}
               </div>
               <button
                 type="button"
                 className="btn-action-delete"
                 onClick={() => removeRow(index)}
-                title="Eliminar nota de evolución"
-                aria-label="Eliminar nota de evolución"
+                title={t("remove")}
+                aria-label={t("remove")}
                 data-testid={`evolution-note-delete-${note.id}`}
               >
                 <ACTION_ICONS.delete size={14} aria-hidden="true" />
@@ -57,7 +59,7 @@ export function EvolutionNotes({
             </div>
             <div style={sectionGridStyle}>
               <label className="form-label">
-                Fecha
+                {t("date")}
                 <DateTimePicker
                   date={note.date || undefined}
                   mode="calendarDay"
@@ -66,14 +68,14 @@ export function EvolutionNotes({
                 />
               </label>
               <label className="form-label" style={{ gridColumn: "1 / -1" }}>
-                Nota
+                {t("text")}
                 <textarea
                   className="form-input form-input--textarea"
                   value={note.text}
                   onChange={(e) => updateMember(index, "text", e.target.value)}
                   data-testid={`evolution-note-text-${note.id}`}
                 />
-                <span className="form-input-hint">Se escribe después de la cita.</span>
+                <span className="form-input-hint">{t("textHint")}</span>
               </label>
             </div>
           </div>

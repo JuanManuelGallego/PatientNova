@@ -2,15 +2,17 @@
 
 import { memo } from "react";
 import { ACTION_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 export const WizardStepper = memo(function WizardStepper({
   step,
 }: {
   step: number;
 }) {
+  const t = useTranslations("Reminders.bulk");
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 0 }}>
-      {["Envío", "Pacientes", "Plantilla"].map((s, i) => (
+      {[ t("steps.send"), t("steps.patients"), t("steps.template") ].map((s, i) => (
         <div
           key={s}
           style={{ display: "flex", alignItems: "center", flex: i < 3 ? 1 : 0 }}

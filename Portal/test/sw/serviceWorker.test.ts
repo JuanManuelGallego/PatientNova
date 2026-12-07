@@ -20,7 +20,7 @@ beforeEach(() => {
 describe("service worker", () => {
   it("precaches only the offline page on install", async () => {
     await sw.install();
-    expect(await sw.cacheKeys()).toEqual({ "pn-offline-v1": [ "https://app.test/offline.html" ] });
+    expect(await sw.cacheKeys()).toEqual({ "pn-offline-v2": [ "https://app.test/offline.html" ] });
   });
 
   it("serves the network response for a provider navigation and caches nothing", async () => {
@@ -84,14 +84,14 @@ describe("service worker", () => {
   it("keeps at most 200 static entries, dropping the oldest", async () => {
     sw.fetch.mockImplementation(async () => ok("js"));
     for (let i = 0; i < 201; i++) await sw.dispatchFetch({ url: `https://app.test/_next/static/c${i}.js` });
-    const keys = (await sw.cacheKeys())["pn-static-v1"]!;
+    const keys = (await sw.cacheKeys())["pn-static-v2"]!;
     expect(keys).toHaveLength(200);
     expect(keys).not.toContain("https://app.test/_next/static/c0.js");
   });
 
   it("deletes older pn- caches on activate and keeps others", async () => {
-    for (const n of [ "pn-static-v0", "pn-offline-v0", "other", "pn-static-v1" ]) sw.seedCache(n);
+    for (const n of [ "pn-static-v1", "pn-offline-v1", "other", "pn-static-v2" ]) sw.seedCache(n);
     await sw.activate();
-    expect([ ...sw.stores.keys() ].sort()).toEqual([ "other", "pn-static-v1" ]);
+    expect([ ...sw.stores.keys() ].sort()).toEqual([ "other", "pn-static-v2" ]);
   });
 });

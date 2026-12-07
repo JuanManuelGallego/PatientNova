@@ -9,6 +9,7 @@ import { COMMON_TIMEZONES, timezoneLabel } from "@/src/utils/TimeUtils";
 import { useState } from "react";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { CustomSelect } from "@/src/components/CustomSelect";
+import { DEFAULT_LANGUAGE, LANGUAGE_NAMES, UI_LANGUAGES, type Language } from "@/src/i18n/languages";
 import { SettingsSection } from "./SettingsSection";
 import { useTranslations } from "next-intl";
 
@@ -56,6 +57,7 @@ export function AccountProfile() {
     jobTitle: user?.jobTitle ?? "",
   }));
   const [ timezone, setTimezone ] = useState(user?.timezone ?? "America/Bogota");
+  const [ language, setLanguage ] = useState<Language>(user?.language ?? DEFAULT_LANGUAGE);
   const [ avatar, setAvatar ] = useState<string | null>(user?.avatar ?? null);
 
   const autosave = useAutoSaveProfile();
@@ -97,6 +99,12 @@ export function AccountProfile() {
   function setField<K extends keyof AccountFields>(key: K, value: string) {
     setFields((prev) => ({ ...prev, [ key ]: value }));
     scheduleSave("personal", { [ key ]: value } as Partial<User>);
+  }
+
+  function handleLanguageChange(value: string) {
+    setLanguage(value as Language);
+    scheduleSave("personal", { language: value as Language });
+    autosave.flush();
   }
 
   function handleTimezoneChange(value: string) {
@@ -165,6 +173,16 @@ export function AccountProfile() {
               readOnly
               data-testid="profile-email"
             />
+          </label>
+          <label className="form-label">
+            {t("language")}
+            <CustomSelect
+              value={language}
+              onChange={handleLanguageChange}
+              options={UI_LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_NAMES[ l ] }))}
+              data-testid="profile-language-select"
+            />
+            <span className="form-input-hint">{t("languageHint")}</span>
           </label>
           <label className="form-label">
             {t("timezone")}
