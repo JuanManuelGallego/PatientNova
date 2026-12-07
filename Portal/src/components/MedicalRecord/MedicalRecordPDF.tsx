@@ -1,11 +1,20 @@
 /* eslint-disable jsx-a11y/alt-text */
 import { Document, Image, Page, Text, View, pdf } from "@react-pdf/renderer";
 import { FormValues, Relationship, Sex, RelationshipStatus, SubsystemType, type RecordPatientType } from "@/src/types/MedicalRecord";
+import type { useTranslations } from "next-intl";
 import { type EnumLabels } from "@/src/i18n/enumLabels";
+import type { Language } from "@/src/i18n/languages";
 import { recordLayout, type RecordCard } from "@/src/utils/recordLayout";
 import { fmtCalendarDay, getAge, todayString } from "@/src/utils/TimeUtils";
 import { S } from "@/src/styles/medicalRecordsPDFStyle";
 import { User } from "@/src/types/User";
+
+export interface PdfWords {
+  labels: EnumLabels;
+  t: ReturnType<typeof useTranslations<"Records.pdf">>;
+  records: ReturnType<typeof useTranslations<"Records">>;
+  language: Language;
+}
 
 const val = (v?: string, fallback = "—") => (v?.trim() ? v.trim() : fallback);
 
@@ -25,19 +34,21 @@ function Field({
   last = false,
   underline = false,
   isText = false,
+  empty: emptyText,
 }: {
   label: string;
   value?: string;
   last?: boolean;
   underline?: boolean;
   isText?: boolean;
+  empty: string;
 }) {
   const empty = !value?.trim();
   return (
     <View style={[ S.field, last ? S.fieldLast : {}, underline ? S.fieldUnderline : {} ]}>
       <Text style={isText ? S.fieldTitle : S.fieldLabel}>{label}</Text>
       <Text style={empty ? S.fieldValueEmpty : S.fieldValue}>
-        {empty ? "Sin información" : value}
+        {empty ? emptyText : value}
       </Text>
     </View>
   );
@@ -45,10 +56,12 @@ function Field({
 
 function PageLayout({
   children,
-  user
+  user,
+  t,
 }: {
   children: React.ReactNode;
   user: User | null;
+  t: PdfWords["t"];
 }) {
   return (
     <Page size="A4" style={S.page}>
@@ -56,20 +69,21 @@ function PageLayout({
       <View style={S.footer} fixed>
         <Image src={user?.logo} style={S.headerLogo} />
         <Text style={S.footerText}>
-          Generado el {todayString()} · {AUTHOR}
+          {t("generatedOn", { date: todayString(), author: AUTHOR })}
         </Text>
         <Text
           style={S.footerBrand}
-          render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`}
+          render={({ pageNumber, totalPages }) => t("page", { page: pageNumber, total: totalPages })}
         />
       </View>
     </Page>
   );
 }
 
-function FamilyMembers(form: FormValues, labels: EnumLabels) {
+function FamilyMembers(form: FormValues, { labels, t, records }: PdfWords) {
+  const empty = t("noInfo");
   return !form.familyMembers?.length ? (
-    <Text style={S.emptyText}>No se registraron miembros familiares.</Text>
+    <Text style={S.emptyText}>{t("noFamily")}</Text>
   ) : (
     form.familyMembers.map((member, i) => (
       <View
@@ -78,36 +92,36 @@ function FamilyMembers(form: FormValues, labels: EnumLabels) {
         style={S.memberCard}
       >
         <Text style={S.memberName}>
-          {val(member.name, `Miembro ${i + 1}`)} — {relationshipLabel(labels, member.relationship)}
+          {val(member.name, t("member", { n: i + 1 }))} — {relationshipLabel(labels, member.relationship)}
         </Text>
         <View style={S.row2}>
           <View>
-            <Field label="Sexo" value={sexLabel(labels, member.sex)} last />
+            <Field label={records("sex")} value={sexLabel(labels, member.sex)} last empty={empty} />
           </View>
           <View >
-            <Field label="Edad" value={member.age} last />
+            <Field label={records("age")} value={member.age} last empty={empty} />
           </View>
         </View>
         <View style={S.row2}>
-          <Field label="Descripción de la relación" value={member.relation} last />
+          <Field label={t("relationDescription")} value={member.relation} last empty={empty} />
         </View>
       </View>
     ))
   )
 }
 
-function TemplateValues(card: RecordCard, form: FormValues) {
+function TemplateValues(card: RecordCard, form: FormValues, empty: string) {
   return card.fields.map((field, i, arr) => (
     <View key={field.key}>
-      <Field isText label={field.label} value={form.data[ field.key ]} last={i === arr.length - 1} />
+      <Field isText label={field.label} value={form.data[ field.key ]} last={i === arr.length - 1} empty={empty} />
       <View style={S.divider} />
     </View>
   ));
 }
 
-function EvolutionNotes(form: FormValues) {
+function EvolutionNotes(form: FormValues, t: PdfWords["t"]) {
   return !form.evolutionNotes?.length ? (
-    <Text style={S.emptyText}>No se han registrado notas de evolución.</Text>
+    <Text style={S.emptyText}>{t("noNotes")}</Text>
   ) : (
     [ ...form.evolutionNotes ]
       .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
@@ -117,22 +131,22 @@ function EvolutionNotes(form: FormValues) {
           style={[ S.noteCard, i === arr.length - 1 ? S.noteCardLast : {} ]}
         >
           <Text style={S.noteDate}>
-            Nota de evolución — {note.date ? fmtCalendarDay(note.date) : `#${i + 1}`}
+            {t("note", { label: note.date ? fmtCalendarDay(note.date) : `#${i + 1}` })}
           </Text>
-          <Text style={S.noteText}>{val(note.text, "Sin contenido.")}</Text>
+          <Text style={S.noteText}>{val(note.text, t("noContent"))}</Text>
           {i < arr.length - 1 && <View style={S.divider} />}
         </View>
       ))
   )
 }
 
-function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
+function SubsystemRelationsTable(form: FormValues, { labels, t, records }: PdfWords) {
   const relations = form.subsystemRelations || [];
 
   if (!relations.length) {
     return (
       <Text style={S.emptyText}>
-        No se han registrado relaciones entre subsistemas.
+        {t("noRelations")}
       </Text>
     );
   }
@@ -156,7 +170,7 @@ function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
             paddingBottom: 4,
           }}
         >
-          Funcional
+          {t("functional")}
         </Text>
         <Text
           style={{
@@ -168,7 +182,7 @@ function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
             borderLeft: "1px solid #ddd",
           }}
         >
-          Disfuncional
+          {t("dysfunctional")}
         </Text>
       </View>
 
@@ -189,7 +203,7 @@ function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
             paddingRight: 8,
           }}
         >
-          Subsistema
+          {records("subsystem")}
         </Text>
         <Text
           style={{
@@ -208,7 +222,7 @@ function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
             borderLeft: "1px solid #ddd",
           }}
         >
-          Comunicación
+          {records("communication")}
         </Text>
         <Text
           style={{
@@ -219,7 +233,7 @@ function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
             borderLeft: "1px solid #ddd",
           }}
         >
-          Jerarquía
+          {records("hierarchy")}
         </Text>
         <Text
           style={{
@@ -230,7 +244,7 @@ function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
             borderLeft: "1px solid #ddd",
           }}
         >
-          Límites
+          {records("limits")}
         </Text>
       </View>
 
@@ -293,32 +307,34 @@ function SubsystemRelationsTable(form: FormValues, labels: EnumLabels) {
   );
 }
 
-function Identity(form: FormValues, labels: EnumLabels) {
+function Identity(form: FormValues, { labels, t, records }: PdfWords) {
+  const empty = t("noInfo");
   return (
     <>
       <View style={S.row2}>
         <View style={S.col}>
-          <Field label="Nombre completo" value={form.name} />
+          <Field label={records("fullName")} value={form.name} empty={empty} />
         </View>
         <View style={S.col}>
-          <Field label="Documento nacional" value={form.nationalId || "—"} />
+          <Field label={t("nationalId")} value={form.nationalId || "—"} empty={empty} />
         </View>
         <View style={S.col}>
-          <Field label="Sexo" value={sexLabel(labels, form.sex)} />
+          <Field label={records("sex")} value={sexLabel(labels, form.sex)} empty={empty} />
         </View>
       </View>
       <View style={S.row2}>
         <View style={S.col}>
           <Field
-            label="Fecha de nacimiento"
+            label={records("birthDate")}
             value={form.birthDate ? fmtCalendarDay(form.birthDate) : "—"}
+            empty={empty}
           />
         </View>
         <View style={S.col}>
-          <Field label="Edad" value={form.birthDate ? String(getAge(form.birthDate) ?? "—") : "—"} />
+          <Field label={records("age")} value={form.birthDate ? String(getAge(form.birthDate) ?? "—") : "—"} empty={empty} />
         </View>
         <View style={S.col}>
-          <Field label="Lugar de nacimiento" value={form.birthPlace || "—"} />
+          <Field label={records("birthPlace")} value={form.birthPlace || "—"} empty={empty} />
         </View>
       </View>
       <View style={S.divider} />
@@ -326,38 +342,43 @@ function Identity(form: FormValues, labels: EnumLabels) {
   );
 }
 
-export function MedicalRecordPDF({ form, type, user, labels }: { form: FormValues; type: RecordPatientType; user: User | null; labels: EnumLabels }) {
-  const cards = recordLayout(type.template, { familyMembers: type.familyMembersEnabled, subsystemRelations: type.subsystemRelationsEnabled });
+export function MedicalRecordPDF({ form, type, user, words }: { form: FormValues; type: RecordPatientType; user: User | null; words: PdfWords }) {
+  const { t, records } = words;
+  const cards = recordLayout(type.template, {
+    familyMembers: type.familyMembersEnabled,
+    subsystemRelations: type.subsystemRelationsEnabled,
+    words: { general: records("generalTitle"), family: records("familyTitle") },
+  });
   return (
     <Document
-      title={`Historia Clínica — ${val(form.name, "Paciente")}`}
+      title={t("documentTitle", { name: val(form.name, t("patient")) })}
       author={AUTHOR}
       creator={AUTHOR}
-      subject="Historia clínica"
-      language="es"
+      subject={t("title")}
+      language={words.language}
     >
-      <PageLayout user={user}>
+      <PageLayout user={user} t={t}>
         <View style={S.headerTop}>
-          <Text style={S.headerTitle}>Historia clínica</Text>
+          <Text style={S.headerTitle}>{t("title")}</Text>
           <Image src={user?.altLogo} style={S.headerLogo} />
         </View>
         {cards.map((card, i) => (
           <View key={`${i}-${card.title}`}>
             <Text style={S.fieldTitle}>{card.title}</Text>
-            {card.identity && Identity(form, labels)}
-            {card.familyTable && FamilyMembers(form, labels)}
-            {TemplateValues(card, form)}
+            {card.identity && Identity(form, words)}
+            {card.familyTable && FamilyMembers(form, words)}
+            {TemplateValues(card, form, t("noInfo"))}
             {card.subsystemTable && (
               <View style={{ marginTop: 12 }}>
-                <Text style={S.fieldTitle}>Relación entre subsistemas</Text>
-                {SubsystemRelationsTable(form, labels)}
+                <Text style={S.fieldTitle}>{records("subsystemRelations")}</Text>
+                {SubsystemRelationsTable(form, words)}
               </View>
             )}
           </View>
         ))}
         <View>
-          <Text style={S.fieldTitle}>Notas de evolución</Text>
-          {EvolutionNotes(form)}
+          <Text style={S.fieldTitle}>{records("notes.title")}</Text>
+          {EvolutionNotes(form, t)}
         </View>
       </PageLayout>
     </Document>
@@ -368,8 +389,8 @@ export async function renderMedicalRecordPdf(
   user: User | null,
   form: FormValues,
   type: RecordPatientType,
-  labels: EnumLabels,
+  words: PdfWords,
 ): Promise<{ blob: Blob; filename: string }> {
-  const blob = await pdf(<MedicalRecordPDF form={form} type={type} user={user} labels={labels} />).toBlob();
-  return { blob, filename: `Historia Clínica — ${form.nationalId || "paciente"}.pdf` };
+  const blob = await pdf(<MedicalRecordPDF form={form} type={type} user={user} words={words} />).toBlob();
+  return { blob, filename: words.t("filename", { id: form.nationalId || words.t("filePatient") }) };
 }

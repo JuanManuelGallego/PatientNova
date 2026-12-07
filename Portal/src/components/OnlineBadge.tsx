@@ -1,4 +1,7 @@
-export function OnlineBadge({ testId, label = "En línea" }: { testId: string; label?: string }) {
+import { useTranslations } from "next-intl";
+
+export function OnlineBadge({ testId, label }: { testId: string; label?: string }) {
+  const t = useTranslations("Widgets");
   return (
     <span
       style={{
@@ -13,7 +16,7 @@ export function OnlineBadge({ testId, label = "En línea" }: { testId: string; l
       }}
       data-testid={testId}
     >
-      {label}
+      {label ?? t("online")}
     </span>
   );
 }

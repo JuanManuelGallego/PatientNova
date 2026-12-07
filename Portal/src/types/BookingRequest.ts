@@ -53,10 +53,3 @@ export interface ApproveBookingRequestBody {
     restorePatientId?: string;
 }
 
-export const REQUEST_STATUS_LABELS: Record<BookingRequestStatus, string> = {
-    PENDING: "Pendiente",
-    APPROVED: "Aprobada",
-    REJECTED: "Rechazada",
-    EXPIRED: "Vencida",
-    CANCELLED: "Cancelada por el paciente",
-};

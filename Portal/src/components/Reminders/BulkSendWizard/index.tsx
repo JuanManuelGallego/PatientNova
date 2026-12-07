@@ -11,8 +11,10 @@ import { WizardStepper } from "./WizardStepper";
 import { StepChannel } from "./StepChannel";
 import { StepPatients } from "./StepPatients";
 import { StepTemplate } from "./StepTemplate";
+import { useTranslations } from "next-intl";
 
 export function BulkSendWizard({ patients }: { patients: Patient[] }) {
+  const t = useTranslations("Reminders.bulk");
   const templates = useTwilioTemplates();
   const { bulkSend } = useBulkSend();
   const router = useRouter();
@@ -65,7 +67,7 @@ export function BulkSendWizard({ patients }: { patients: Patient[] }) {
       });
       router.push("/reminders");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error al enviar");
+      setError(e instanceof Error ? e.message : t("sendFailed"));
       setSending(false);
     }
   }, [
@@ -77,6 +79,7 @@ export function BulkSendWizard({ patients }: { patients: Patient[] }) {
     bulkSend,
     router,
     templates,
+    t,
   ]);
 
   return (

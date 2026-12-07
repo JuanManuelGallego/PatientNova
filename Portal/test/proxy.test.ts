@@ -67,9 +67,48 @@ describe("installing the app", () => {
     "/icons/icon-maskable-512.png",
     "/apple-icon.png",
   ])("%s is served to anonymous requests (the browser fetches it without the session cookie)", (path) => {
-    expect(config.matcher.some((m) => path.startsWith(m.replace("/:path*", "")))).toBe(false);
+    expect(config.matcher.some((m) => (m === "/" ? path === "/" : path.startsWith(m.replace("/:path*", ""))))).toBe(false);
     const response = proxy(new NextRequest(`https://patientnova.net${path}`));
     expect(response.headers.get("location")).toBeNull();
     expect(response.status).toBe(200);
+  });
+});
+
+describe("localized marketing pages", () => {
+  const request = (path: string, headers: Record<string, string> = {}) =>
+    proxy(new NextRequest(`https://patientnova.net${path}`, { headers }));
+
+  it("keeps a Spanish page at its unprefixed URL for a Spanish or unknown browser", () => {
+    for (const headers of [ {}, { "accept-language": "es-CO,es;q=0.9" } ] as Record<string, string>[]) {
+      const response = request("/recordatorios", headers);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toMatch(/\/es\/recordatorios$/);
+    }
+  });
+
+  it("sends an English browser from the Spanish URL to the English page", () => {
+    const response = request("/recordatorios", { "accept-language": "en-US,en;q=0.9" });
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/en/reminders");
+  });
+
+  it("lets the language cookie win over the browser", () => {
+    const response = request("/recordatorios", { "accept-language": "en-US", cookie: "NEXT_LOCALE=es" });
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("serves the French slug from the page's file and names every version in a Link header", () => {
+    const response = request("/fr/rappels");
+    expect(response.headers.get("x-middleware-rewrite")).toMatch(/\/fr\/recordatorios$/);
+    expect(response.headers.get("link")).toContain('hreflang="en"');
+  });
+
+  it("drops the Spanish prefix", () => {
+    expect(new URL(request("/es/recordatorios").headers.get("location")!).pathname).toBe("/recordatorios");
+  });
+
+  it("leaves the provider app, booking pages and preview images to their own rules", () => {
+    expect(new URL(request("/reminders").headers.get("location")!).pathname).toBe("/login");
+    expect(request("/en/opengraph-image").headers.get("x-middleware-rewrite")).toBeNull();
+    expect(request("/book/dra-ana", { "accept-language": "en" }).headers.get("location")).toBeNull();
   });
 });

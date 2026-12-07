@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SaveStatus } from "@/src/components/Info/SaveStatusIndicator";
-import { ERR_SAVE } from "@/src/constants/ui";
+import { useTranslations } from "next-intl";
 
 export const AUTO_SAVE_DEBOUNCE_MS = 1000;
 const SAVE_STATUS_CLEAR_MS = 3000;
@@ -17,6 +17,7 @@ export function useDebouncedSave<T>(
     save: (value: T) => Promise<unknown>,
     { initial, delay = AUTO_SAVE_DEBOUNCE_MS, dedupe = true }: Options<T> = {},
 ) {
+    const tCommon = useTranslations("Common");
     const [ status, setStatus ] = useState<SaveStatus>("idle");
     const [ saving, setSaving ] = useState(false);
     const [ error, setError ] = useState<string | null>(null);
@@ -50,7 +51,7 @@ export function useDebouncedSave<T>(
             } catch (err) {
                 if (key !== undefined && committed.current === key) committed.current = undefined;
                 if (!mounted.current) return;
-                setError(err instanceof Error ? err.message : ERR_SAVE);
+                setError(err instanceof Error ? err.message : tCommon("saveError"));
                 setStatus("error");
             } finally {
                 inFlight.current -= 1;
@@ -61,7 +62,7 @@ export function useDebouncedSave<T>(
                 }
             }
         });
-    }, [ dedupe ]);
+    }, [ dedupe, tCommon ]);
 
     const cancel = useCallback(() => {
         clearTimeout(timer.current);

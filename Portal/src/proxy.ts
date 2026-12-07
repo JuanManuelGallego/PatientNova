@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import createMiddleware from "next-intl/middleware";
+import { isLocalizedPath, routing } from "@/src/i18n/routing";
+
+const handleI18nRouting = createMiddleware(routing);
 
 export const PROTECTED_PATHS = [
   "/dashboard",
@@ -15,6 +19,9 @@ export const PROTECTED_PATHS = [
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // A page's preview image is served as is; the page itself chooses which one it links.
+  if (isLocalizedPath(pathname) && !pathname.endsWith("/opengraph-image")) return handleI18nRouting(req);
 
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
   if (!isProtected) return NextResponse.next();
@@ -44,5 +51,15 @@ export const config = {
     "/requests/:path*",
     "/activity/:path*",
     "/admin/users/:path*",
+    "/",
+    "/(es|en|fr)",
+    "/(es|en|fr)/:path*",
+    "/reserva-en-linea",
+    "/recordatorios",
+    "/historia-clinica",
+    "/preguntas-frecuentes",
+    "/privacy-policy",
+    "/terms-of-service",
+    "/patient-terms",
   ],
 };

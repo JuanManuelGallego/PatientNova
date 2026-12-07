@@ -45,6 +45,7 @@ const lenientFormats = (format: string) => [ format, format.replace("DD", "D").r
 
 export function PickerField(props: PickerFieldProps) {
     const t = useTranslations("Pickers");
+    const tCommon = useTranslations("Common");
     const {
         value, onChange, today, format: formatProp, placeholder, title, disabledDate, minMonth, maxMonth, initialMonth, years,
         allowClear = false, disabled, invalid, ariaLabel, popupContainer, testId, className, style,
@@ -114,7 +115,7 @@ export function PickerField(props: PickerFieldProps) {
 
     const sheet = open && (
         <Sheet title={title} onClose={() => setOpen(false)} stacked size="compact"
-            footer={<button type="button" className="btn-secondary" onClick={() => setOpen(false)}>Cancelar</button>}
+            footer={<button type="button" className="btn-secondary" onClick={() => setOpen(false)}>{tCommon("cancel")}</button>}
             testId={testId ? `${testId}-sheet` : undefined}>
             <div className={styles.sheetBody}>
                 <MonthGrid
@@ -165,7 +166,7 @@ export function PickerField(props: PickerFieldProps) {
                 />
                 <span id={hintId} hidden>Formato {hint}</span>
                 {allowClear && value && !disabled && (
-                    <button type="button" className={`${styles.clear} ${styles.clearBeside}`} aria-label="Borrar"
+                    <button type="button" className={`${styles.clear} ${styles.clearBeside}`} aria-label={tCommon("clear")}
                         onClick={() => onChange(null)}>
                         <X size={16} aria-hidden="true" />
                     </button>
@@ -201,7 +202,7 @@ export function PickerField(props: PickerFieldProps) {
                 {!(allowClear && value) && <CalendarDays size={16} aria-hidden="true" className={styles.triggerIcon} />}
             </button>
             {allowClear && value && !disabled && (
-                <button type="button" className={styles.clear} aria-label="Borrar" onClick={() => onChange(null)}>
+                <button type="button" className={styles.clear} aria-label={tCommon("clear")} onClick={() => onChange(null)}>
                     <X size={16} aria-hidden="true" />
                 </button>
             )}

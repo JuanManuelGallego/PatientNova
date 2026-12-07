@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { OAuthCompletionResult } from "@/src/types/Google";
 import { assignLocation } from "@/src/utils/browserNavigation";
 import { isStandaloneDisplay } from "@/src/utils/standalone";
+import { useTranslations } from "next-intl";
 
 export const OAUTH_REDIRECT_KEY = "patientnova-google-oauth-redirect";
 export const OAUTH_POPUP_CHANNEL_KEY = "patientnova-google-oauth-channel";
@@ -13,6 +14,7 @@ const POPUP_FEATURES = "width=600,height=700";
 export function useGoogleOAuthPopup(
   onComplete: (result: OAuthCompletionResult) => void | Promise<void>,
 ) {
+  const t = useTranslations("GoogleOAuth");
   const popupRef = useRef<Window | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const processedRef = useRef(false);
@@ -66,7 +68,7 @@ export function useGoogleOAuthPopup(
       } catch (cause) {
         try { sessionStorage.removeItem(OAUTH_REDIRECT_KEY); } catch {}
         setWaiting(false);
-        setError(cause instanceof Error ? cause.message : "No se pudo iniciar la conexión con Google.");
+        setError(cause instanceof Error ? cause.message : t("startFailed"));
         return false;
       }
     }
@@ -74,7 +76,7 @@ export function useGoogleOAuthPopup(
     // Open synchronously from the click so browser popup blockers do not reject it.
     const popup = window.open("", "google_oauth", POPUP_FEATURES);
     if (!popup) {
-      setError("No se pudo abrir la ventana de Google. Permite ventanas emergentes o conecta tu cuenta desde Configuración.");
+      setError(t("popupBlocked"));
       return false;
     }
 
@@ -95,17 +97,17 @@ export function useGoogleOAuthPopup(
       if (popup.closed) {
         popupRef.current = null;
         setWaiting(false);
-        setError("La ventana de Google se cerró. Conecta tu cuenta desde Configuración e inténtalo de nuevo.");
+        setError(t("popupClosed"));
         return false;
       }
       popup.location.href = authUrl;
       return true;
     } catch (cause) {
       closePopup();
-      setError(cause instanceof Error ? cause.message : "No se pudo iniciar la conexión con Google.");
+      setError(cause instanceof Error ? cause.message : t("startFailed"));
       return false;
     }
-  }, [ closePopup, completeOAuth ]);
+  }, [ closePopup, completeOAuth, t ]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -121,7 +123,7 @@ export function useGoogleOAuthPopup(
       if (popup?.closed && !processedRef.current && (!channelRef.current || document.hasFocus())) {
         popupRef.current = null;
         setWaiting(false);
-        setError("La ventana de Google se cerró. Conecta tu cuenta desde Configuración e inténtalo de nuevo.");
+        setError(t("popupClosed"));
       }
     }, 500);
 
@@ -134,7 +136,7 @@ export function useGoogleOAuthPopup(
       popupRef.current = null;
       if (popup && !popup.closed) popup.close();
     };
-  }, [ completeOAuth ]);
+  }, [ completeOAuth, t ]);
 
   return { openOAuth, mode, waiting, error, clearError: () => setError(null) };
 }

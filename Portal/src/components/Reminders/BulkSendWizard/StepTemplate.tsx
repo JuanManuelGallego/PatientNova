@@ -12,6 +12,7 @@ import { CustomSelect } from "@/src/components/CustomSelect";
 import { RequiredField } from "@/src/components/Info/Required";
 import { STATUS_ICONS } from "@/src/config/icons";
 import { StepTemplateProps } from "./types";
+import { useTranslations } from "next-intl";
 
 function buildPreview(
   template: TwilioTemplate,
@@ -39,6 +40,7 @@ export const StepTemplate = memo(function StepTemplate({
   onBack,
   onSend,
 }: StepTemplateProps) {
+  const t = useTranslations("Reminders.bulk");
   const templates = useTwilioTemplates();
   const template = templates[selectedTemplate];
 
@@ -75,10 +77,10 @@ export const StepTemplate = memo(function StepTemplate({
       ) : (
         <>
           <label className="form-label">
-            <RequiredField label="Plantilla" />
+            <RequiredField label={t("template")} />
             <CustomSelect
               value={selectedTemplate}
-              placeholder="Seleccionar plantilla…"
+              placeholder={t("pickTemplate")}
               options={BULK_TEMPLATE_KEYS.map((key) => ({
                 value: key,
                 label: templates[key]!.label,
@@ -92,7 +94,7 @@ export const StepTemplate = memo(function StepTemplate({
               {sharedVars.length > 0 && (
                 <div>
                   <div className="channel-section-label">
-                    Variables compartidas
+                    {t("sharedVariables")}
                   </div>
                   <div className="form-grid-2">
                     {sharedVars.map((v) => (
@@ -116,7 +118,7 @@ export const StepTemplate = memo(function StepTemplate({
               )}
 
               <label className="form-label">
-                Vista previa del mensaje
+                {t("preview")}
                 <textarea
                   disabled
                   className="form-input form-input--textarea"
@@ -141,7 +143,7 @@ export const StepTemplate = memo(function StepTemplate({
         }}
       >
         <button onClick={onBack} className="btn-secondary" data-testid="bulk-send-back-button">
-          Atrás
+          {t("back")}
         </button>
         <button
           onClick={onSend}
@@ -162,10 +164,10 @@ export const StepTemplate = memo(function StepTemplate({
                   display: "inline-block",
                 }}
               />
-              Enviando…
+              {t("sending")}
             </>
           ) : (
-            `${sendMode === ReminderMode.IMMEDIATE ? "Enviar" : "Programar"} a ${recipientCount} pacientes`
+            t("sendTo", { mode: sendMode === ReminderMode.IMMEDIATE ? "now" : "later", count: recipientCount })
           )}
         </button>
       </div>

@@ -18,25 +18,17 @@ import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { fmtDateTime, fmtRelative, todayString } from "@/src/utils/TimeUtils";
 import { PAGE_SIZE } from "@/src/utils/listQuery";
 import type { BookingRequestTab } from "@/src/types/BookingRequest";
+import { useTranslations } from "next-intl";
 
-const TABS: { key: BookingRequestTab; label: string }[] = [
-  { key: "pending", label: "Pendientes" },
-  { key: "resolved", label: "Resueltas" },
-  { key: "expired", label: "Vencidas" },
-];
-
-const EMPTY: Record<BookingRequestTab, { title: string; sub: string }> = {
-  pending: { title: "No hay solicitudes pendientes", sub: "Cuando un paciente solicite una cita en línea, aparecerá aquí." },
-  resolved: { title: "Aún no hay solicitudes resueltas", sub: "Las solicitudes aprobadas, rechazadas o canceladas aparecen aquí." },
-  expired: { title: "No hay solicitudes vencidas", sub: "Las solicitudes que nadie respondió a tiempo aparecen aquí." },
-};
+const TAB_KEYS: BookingRequestTab[] = [ "pending", "resolved", "expired" ];
 
 function RequestsPageContent() {
+  const t = useTranslations("Requests");
   const timezone = useDisplayTimezone();
   const { refetch: refetchCount } = usePendingRequests();
   const [ tab, setTab ] = useQueryState(
     "tab",
-    parseAsStringEnum<BookingRequestTab>(TABS.map((t) => t.key)).withDefault("pending"),
+    parseAsStringEnum<BookingRequestTab>(TAB_KEYS).withDefault("pending"),
   );
   const [ page, setPage ] = useState(1);
   const [ openId, setOpenId ] = useState<string | null>(null);
@@ -50,29 +42,29 @@ function RequestsPageContent() {
   };
 
   const columns = useMemo<ColumnDef[]>(() => [
-    { label: "Paciente" },
-    { label: "Cita solicitada" },
-    { label: "Tipo y lugar" },
-    ...(tab === "resolved" ? [ { label: "Estado" } ] : []),
+    { label: t("patient") },
+    { label: t("requested") },
+    { label: t("typeAndPlace") },
+    ...(tab === "resolved" ? [ { label: t("status") } ] : []),
     tab === "pending"
-      ? { label: "Vence en" }
-      : { label: tab === "resolved" ? "Resuelta" : "Venció", priority: "secondary" as const },
-  ], [ tab ]);
+      ? { label: t("expiresIn") }
+      : { label: tab === "resolved" ? t("resolved") : t("expired"), priority: "secondary" as const },
+  ], [ tab, t ]);
 
   return (
     <>
       <PageLayout>
         <PageHeader
-          title="Solicitudes"
+          title={t("title")}
           subtitle={todayString(timezone)}
           actions={
-            <button onClick={refresh} className="btn-secondary" aria-label="Actualizar" data-testid="requests-refresh">
+            <button onClick={refresh} className="btn-secondary" aria-label={t("refresh")} data-testid="requests-refresh">
               <RefreshCw size={16} />
             </button>
           }
         />
         <TabNav
-          items={TABS}
+          items={TAB_KEYS.map((key) => ({ key, label: t(`tabs.${key}`) }))}
           active={tab}
           onSelect={(key) => { void setTab(key as BookingRequestTab); setPage(1); }}
           testIdPrefix="requests-tab"
@@ -84,14 +76,14 @@ function RequestsPageContent() {
           loading={loading}
           skeletonCount={4}
           testId="requests-table"
-          emptyState={error ? undefined : <EmptyState icon={Inbox} {...EMPTY[ tab ]} />}
+          emptyState={error ? undefined : <EmptyState icon={Inbox} title={t(`empty.${tab}`)} sub={t(`empty.${tab}Sub`)} />}
           renderRow={(r) => (
             <tr key={r.id} className="table-row" onClick={() => setOpenId(r.id)} data-testid={`request-row-${r.id}`}>
               <td className="td">
                 <div className="td-name__primary">{r.name} {r.lastName}</div>
                 <div className="td-name__secondary">
                   {r.email ?? r.verifiedPhone}
-                  {r.kind === "REVIEW" && <> (paciente inactivo o eliminado)</>}
+                  {r.kind === "REVIEW" && t("reviewSuffix")}
                 </div>
               </td>
               <td className="td td--date">{fmtDateTime(r.startAt, timezone)}</td>
@@ -121,12 +113,12 @@ function RequestsPageContent() {
               lines={[
                 <span key="when" className="data-card__emph">{fmtDateTime(r.startAt, timezone)}</span>,
                 <span key="type">{r.type.name} · {r.location.name}</span>,
-                <span key="received">Recibida {fmtDateTime(r.createdAt, timezone)}</span>,
+                <span key="received">{t("received", { date: fmtDateTime(r.createdAt, timezone) })}</span>,
                 tab === "pending"
-                  ? <span key="end">Vence: {fmtRelative(r.holdExpiresAt)}</span>
-                  : <span key="end">{tab === "resolved" ? "Resuelta" : "Venció"} {fmtDateTime(r.resolvedAt ?? r.holdExpiresAt, timezone)}</span>,
+                  ? <span key="end">{t("expiresWhen", { when: fmtRelative(r.holdExpiresAt) })}</span>
+                  : <span key="end">{tab === "resolved" ? t("resolved") : t("expired")} {fmtDateTime(r.resolvedAt ?? r.holdExpiresAt, timezone)}</span>,
               ]}
-              badges={r.kind === "REVIEW" ? <span className="pill">Paciente inactivo o eliminado</span> : undefined}
+              badges={r.kind === "REVIEW" ? <span className="pill">{t("reviewBadge")}</span> : undefined}
             />
           )}
           footer={
@@ -135,7 +127,7 @@ function RequestsPageContent() {
               total={total}
               totalPages={totalPages}
               pageSize={PAGE_SIZE}
-              label="solicitudes"
+              label={t("countLabel")}
               onPageChange={setPage}
             />
           }

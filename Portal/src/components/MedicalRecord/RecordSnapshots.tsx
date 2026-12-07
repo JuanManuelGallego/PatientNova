@@ -5,8 +5,9 @@ import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { SELECT_ICONS } from "@/src/config/icons";
 import { MedicalRecordCard } from "./MedicalRecordCard";
 import { ReadOnlyValues, type ReadOnlyValue } from "./ReadOnlyValues";
+import { useTranslations } from "next-intl";
 
-function snapshotValues({ template, data }: RecordSnapshot): { title: string; items: ReadOnlyValue[] }[] {
+function snapshotValues({ template, data }: RecordSnapshot, others: string): { title: string; items: ReadOnlyValue[] }[] {
   const known = new Set<string>();
   const groups = template.sections.map((section) => ({
     title: section.title,
@@ -16,10 +17,11 @@ function snapshotValues({ template, data }: RecordSnapshot): { title: string; it
     }),
   }));
   const unknown = Object.keys(data).filter((k) => !known.has(k) && data[ k ]).sort().map((k) => ({ key: k, label: k, value: data[ k ]! }));
-  return [ ...groups, { title: "Otros", items: unknown } ].filter((g) => g.items.length > 0);
+  return [ ...groups, { title: others, items: unknown } ].filter((g) => g.items.length > 0);
 }
 
 function SnapshotEntry({ snapshot }: { snapshot: RecordSnapshot }) {
+  const t = useTranslations("Records");
   const timezone = useDisplayTimezone();
   const [ open, setOpen ] = useState(false);
   const Chevron = SELECT_ICONS.chevronDown;
@@ -32,12 +34,12 @@ function SnapshotEntry({ snapshot }: { snapshot: RecordSnapshot }) {
         onClick={() => setOpen((v) => !v)}
         style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", justifyContent: "space-between" }}
       >
-        <span>{snapshot.patientTypeName} · archivada el {fmtDate(snapshot.createdAt, timezone)}</span>
+        <span>{t("archivedOn", { type: snapshot.patientTypeName, date: fmtDate(snapshot.createdAt, timezone) })}</span>
         <Chevron size={16} style={{ transform: open ? "rotate(180deg)" : undefined }} aria-hidden />
       </button>
       {open && (
         <div style={{ display: "grid", gap: 20, padding: "16px 0 4px" }}>
-          {snapshotValues(snapshot).map((group, i) => (
+          {snapshotValues(snapshot, t("others")).map((group, i) => (
             <section key={i}>
               <h3 style={{ fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>{group.title}</h3>
               <ReadOnlyValues items={group.items} />
@@ -50,11 +52,12 @@ function SnapshotEntry({ snapshot }: { snapshot: RecordSnapshot }) {
 }
 
 export function RecordSnapshots({ snapshots }: { snapshots: RecordSnapshot[] }) {
+  const t = useTranslations("Records");
   if (snapshots.length === 0) return null;
   return (
-    <MedicalRecordCard title="Historias archivadas">
+    <MedicalRecordCard title={t("archived")}>
       <p className="dash-empty__text" style={{ marginTop: -8, marginBottom: 12 }}>
-        Datos guardados antes de cambiar el tipo de paciente. Solo lectura.
+        {t("archivedHint")}
       </p>
       <div style={{ display: "grid", gap: 12 }}>
         {snapshots.map((s) => <SnapshotEntry key={s.id} snapshot={s} />)}

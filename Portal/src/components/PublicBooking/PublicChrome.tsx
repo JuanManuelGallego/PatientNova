@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import styles from "./PublicChrome.module.css";
 
 const LEGAL_LINK_TARGET = { target: "_blank", rel: "noopener noreferrer" } as const;
@@ -15,9 +16,9 @@ export function PublicFooter() {
                 </div>
                 <nav aria-label="Legal y soporte">
                     <ul className={styles.footerLinks}>
-                        <li><a href="/privacy-policy" {...LEGAL_LINK_TARGET}>Política de privacidad</a></li>
-                        <li><a href="/patient-terms" {...LEGAL_LINK_TARGET}>Condiciones del portal</a></li>
-                        <li><a href="/terms-of-service" {...LEGAL_LINK_TARGET}>Términos para profesionales</a></li>
+                        <li><Link href="/privacy-policy" {...LEGAL_LINK_TARGET}>Política de privacidad</Link></li>
+                        <li><Link href="/patient-terms" {...LEGAL_LINK_TARGET}>Condiciones del portal</Link></li>
+                        <li><Link href="/terms-of-service" {...LEGAL_LINK_TARGET}>Términos para profesionales</Link></li>
                         <li><a href="mailto:support@patientnova.net">Soporte</a></li>
                     </ul>
                 </nav>

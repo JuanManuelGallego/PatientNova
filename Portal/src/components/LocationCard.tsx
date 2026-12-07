@@ -1,6 +1,7 @@
 import { AppointmentLocation } from "@/src/types/Appointment";
 import { ACTION_ICONS, DETAIL_ICONS } from "@/src/config/icons";
 import { OnlineBadge } from "@/src/components/OnlineBadge";
+import { useTranslations } from "next-intl";
 
 export function LocationCard({
   loc,
@@ -11,6 +12,7 @@ export function LocationCard({
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
+  const t = useTranslations("Widgets");
   return (
     <div
       className="location-card"
@@ -55,7 +57,7 @@ export function LocationCard({
                   flexShrink: 0,
                 }}
               >
-                Virtual
+                {t("virtual")}
               </span>
             )}
             {loc.bookableOnline && <OnlineBadge testId={`location-online-badge-${loc.id}`} />}
@@ -82,14 +84,14 @@ export function LocationCard({
           )}
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-          <button className="btn-action-edit" onClick={onEdit} title="Editar" data-testid={`location-edit-button-${loc.id}`}>
+          <button className="btn-action-edit" onClick={onEdit} title={t("edit")} data-testid={`location-edit-button-${loc.id}`}>
             <ACTION_ICONS.edit size={14} /> Editar
           </button>
           <button
             className="btn-action-delete"
             onClick={onDelete}
-            title="Eliminar"
-            aria-label={`Eliminar consultorio ${loc.name}`}
+            title={t("delete")}
+            aria-label={t("deleteLocation", { name: loc.name })}
             data-testid={`location-delete-button-${loc.id}`}
           >
             <ACTION_ICONS.delete size={14} aria-hidden="true" />

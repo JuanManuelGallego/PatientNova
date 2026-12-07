@@ -7,6 +7,10 @@ import { ApiClientError } from "@/src/api/base/apiClients";
 import { FocusTrapProvider } from "@/src/hooks/useFocusTrap";
 import type { PatientType } from "@/src/types/PatientType";
 import { toDraft } from "@/src/utils/templateDraft";
+import { createTranslator } from "next-intl";
+import messages from "@/messages/es.json";
+
+const tEditor = createTranslator({ locale: "es", messages, namespace: "TemplateEditor" });
 
 const push = vi.fn();
 const saveTemplate = vi.fn();
@@ -215,7 +219,7 @@ describe("template drag announcements", () => {
   const motivo = item("dnd-field-motivo", { type: "field", sectionId: draft[ 0 ]!.id, fieldId: "field-motivo" });
 
   it("say in Spanish what was taken, where it would land and where it was dropped", () => {
-    const announce = templateAnnouncements(draft, { moved: false });
+    const announce = templateAnnouncements(draft, { moved: false }, tEditor);
     expect(announce.onDragStart({ active: objetivo })).toBe("Tomaste el campo «Objetivo», posición 1 de 1 en la sección «Antecedentes».");
     expect(announce.onDragOver!({ active: objetivo, over: motivo })).toBe("Moviendo el campo «Objetivo»: posición 1 de 1 en la sección «Datos generales».");
     expect(announce.onDragEnd!({ active: objetivo, over: null })).toBe("Soltaste el campo «Objetivo» sin moverlo.");
@@ -225,11 +229,11 @@ describe("template drag announcements", () => {
 
   it("keep the pickup message while the item is still over itself, but not once it has moved", () => {
     const session = { moved: false };
-    const announce = templateAnnouncements(draft, session);
+    const announce = templateAnnouncements(draft, session, tEditor);
     announce.onDragStart({ active: objetivo });
     expect(announce.onDragOver!({ active: objetivo, over: objetivo })).toBeUndefined();
     announce.onDragOver!({ active: objetivo, over: motivo });
-    expect(templateAnnouncements(draft, session).onDragOver!({ active: objetivo, over: objetivo }))
+    expect(templateAnnouncements(draft, session, tEditor).onDragOver!({ active: objetivo, over: objetivo }))
       .toBe("Moviendo el campo «Objetivo»: posición 1 de 1 en la sección «Antecedentes».");
   });
 });

@@ -1,6 +1,6 @@
 import { ACTION_ICONS } from "@/src/config/icons";
 import { ImageFormat } from "@/src/utils/AvatarHelper";
-import { readAndResizeImage } from "@/src/utils/imageUpload";
+import { ImageUploadError, readAndResizeImage } from "@/src/utils/imageUpload";
 import Image from "next/image";
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
@@ -49,12 +49,13 @@ export function ImageField({
         await readAndResizeImage(file, {
           maxSide,
           format: outputFormat,
-          sizeErrorMessage,
         }),
       );
       onError?.( "");
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : t("Widgets.imageError"));
+      onError?.(err instanceof ImageUploadError
+        ? err.kind === "tooLarge" ? sizeErrorMessage ?? t("Widgets.imageTooLarge") : t("Widgets.notImage")
+        : t("Widgets.imageError"));
     }
   }
 

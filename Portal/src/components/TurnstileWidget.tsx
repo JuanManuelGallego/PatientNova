@@ -2,6 +2,8 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { TURNSTILE_ORIGIN } from "@/src/config/securityHeaders";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/src/i18n/LanguageProvider";
 
 const SCRIPT_SRC = `${TURNSTILE_ORIGIN}/turnstile/v0/api.js?render=explicit`;
 const DEFAULT_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
@@ -49,6 +51,8 @@ interface TurnstileWidgetProps {
 }
 
 export function TurnstileWidget({ action, onToken, onError, siteKey = DEFAULT_SITE_KEY, ref }: TurnstileWidgetProps) {
+    const language = useLanguage();
+    const t = useTranslations("Widgets");
     const containerRef = useRef<HTMLDivElement>(null);
     const widgetIdRef = useRef<string | null>(null);
     const onTokenRef = useRef(onToken);
@@ -81,7 +85,7 @@ export function TurnstileWidget({ action, onToken, onError, siteKey = DEFAULT_SI
                 widgetIdRef.current = turnstile.render(containerRef.current, {
                     sitekey: siteKey,
                     action,
-                    language: "es",
+                    language,
                     appearance: "interaction-only",
                     callback: (token: string) => {
                         setFailed(false);
@@ -105,14 +109,14 @@ export function TurnstileWidget({ action, onToken, onError, siteKey = DEFAULT_SI
             if (widgetIdRef.current && window.turnstile) window.turnstile.remove(widgetIdRef.current);
             widgetIdRef.current = null;
         };
-    }, [ siteKey, action ]);
+    }, [ siteKey, action, language ]);
 
     return (
         <div>
             <div ref={containerRef} data-testid="turnstile-container" />
             {(failed || !siteKey) && (
                 <p role="alert" className="error-inline">
-                    No pudimos verificar que eres una persona. Recarga la página e inténtalo de nuevo.
+                    {t("captchaFailed")}
                 </p>
             )}
         </div>

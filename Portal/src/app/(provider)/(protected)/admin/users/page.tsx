@@ -7,8 +7,10 @@ import { UsersView } from "@/src/components/Admin/UsersView";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { NAV_ICONS } from "@/src/config/icons";
 import { isSuperAdmin } from "@/src/types/User";
+import { useTranslations } from "next-intl";
 
 export default function AdminUsersPage() {
+    const t = useTranslations("Admin");
     const { user } = useAuthContext();
     return (
         <PageLayout>
@@ -17,13 +19,13 @@ export default function AdminUsersPage() {
             ) : (
                 <>
                 <PageHeader
-                    title="Usuarios"
-                    subtitle="Cuentas de los profesionales que usan Patient Nova"
+                    title={t("title")}
+                    subtitle={t("subtitle")}
                 />
                 <EmptyState
                     icon={NAV_ICONS.users}
-                    title="No tienes acceso a esta página"
-                    sub="Solo un superadministrador puede gestionar usuarios."
+                    title={t("noAccess")}
+                    sub={t("noAccessSub")}
                 />
                 </>
             )}

@@ -6,6 +6,7 @@ import { getAvatarColor, getInitials } from "@/src/utils/AvatarHelper";
 import { ACTION_ICONS, CHANNEL_ICONS } from "@/src/config/icons";
 import { StepPatientsProps } from "./types";
 import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 export const StepPatients = memo(function StepPatients({
   eligible,
@@ -15,6 +16,7 @@ export const StepPatients = memo(function StepPatients({
   onBack,
   onNext,
 }: StepPatientsProps) {
+  const t = useTranslations("Reminders.bulk");
   const labels = useEnumLabels();
   return (
     <div
@@ -30,10 +32,10 @@ export const StepPatients = memo(function StepPatients({
       >
         <div>
           <div className="wizard-section-title" style={{ marginBottom: 2 }}>
-            Seleccionar pacientes
+            {t("pickPatients")}
           </div>
           <div className="patient-preview__detail">
-            {selected.size} de {eligible.length} seleccionados
+            {t("selectedCount", { selected: selected.size, total: eligible.length })}
           </div>
         </div>
         <button
@@ -42,8 +44,8 @@ export const StepPatients = memo(function StepPatients({
           style={{ padding: "7px 16px", fontSize: 13 }}
         >
           {selected.size > 0 && selected.size === eligible.length
-            ? "Deseleccionar todos"
-            : "Seleccionar todos"}
+            ? t("deselectAll")
+            : t("selectAll")}
         </button>
       </div>
       <div
@@ -64,8 +66,7 @@ export const StepPatients = memo(function StepPatients({
               fontSize: 14,
             }}
           >
-            Ningún paciente activo tiene datos de contacto para su canal de
-            recordatorios.
+            {t("noEligible")}
           </div>
         )}
         {eligible.map((p) => (
@@ -106,7 +107,7 @@ export const StepPatients = memo(function StepPatients({
       </div>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <button onClick={onBack} className="btn-secondary" data-testid="bulk-send-back-button">
-          Atrás
+          {t("back")}
         </button>
         <button
           onClick={onNext}

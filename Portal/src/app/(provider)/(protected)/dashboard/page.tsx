@@ -35,8 +35,10 @@ import { toUtcRangeFromLocalDay } from "@/src/components/Calendar/constants";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { settingsHref } from "@/src/config/navigation";
 import { fmtMoney } from "@/src/utils/money";
+import { useTranslations } from "next-intl";
 
 export default function DashboardPage() {
+  const t = useTranslations("Dashboard");
   const timezone = useDisplayTimezone();
   const { stats: patientStats, loading: loadingPatientStats } =
     useFetchPatientsStats();
@@ -72,7 +74,7 @@ export default function DashboardPage() {
 
   return (
     <PageLayout>
-      <PageHeader title="Vista general" subtitle={todayString(timezone)} />
+      <PageHeader title={t("title")} subtitle={todayString(timezone)} />
       <InstallHint />
       <div className="dash-welcome fade-in">
         <div className="dash-welcome__text">
@@ -80,10 +82,10 @@ export default function DashboardPage() {
             {(() => {
               const h = zonedDateTimeParts(new Date(), timezone).hour;
               return h < 12
-                ? "Buenos días"
+                ? t("morning")
                 : h < 19
-                  ? "Buenas tardes"
-                  : "Buenas noches";
+                  ? t("afternoon")
+                  : t("evening");
             })()}
             , {user?.displayName}{" "}
           </span>
@@ -94,14 +96,14 @@ export default function DashboardPage() {
             onClick={() => setShowApptModal(true)}
             data-testid="dashboard-new-appointment-button"
           >
-            Nueva cita
+            {t("newAppointment")}
           </button>
           <button
             className="btn-primary btn-hero"
             onClick={() => setShowPatientModal(true)}
             data-testid="dashboard-new-patient-button"
           >
-            Nuevo paciente
+            {t("newPatient")}
           </button>
         </div>
       </div>
@@ -122,37 +124,37 @@ export default function DashboardPage() {
         ) : (
           <>
             <StatCard
-              label="Citas hoy"
+              label={t("todayAppointments")}
               value={apptStats?.todayCount}
-              sub="programadas"
+              sub={t("scheduled")}
               accent="var(--c-brand-accent)"
               icon={CalendarCheck}
             />
             <StatCard
-              label="Pacientes"
+              label={t("patients")}
               value={patientStats?.total}
-              sub={patientStats ? `${patientStats.byStatus[ PatientStatus.ACTIVE ] ?? 0} activos` : "—"}
+              sub={patientStats ? t("activeCount", { count: patientStats.byStatus[ PatientStatus.ACTIVE ] ?? 0 }) : "—"}
               accent="var(--c-brand)"
               icon={Users}
             />
             <StatCard
-              label="Recordatorios"
+              label={t("reminders")}
               value={pendingReminders}
-              sub="pendientes este mes"
+              sub={t("pendingThisMonth")}
               accent="var(--c-link)"
               icon={Bell}
             />
             <StatCard
-              label="Sin pagar"
+              label={t("unpaid")}
               value={apptStats?.unpaidCount}
               sub={apptStats ? fmtMoney(apptStats.unpaidRevenue) : "—"}
               accent="var(--c-error)"
               icon={AlertCircle}
             />
             <StatCard
-              label="Ingresos"
+              label={t("revenue")}
               value={apptStats ? fmtMoney(apptStats.paidRevenueThisMonth) : undefined}
-              sub="total cobrado este mes"
+              sub={t("collectedThisMonth")}
               accent="var(--c-success)"
               icon={DollarSign}
             />
@@ -163,13 +165,13 @@ export default function DashboardPage() {
         <div className="dash-card">
           <div className="dash-card__header">
             <div>
-              <h2 className="dash-card__title">Citas de hoy</h2>
+              <h2 className="dash-card__title">{t("today")}</h2>
               <p className="dash-card__sub">
-                {apptStats ? apptStats.todayCount : "—"} citas programadas
+                {t("todayScheduled", { count: apptStats ? apptStats.todayCount : "—" })}
               </p>
             </div>
             <Link href="/appointments" className="dash-card__link">
-              Ver todas →
+              {t("seeAll")}
             </Link>
           </div>
           <div className="dash-card__body">
@@ -186,11 +188,11 @@ export default function DashboardPage() {
                 <span
                   className="dash-empty__icon"
                   role="img"
-                  aria-label="calendario"
+                  aria-label={t("calendar")}
                 >
                   <CalendarCheck size={24} />
                 </span>
-                <span className="dash-empty__text">No hay citas para hoy</span>
+                <span className="dash-empty__text">{t("noAppointmentsToday")}</span>
               </div>
             ) : (
               <div className="dash-list">
@@ -238,49 +240,49 @@ export default function DashboardPage() {
         <PendingRequestsCard />
       </div>
       <div className="dash-quick-nav fade-in">
-        <h3 className="dash-section-title">Acceso rápido</h3>
+        <h3 className="dash-section-title">{t("quickAccess")}</h3>
         <div className="dash-nav-grid">
           {[
             {
               href: "/patients",
               Icon: Users,
-              label: "Pacientes",
-              desc: `${patientStats ? patientStats.total : "—"} registrados`,
+              label: t("patients"),
+              desc: t("registered", { count: patientStats ? patientStats.total : "—" }),
               accent: "var(--c-brand)",
             },
             {
               href: "/appointments",
               Icon: FileText,
-              label: "Citas",
-              desc: `${apptStats ? apptStats.total : "—"} en total`,
+              label: t("appointments"),
+              desc: t("totalAppointments", { count: apptStats ? apptStats.total : "—" }),
               accent: "var(--c-brand-accent)",
             },
             {
               href: "/calendar",
               Icon: CalendarDays,
-              label: "Calendario",
-              desc: "Vista mensual",
+              label: t("calendarLabel"),
+              desc: t("monthView"),
               accent: "var(--c-success)",
             },
             {
               href: "/reminders",
               Icon: Bell,
-              label: "Recordatorios",
-              desc: `${reminderStats ? reminderStats.total : "—"} programados este mes`,
+              label: t("reminders"),
+              desc: t("scheduledThisMonth", { count: reminderStats ? reminderStats.total : "—" }),
               accent: "var(--c-link)",
             },
             {
               href: "/medical-records",
               Icon: ClipboardList,
-              label: "Historias clínicas",
-              desc: "Historial médico completo",
+              label: t("records"),
+              desc: t("recordsDesc"),
               accent: "var(--c-warning)",
             },
             {
               href: settingsHref("account"),
               Icon: Settings,
-              label: "Configuración",
-              desc: "Preferencias",
+              label: t("settings"),
+              desc: t("settingsDesc"),
               accent: "var(--c-gray-500)",
             },
           ].map((item) => (

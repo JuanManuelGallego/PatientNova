@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Metadata } from "next";
-import OnlineBookingPage, { metadata as bookingMeta } from "@/src/app/(marketing)/reserva-en-linea/page";
-import RemindersPage, { metadata as remindersMeta } from "@/src/app/(marketing)/recordatorios/page";
-import ClinicalRecordPage, { metadata as recordMeta } from "@/src/app/(marketing)/historia-clinica/page";
-import FaqPage, { metadata as faqMeta } from "@/src/app/(marketing)/preguntas-frecuentes/page";
-import MarketingLayout from "@/src/app/(marketing)/layout";
+import OnlineBookingPage, { generateMetadata as bookingMeta } from "@/src/app/[locale]/(marketing)/reserva-en-linea/page";
+import RemindersPage, { generateMetadata as remindersMeta } from "@/src/app/[locale]/(marketing)/recordatorios/page";
+import ClinicalRecordPage, { generateMetadata as recordMeta } from "@/src/app/[locale]/(marketing)/historia-clinica/page";
+import FaqPage, { generateMetadata as faqMeta } from "@/src/app/[locale]/(marketing)/preguntas-frecuentes/page";
+import MarketingLayout from "@/src/app/[locale]/(marketing)/layout";
 import { generateMetadata } from "@/src/app/book/[slug]/page";
 import { fetchPublicProvider } from "@/src/utils/seo/publicProviders";
 import type { PublicProvider } from "@/src/types/PublicBooking";
@@ -13,19 +13,20 @@ import type { PublicProvider } from "@/src/types/PublicBooking";
 vi.mock("@/src/components/PublicBooking/PublicBookingPage", () => ({ PublicBookingPage: () => null }));
 
 const PAGES = [
-  { name: "reserva en línea", Page: OnlineBookingPage, meta: bookingMeta, path: "/reserva-en-linea", shots: 3 },
-  { name: "recordatorios", Page: RemindersPage, meta: remindersMeta, path: "/recordatorios", shots: 1 },
-  { name: "historia clínica", Page: ClinicalRecordPage, meta: recordMeta, path: "/historia-clinica", shots: 1 },
-  { name: "preguntas frecuentes", Page: FaqPage, meta: faqMeta, path: "/preguntas-frecuentes", shots: 0 },
+  { name: "reserva en línea", Page: OnlineBookingPage, meta: bookingMeta, path: "/reserva-en-linea", en: "/en/online-booking", shots: 3 },
+  { name: "recordatorios", Page: RemindersPage, meta: remindersMeta, path: "/recordatorios", en: "/en/reminders", shots: 1 },
+  { name: "historia clínica", Page: ClinicalRecordPage, meta: recordMeta, path: "/historia-clinica", en: "/en/clinical-records", shots: 1 },
+  { name: "preguntas frecuentes", Page: FaqPage, meta: faqMeta, path: "/preguntas-frecuentes", en: "/en/faq", shots: 0 },
 ];
 
-describe.each(PAGES)("product page: $name", ({ Page, meta, path, shots: expectedShots }) => {
-  it("has one h1, its own canonical and the shared preview image", () => {
+describe.each(PAGES)("product page: $name", ({ Page, meta, path, en, shots: expectedShots }) => {
+  it("has one h1, its own canonical and its English version", async () => {
     render(<Page />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(meta.alternates?.canonical).toBe(path);
-    expect(String(meta.title)).toMatch(/Patient Nova/);
-    expect(JSON.stringify(meta.openGraph?.images)).toContain("/opengraph-image");
+    const m = await meta();
+    expect(m.alternates?.canonical).toBe(path);
+    expect(m.alternates?.languages).toMatchObject({ es: path, en, "x-default": path });
+    expect(String(m.title)).toMatch(/Patient Nova/);
   });
 
   it("links the other product pages and the login page, not itself as a related page", () => {

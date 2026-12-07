@@ -9,29 +9,35 @@ export interface RecordCard {
   subsystemTable: boolean;
 }
 
-const GENERAL_TITLE = "Datos generales";
-const FAMILY_TITLE = "Composición familiar";
-const isFamilyTitle = (title: string) => title.trim().toLocaleLowerCase("es") === FAMILY_TITLE.toLocaleLowerCase("es");
+export interface RecordLayoutWords {
+  general: string;
+  family: string;
+}
+
+/** Templates migrated before localization name the family section in Spanish. */
+const MIGRATED_FAMILY_TITLE = "composición familiar";
+const isFamilyTitle = (title: string, family: string) =>
+  [ MIGRATED_FAMILY_TITLE, family.toLowerCase() ].includes(title.trim().toLowerCase());
 
 const card = (title: string, fields: TemplateField[] = []): RecordCard =>
   ({ title, fields, identity: false, familyTable: false, subsystemTable: false });
 
 /**
  * Lays the template out with the blocks every record keeps: identity on the first section's card, the family table at the top of
- * a "Composición familiar" section (else in its own card after the first), the subsystem table on the last card.
+ * the family section (else in its own card after the first), the subsystem table on the last card.
  */
-export function recordLayout(template: RecordTemplate, opts: { familyMembers: boolean; subsystemRelations: boolean }): RecordCard[] {
+export function recordLayout(template: RecordTemplate, opts: { familyMembers: boolean; subsystemRelations: boolean; words: RecordLayoutWords }): RecordCard[] {
   const sections = template.sections.map((s) => card(s.title, s.fields.filter((f) => f.removedAt === null)));
   // A section left with only removed fields is gone from the form, so it can't anchor the family table.
   const familyAt = opts.familyMembers
-    ? template.sections.findIndex((s, i) => isFamilyTitle(s.title) && (s.fields.length === 0 || sections[ i ]!.fields.length > 0))
+    ? template.sections.findIndex((s, i) => isFamilyTitle(s.title, opts.words.family) && (s.fields.length === 0 || sections[ i ]!.fields.length > 0))
     : -1;
   if (familyAt >= 0) sections[ familyAt ]!.familyTable = true;
 
   // The first section always stays: it holds the identity fields even when its own fields were all removed.
   const cards = sections.filter((s, i) => i === 0 || s.fields.length > 0 || s.familyTable);
-  if (cards.length === 0) cards.push({ ...card(GENERAL_TITLE), familyTable: opts.familyMembers });
-  else if (opts.familyMembers && familyAt < 0) cards.splice(1, 0, { ...card(FAMILY_TITLE), familyTable: true });
+  if (cards.length === 0) cards.push({ ...card(opts.words.general), familyTable: opts.familyMembers });
+  else if (opts.familyMembers && familyAt < 0) cards.splice(1, 0, { ...card(opts.words.family), familyTable: true });
   cards[ 0 ]!.identity = true;
   if (opts.subsystemRelations) cards[ cards.length - 1 ]!.subsystemTable = true;
   return cards;

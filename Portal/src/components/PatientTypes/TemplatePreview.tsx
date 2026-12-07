@@ -7,6 +7,7 @@ import { createEmptyForm } from "@/src/types/MedicalRecord";
 import { recordLayout } from "@/src/utils/recordLayout";
 import { toPreviewTemplate, type DraftSection } from "@/src/utils/templateDraft";
 import styles from "./TemplateEditor.module.css";
+import { useTranslations } from "next-intl";
 
 const noop = () => {};
 
@@ -16,21 +17,22 @@ export function TemplatePreview({ sections, familyMembers, subsystemRelations }:
   familyMembers: boolean;
   subsystemRelations: boolean;
 }) {
+  const t = useTranslations("TemplateEditor");
+  const tRecords = useTranslations("Records");
   const cards = useMemo(
-    () => recordLayout(toPreviewTemplate(sections), { familyMembers, subsystemRelations }),
-    [ sections, familyMembers, subsystemRelations ],
+    () => recordLayout(toPreviewTemplate(sections), { familyMembers, subsystemRelations, words: { general: tRecords("generalTitle"), family: tRecords("familyTitle") } }),
+    [ sections, familyMembers, subsystemRelations, tRecords ],
   );
   const form = useMemo(() => createEmptyForm(), []);
 
   return (
     <div className={styles.preview} data-testid="template-preview">
       <p className={styles.previewNote}>
-        Así se verá la historia clínica de un paciente de este tipo, con los cambios sin guardar. Las notas de evolución y los
-        documentos aparecen al final de todas las historias.
+        {t("previewNote")}
       </p>
       <div className={styles.preview} inert>
         {cards.map((card, i) => (
-          <MedicalRecordCard key={`${i}-${card.title}`} title={card.title || "Sin título"}>
+          <MedicalRecordCard key={`${i}-${card.title}`} title={card.title || t("untitled")}>
             <RecordCardBody
               card={card}
               form={form}

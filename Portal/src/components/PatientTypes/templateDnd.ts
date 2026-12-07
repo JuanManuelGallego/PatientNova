@@ -9,6 +9,7 @@ import {
   type ScreenReaderInstructions,
 } from "@dnd-kit/core";
 import { activeFields, visibleSections, type DraftSection } from "@/src/utils/templateDraft";
+import type { useTranslations } from "next-intl";
 
 export type DragData =
   | { type: "section"; sectionId: string }
@@ -41,29 +42,32 @@ export const templateCollision: CollisionDetection = (args) => {
   return closestCenter(scoped);
 };
 
-const quoted = (text: string, fallback: string) => (text.trim() ? `«${text.trim()}»` : fallback);
+export type TemplateEditorTranslator = ReturnType<typeof useTranslations<"TemplateEditor">>;
+
+const quoted = (t: TemplateEditorTranslator, text: string, fallback: string) =>
+  (text.trim() ? t("quoted", { text: text.trim() }) : fallback);
 
 /** Lives across renders of one drag: the announcements are rebuilt when a field crosses sections mid-drag. */
 export interface DragSession {
   moved: boolean;
 }
 
-export function templateAnnouncements(draft: DraftSection[], session: DragSession): Announcements {
+export function templateAnnouncements(draft: DraftSection[], session: DragSession, t: TemplateEditorTranslator): Announcements {
   const locate = (item: Active | Over | null | undefined): { name: string; position: string } | null => {
     const data = dragData(item);
     if (!data) return null;
     const sections = visibleSections(draft);
     const section = sections.find((s) => s.id === data.sectionId);
-    const sectionName = `la sección ${quoted(section?.title ?? "", "sin título")}`;
+    const sectionName = t("dnd.section", { name: quoted(t, section?.title ?? "", t("untitledLower")) });
     if (data.type === "section") {
-      return { name: sectionName, position: `posición ${sections.indexOf(section!) + 1} de ${sections.length}` };
+      return { name: sectionName, position: t("dnd.sectionPosition", { at: sections.indexOf(section!) + 1, total: sections.length }) };
     }
-    if (data.type === "fieldList") return { name: sectionName, position: `en ${sectionName}` };
+    if (data.type === "fieldList") return { name: sectionName, position: t("dnd.inSection", { section: sectionName }) };
     const fields = section ? activeFields(section) : [];
     const at = fields.findIndex((f) => f.id === data.fieldId);
     return {
-      name: `el campo ${quoted(fields[ at ]?.label ?? "", "sin nombre")}`,
-      position: `posición ${at + 1} de ${fields.length} en ${sectionName}`,
+      name: t("dnd.field", { name: quoted(t, fields[ at ]?.label ?? "", t("unnamedLower")) }),
+      position: t("dnd.fieldPosition", { at: at + 1, total: fields.length, section: sectionName }),
     };
   };
   // The draft changes only on drop, so the place an item would take is the one of the item it is over.
@@ -72,20 +76,19 @@ export function templateAnnouncements(draft: DraftSection[], session: DragSessio
   return {
     onDragStart: ({ active }) => {
       session.moved = false;
-      return `Tomaste ${named(active)}, ${locate(active)?.position ?? ""}.`;
+      return t("dnd.picked", { item: named(active), position: locate(active)?.position ?? "" });
     },
     // Right after pickup the item is over itself; saying so would cut off the pickup message. Undefined keeps it.
     onDragOver: ({ active, over }) => {
       if (over?.id === active.id && !session.moved) return undefined;
       session.moved = true;
-      return over ? `Moviendo ${named(active)}: ${spot(over)}.` : "Aquí no se puede soltar.";
+      return over ? t("dnd.moving", { item: named(active), position: spot(over) }) : t("dnd.noDrop");
     },
-    onDragEnd: ({ active, over }) => (over ? `Soltaste ${named(active)}: ${spot(over)}.` : `Soltaste ${named(active)} sin moverlo.`),
-    onDragCancel: ({ active }) => `Cancelaste el movimiento de ${named(active)}.`,
+    onDragEnd: ({ active, over }) => (over ? t("dnd.dropped", { item: named(active), position: spot(over) }) : t("dnd.droppedInPlace", { item: named(active) })),
+    onDragCancel: ({ active }) => t("dnd.cancelled", { item: named(active) }),
   };
 }
 
-export const templateScreenReaderInstructions: ScreenReaderInstructions = {
-  draggable:
-    "Para mover este elemento, presiona Espacio o Enter. Muévelo con las flechas y presiona Espacio o Enter para soltarlo, o Escape para cancelar.",
-};
+export const templateScreenReaderInstructions = (t: TemplateEditorTranslator): ScreenReaderInstructions => ({
+  draggable: t("dnd.instructions"),
+});

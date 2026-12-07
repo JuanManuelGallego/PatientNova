@@ -11,6 +11,7 @@ process.env.TZ = E2E_TIMEZONE;
 const publicSpecs = /tests\/public\/.*\.spec\.ts/;
 const mobileSpecs = /tests\/mobile\/.*\.spec\.ts/;
 const pwaSpecs = /tests\/pwa\/.*\.spec\.ts/;
+const i18nSpecs = /tests\/i18n\/.*\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests',
@@ -50,7 +51,7 @@ export default defineConfig({
     // Authenticated provider dashboard, desktop.
     {
       name: 'chromium',
-      testIgnore: [ publicSpecs, mobileSpecs, pwaSpecs ],
+      testIgnore: [ publicSpecs, mobileSpecs, pwaSpecs, i18nSpecs ],
       use: { ...devices[ 'Desktop Chrome' ], storageState: authState },
       dependencies: [ 'setup' ],
     },
@@ -80,6 +81,19 @@ export default defineConfig({
       name: 'public-mobile',
       testMatch: publicSpecs,
       use: { ...devices[ 'Pixel 7' ] },
+    },
+
+    // An English and a French browser: localized marketing pages, login, and the provider's saved language.
+    // The last spec changes the seeded account's language and sets it back; with one worker nothing runs beside it.
+    {
+      name: 'i18n-en',
+      testMatch: i18nSpecs,
+      use: { ...devices[ 'Desktop Chrome' ], locale: 'en-US' },
+    },
+    {
+      name: 'i18n-fr',
+      testMatch: i18nSpecs,
+      use: { ...devices[ 'Desktop Chrome' ], locale: 'fr-CA' },
     },
   ],
 

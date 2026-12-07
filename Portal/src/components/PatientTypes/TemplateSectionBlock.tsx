@@ -15,13 +15,14 @@ import {
   type DraftField,
   type DraftSection,
 } from "@/src/utils/templateDraft";
-import { fieldDndId, fieldListDndId, sectionDndId, type DragData } from "./templateDnd";
+import { fieldDndId, fieldListDndId, sectionDndId, type DragData, type TemplateEditorTranslator } from "./templateDnd";
 import { TemplateFieldRow } from "./TemplateFieldRow";
 import styles from "./TemplateEditor.module.css";
+import { useTranslations } from "next-intl";
 
 export const titleInputId = (sectionId: string) => `template-title-${sectionId}`;
 
-const named = (title: string) => (title.trim() ? `«${title.trim()}»` : "sin título");
+const named = (t: TemplateEditorTranslator, title: string) => (title.trim() ? t("quoted", { text: title.trim() }) : t("untitledLower"));
 
 type Props = {
   section: DraftSection;
@@ -39,12 +40,13 @@ type Props = {
 export function TemplateSectionBlock({
   section, first, readOnly, errors, canAddField, onRename, onRemove, onAddField, onChangeField, onRemoveField,
 }: Props) {
+  const t = useTranslations("TemplateEditor");
   const data: DragData = { type: "section", sectionId: section.id };
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: sectionDndId(section.id),
     data,
     disabled: readOnly,
-    attributes: { roleDescription: "sección reordenable" },
+    attributes: { roleDescription: t("sectionRole") },
   });
   const listData: DragData = { type: "fieldList", sectionId: section.id };
   const { setNodeRef: setListRef } = useDroppable({ id: fieldListDndId(section.id), data: listData, disabled: readOnly });
@@ -57,7 +59,7 @@ export function TemplateSectionBlock({
       ref={setNodeRef}
       className={`${styles.section}${isDragging ? ` ${styles.placeholder}` : ""}`}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      aria-label={`Sección ${named(section.title)}`}
+      aria-label={t("sectionLabel", { name: named(t, section.title) })}
       data-testid="template-section"
     >
       <div className={styles.sectionHead}>
@@ -68,7 +70,7 @@ export function TemplateSectionBlock({
             className={styles.handle}
             {...attributes}
             {...listeners}
-            aria-label={`Mover la sección ${named(section.title)}`}
+            aria-label={t("moveSection", { name: named(t, section.title) })}
           >
             <GripVertical size={18} aria-hidden="true" />
           </button>
@@ -82,8 +84,8 @@ export function TemplateSectionBlock({
             type="text"
             value={section.title}
             maxLength={MAX_TEMPLATE_TEXT}
-            placeholder="Título de la sección"
-            aria-label="Título de la sección"
+            placeholder={t("sectionTitle")}
+            aria-label={t("sectionTitle")}
             aria-invalid={titleError ? true : undefined}
             aria-describedby={titleError ? titleErrorId : undefined}
             onChange={(e) => onRename(e.target.value)}
@@ -95,7 +97,7 @@ export function TemplateSectionBlock({
             type="button"
             className={styles.remove}
             onClick={onRemove}
-            aria-label={`Eliminar la sección ${named(section.title)}`}
+            aria-label={t("removeSectionLabel", { name: named(t, section.title) })}
             data-testid="template-section-remove"
           >
             <ACTION_ICONS.delete size={14} aria-hidden="true" />
@@ -105,14 +107,14 @@ export function TemplateSectionBlock({
       {titleError && <div className={styles.error}><FieldError id={titleErrorId} message={titleError} /></div>}
       {first && (
         <p className={styles.sectionNote}>
-          La primera sección muestra también el nombre, el documento, el sexo y la fecha y el lugar de nacimiento.
+          {t("firstSectionNote")}
         </p>
       )}
       <SortableContext items={fields.map((f) => fieldDndId(f.id))} strategy={verticalListSortingStrategy}>
         <div ref={setListRef} className={styles.fieldList}>
           {fields.length === 0 && (
             <div className={styles.emptyList}>
-              {readOnly ? "Esta sección no tiene campos." : "Sin campos. Añade uno o arrastra aquí un campo de otra sección."}
+              {readOnly ? t("noFieldsReadOnly") : t("noFields")}
             </div>
           )}
           {fields.map((field) => (
@@ -137,7 +139,7 @@ export function TemplateSectionBlock({
             disabled={!canAddField}
             data-testid="template-add-field"
           >
-            <ACTION_ICONS.plus size={14} aria-hidden="true" /> Añadir campo
+            <ACTION_ICONS.plus size={14} aria-hidden="true" /> {t("addField")}
           </button>
         </div>
       )}

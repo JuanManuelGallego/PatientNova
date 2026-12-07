@@ -130,14 +130,14 @@ function CalendarContent() {
                 className="btn-secondary"
                 data-testid="calendar-block-time-button"
               >
-                Bloquear horario
+                {t("blockTime")}
               </button>
               <button
                 onClick={() => setShowCreate(true)}
                 className={`btn-primary btn-hero ${FAB_REPLACED_CLASS}`}
                 data-testid="calendar-new-appointment-button"
               >
-                Nueva cita
+                {t("newAppointment")}
               </button>
             </div>
           }

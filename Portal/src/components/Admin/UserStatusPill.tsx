@@ -1,6 +1,7 @@
 import { STATUS_ICONS, type LucideIcon } from "@/src/config/icons";
 import { AdminStatus } from "@/src/types/User";
-import { STATUS_LABELS } from "./userLabels";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 const STATUS_ICON: Record<AdminStatus, { Icon: LucideIcon; color: string }> = {
     [AdminStatus.ACTIVE]: { Icon: STATUS_ICONS.success, color: "var(--c-success)" },
@@ -9,13 +10,15 @@ const STATUS_ICON: Record<AdminStatus, { Icon: LucideIcon; color: string }> = {
 };
 
 export function UserStatusPill({ status, isDeleted }: { status: AdminStatus; isDeleted: boolean }) {
+    const labels = useEnumLabels();
+    const t = useTranslations("Admin");
     const { Icon, color } = isDeleted
         ? { Icon: STATUS_ICONS.trash, color: "var(--c-error)" }
         : STATUS_ICON[status];
     return (
         <span className="pill status-icon-pill" data-testid="user-status-pill">
             <Icon size={15} style={{ color }} aria-hidden="true" />
-            {isDeleted ? "Eliminado" : STATUS_LABELS[status]}
+            {isDeleted ? t("deletedPill") : labels.userStatus(status)}
         </span>
     );
 }

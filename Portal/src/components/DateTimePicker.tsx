@@ -6,6 +6,7 @@ import { calendarDayOf, calendarDayToIso, todayFormattedString } from "@/src/uti
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { nowInZone } from "@/src/utils/pickerValue";
 import { PickerField } from "./Pickers/PickerField";
+import { useTranslations } from "next-intl";
 
 export function DateTimePicker({
   date,
@@ -27,6 +28,7 @@ export function DateTimePicker({
   testId?: string;
 }) {
   const timezone = useDisplayTimezone();
+  const tPickers = useTranslations("Pickers");
   const now = () => nowInZone(timezone);
   const toValue = (value: string): Dayjs | null => {
     const day = calendarDayOf(value);
@@ -54,8 +56,8 @@ export function DateTimePicker({
       value={date ? toValue(date) : null}
       onChange={handleChange}
       today={today}
-      placeholder="Selecciona fecha"
-      title="Fecha"
+      placeholder={tPickers("pickDate")}
+      title={tPickers("date")}
       disabledDate={disabledDate}
       minMonth={isFuture ? today.slice(0, 7) : undefined}
       maxMonth={isFuture ? undefined : today.slice(0, 7)}

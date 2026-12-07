@@ -1,23 +1,30 @@
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ProductShot } from "./ProductShot";
-import type { Screenshot } from "./screenshots";
+import type { ScreenshotName } from "./screenshots";
 import { MARKETING_PAGES } from "@/src/config/site";
+import { Link } from "@/src/i18n/navigation";
+import type { LocalizedPath } from "@/src/i18n/routing";
 import { MarketingCta, MarketingFooter, MarketingLoginLink, MarketingNav, MarketingNavActions } from "./MarketingChrome";
 
-export interface FeatureSection {
+/** A section's text as the messages hold it. */
+export interface SectionText {
     title: string;
     paragraphs?: string[];
     bullets?: string[];
-    shot?: Screenshot;
+}
+
+export interface FeatureSection extends SectionText {
+    shot?: ScreenshotName;
 }
 
 export function FeaturePage({ path, badge, title, intro, sections }: {
-    path: string;
+    path: LocalizedPath;
     badge: string;
     title: string;
     intro: string;
     sections: FeatureSection[];
 }) {
+    const t = useTranslations("Marketing");
     const others = MARKETING_PAGES.filter((p) => p.path !== path);
     return (
         <>
@@ -41,17 +48,17 @@ export function FeaturePage({ path, badge, title, intro, sections }: {
                                         {s.bullets.map((b) => <li key={b}>{b}</li>)}
                                     </ul>
                                 )}
-                                {s.shot && <ProductShot shot={s.shot} />}
+                                {s.shot && <ProductShot name={s.shot} />}
                             </section>
                         ))}
                     </div>
                 </section>
                 <section className="landing-section landing-section--white">
                     <div className="landing-container marketing-prose">
-                        <h2>También en Patient Nova</h2>
+                        <h2>{t("related")}</h2>
                         <ul className="marketing-related">
                             {others.map((p) => (
-                                <li key={p.path}><Link href={p.path}>{p.label}</Link></li>
+                                <li key={p.path}><Link href={p.path}>{t(`pages.${p.key}`)}</Link></li>
                             ))}
                         </ul>
                     </div>

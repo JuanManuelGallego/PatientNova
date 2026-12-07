@@ -196,17 +196,14 @@ export type DraftErrors = Record<string, string>;
 export const titleErrorKey = (sectionId: string) => `${sectionId}:title`;
 export const labelErrorKey = (fieldId: string) => `${fieldId}:label`;
 
-const TITLE_ERROR = `Escribe un título de hasta ${MAX_TEMPLATE_TEXT} caracteres.`;
-const LABEL_ERROR = `Escribe un nombre de hasta ${MAX_TEMPLATE_TEXT} caracteres.`;
-
 const textProblem = (text: string) => text.trim().length === 0 || text.trim().length > MAX_TEMPLATE_TEXT;
 
-export function validateDraft(sections: DraftSection[]): DraftErrors {
+export function validateDraft(sections: DraftSection[], words: { title: string; label: string }): DraftErrors {
   const errors: DraftErrors = {};
   for (const section of visibleSections(sections)) {
-    if (textProblem(section.title)) errors[ titleErrorKey(section.id) ] = TITLE_ERROR;
+    if (textProblem(section.title)) errors[ titleErrorKey(section.id) ] = words.title;
     for (const field of activeFields(section)) {
-      if (textProblem(field.label)) errors[ labelErrorKey(field.id) ] = LABEL_ERROR;
+      if (textProblem(field.label)) errors[ labelErrorKey(field.id) ] = words.label;
     }
   }
   return errors;

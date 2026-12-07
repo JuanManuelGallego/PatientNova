@@ -171,7 +171,7 @@ export function PatientDrawer({
         {patient.whatsappNumber && <Row icon={CHANNEL_ICONS.WHATSAPP} label="WhatsApp" testId="patient-drawer-whatsapp" value={<span className="mono">{patient.whatsappNumber}{patient.whatsappUnverified && <span className="form-input-hint" data-testid="patient-drawer-whatsapp-unverified">{t("patientDrawer.unverified")}</span>}</span>} />}
         {patient.smsNumber && <Row icon={CHANNEL_ICONS.SMS} label="SMS" testId="patient-drawer-sms" value={<span className="mono">{patient.smsNumber}</span>} />}
         {!patient.email && !patient.whatsappNumber && !patient.smsNumber && (
-          <div className="drawer-empty" role="status">Sin información de contacto registrada</div>
+          <div className="drawer-empty" role="status">{t("patientDrawer.noContact")}</div>
         )}
         {patient.reminderChannel && <Row icon={CHANNEL_ICONS[ patient.reminderChannel ]} label={t("patientDrawer.reminderChannel")} testId="patient-drawer-reminder-channel" value={labels.channel(patient.reminderChannel)} />}
       </Section>

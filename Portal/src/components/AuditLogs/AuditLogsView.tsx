@@ -35,6 +35,7 @@ import {
 import { toUtcRangeFromLocalDay } from "@/src/components/Calendar/constants";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useEnumLabels, type EnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 const entityOptions = (labels: EnumLabels): SelectOption[] => withAllOption(
   Object.values(EntityType),
@@ -58,6 +59,7 @@ const actionOptions = (labels: EnumLabels): SelectOption[] => withAllOption(
 );
 
 export function AuditLogsView() {
+  const t = useTranslations("Activity");
   const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const [viewLog, setViewLog] = useState<AuditLog | null>(null);
@@ -108,7 +110,7 @@ export function AuditLogsView() {
   const columns = useMemo<ColumnDef[]>(
     () => [
       {
-        label: "Acción",
+        label: t("action"),
         sortKey: "actionType",
         filter: {
           kind: "enum",
@@ -120,7 +122,7 @@ export function AuditLogsView() {
         },
       },
       {
-        label: "Entidad",
+        label: t("entity"),
         sortKey: "entityType",
         filter: {
           kind: "enum",
@@ -131,9 +133,9 @@ export function AuditLogsView() {
           triggerTestId: "audit-entity-filter-trigger",
         },
       },
-      { label: "Descripción" },
+      { label: t("description") },
       {
-        label: "Origen",
+        label: t("source"),
         priority: "secondary",
         filter: {
           kind: "enum",
@@ -145,7 +147,7 @@ export function AuditLogsView() {
         },
       },
       {
-        label: "Fecha",
+        label: t("date"),
         sortKey: "eventTimeUtc",
         filter: {
           kind: "date-range",
@@ -156,7 +158,7 @@ export function AuditLogsView() {
         },
       },
     ],
-    [actionType, entityType, source, dateFilter, setActionType, setEntityType, setSource, setDateFilter, setPage, labels],
+    [actionType, entityType, source, dateFilter, setActionType, setEntityType, setSource, setDateFilter, setPage, labels, t],
   );
 
   const { auditLogs, loading, error, fetchAuditLogs, totalPages, total } = useFetchAuditLogs(filters);
@@ -165,14 +167,14 @@ export function AuditLogsView() {
   return (
     <div>
       <PageHeader
-        title="Actividad"
-        subtitle="Historial de acciones realizadas en el sistema"
+        title={t("title")}
+        subtitle={t("subtitle")}
         actions={
           <button
             onClick={() => fetchAuditLogs()}
             className="btn-secondary btn-secondary--sm"
-            title="Actualizar"
-            aria-label="Actualizar actividad"
+            title={t("refresh")}
+            aria-label={t("refreshLabel")}
             data-testid="audit-refresh-button"
           >
             <ACTION_ICONS.retry size={14} className={loading ? "animate-spin" : ""} />
@@ -182,7 +184,7 @@ export function AuditLogsView() {
 
       <FilterBar
         {...searchProps}
-        placeholder="Buscar por actor, descripción o entidad…"
+        placeholder={t("search")}
         testId="audit-search-input"
       />
       {(entityId || portalPatientId) && (
@@ -256,8 +258,8 @@ export function AuditLogsView() {
         emptyState={error ? undefined : (
           <EmptyState
             icon={Clock}
-            title="Sin registros de actividad"
-            sub="Las acciones realizadas en el sistema aparecerán aquí."
+            title={t("empty")}
+            sub={t("emptySub")}
           />
         )}
         footer={
@@ -266,7 +268,7 @@ export function AuditLogsView() {
             total={total}
             totalPages={totalPages}
             pageSize={PAGE_SIZE}
-            label="registros"
+            label={t("countLabel")}
             onPageChange={setPage}
             testIdPrefix="audit-pagination"
           />

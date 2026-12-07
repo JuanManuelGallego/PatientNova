@@ -34,6 +34,7 @@ import {
   findField,
   labelErrorKey,
   MAX_TEMPLATE_FIELDS,
+  MAX_TEMPLATE_TEXT,
   MAX_TEMPLATE_SECTIONS,
   moveField,
   moveSection,
@@ -57,6 +58,7 @@ import { labelInputId } from "./TemplateFieldRow";
 import { TemplatePreview } from "./TemplatePreview";
 import { TemplateSectionBlock, titleInputId } from "./TemplateSectionBlock";
 import styles from "./TemplateEditor.module.css";
+import { useTranslations } from "next-intl";
 
 type Tab = "template" | "preview";
 
@@ -66,7 +68,6 @@ interface Switches {
 }
 
 const BACK_HREF = settingsHref("patient-types");
-const INVALID_PREFIX = /^La plantilla no es válida: /;
 
 const switchesOf = (type: PatientType): Switches => ({
   familyMembersEnabled: type.familyMembersEnabled,
@@ -74,9 +75,9 @@ const switchesOf = (type: PatientType): Switches => ({
 });
 
 /** A server reason shown on its input reads as a sentence of its own. */
-function fieldMessage(message: string): string {
-  const reason = message.replace(INVALID_PREFIX, "");
-  return `${reason.charAt(0).toLocaleUpperCase("es")}${reason.slice(1)}.`;
+function fieldMessage(message: string, invalidPrefix: string): string {
+  const reason = message.startsWith(invalidPrefix) ? message.slice(invalidPrefix.length) : message;
+  return `${reason.charAt(0).toLocaleUpperCase()}${reason.slice(1)}.`;
 }
 
 const inputIdOf = (errorKey: string) => {
@@ -89,6 +90,8 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
   canEdit: boolean;
   onSaved: (saved: PatientType) => void;
 }) {
+  const tApi = useTranslations("ApiErrors");
+  const t = useTranslations("TemplateEditor");
   const router = useRouter();
   const readOnly = !canEdit;
   const [ base, setBase ] = useState(() => ({ sections: toDraft(patientType.template), switches: switchesOf(patientType) }));
@@ -168,7 +171,7 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
   }
 
   async function handleSave() {
-    const found = validateDraft(draft);
+    const found = validateDraft(draft, { title: t("titleError", { max: MAX_TEMPLATE_TEXT }), label: t("labelError", { max: MAX_TEMPLATE_TEXT }) });
     setErrors(found);
     setFormError(null);
     const first = Object.keys(found)[ 0 ];
@@ -187,10 +190,10 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
       saved.flash();
       onSaved(result);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "No pudimos guardar la plantilla.";
+      const message = err instanceof Error ? err.message : t("saveFailed");
       const key = err instanceof ApiClientError ? serverErrorKey(err.path, index) : null;
       if (key) {
-        setErrors({ [ key ]: fieldMessage(message) });
+        setErrors({ [ key ]: fieldMessage(message, tApi("templateInvalid", { problem: "" })) });
         setTab("template");
         setFocusId(inputIdOf(key));
       } else {
@@ -211,15 +214,15 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const [ dragSession ] = useState(() => ({ moved: false }));
-  const announcements = useMemo(() => templateAnnouncements(draft, dragSession), [ draft, dragSession ]);
+  const announcements = useMemo(() => templateAnnouncements(draft, dragSession, t), [ draft, dragSession, t ]);
 
   function handleDragStart({ active }: DragStartEvent) {
     beforeDrag.current = draft;
     const data = dragData(active);
     if (data?.type === "section") {
-      setDragging({ label: draft.find((s) => s.id === data.sectionId)?.title || "Sin título", section: true });
+      setDragging({ label: draft.find((s) => s.id === data.sectionId)?.title || t("untitled"), section: true });
     } else if (data?.type === "field") {
-      setDragging({ label: findField(draft, data.fieldId)?.field.label || "Sin nombre", section: false });
+      setDragging({ label: findField(draft, data.fieldId)?.field.label || t("unnamed"), section: false });
     }
   }
 
@@ -264,27 +267,27 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
     setLeaving(true);
   }
 
-  const patients = patientType.patientCount === 1 ? "Lo usa 1 paciente." : `Lo usan ${patientType.patientCount} pacientes.`;
+  const patients = t("usedBy", { count: patientType.patientCount });
 
   return (
     <div className={styles.editor} data-testid="template-editor">
       <Link href={BACK_HREF} className={styles.back} onClick={goBack} data-testid="template-back-link">
-        <ChevronLeft size={16} aria-hidden="true" /> Tipos de paciente
+        <ChevronLeft size={16} aria-hidden="true" /> {t("backToTypes")}
       </Link>
 
       <div className={styles.header}>
         <div style={{ minWidth: 0 }}>
           <h2 className={styles.title}>{patientType.name}</h2>
           <p className={styles.subtitle}>
-            {readOnly ? "Plantilla de historia clínica. Solo un administrador puede editarla." : `Plantilla de historia clínica. ${patients}`}
+            {readOnly ? t("subtitleReadOnly") : t("subtitle", { patients })}
           </p>
         </div>
-        <div className={styles.segmented} role="group" aria-label="Vista">
+        <div className={styles.segmented} role="group" aria-label={t("view")}>
           <button type="button" className={styles.segment} aria-pressed={tab === "template"} onClick={() => setTab("template")} data-testid="template-tab-edit">
-            Plantilla
+            {t("template")}
           </button>
           <button type="button" className={styles.segment} aria-pressed={tab === "preview"} onClick={() => setTab("preview")} data-testid="template-tab-preview">
-            Vista previa
+            {t("preview")}
           </button>
         </div>
       </div>
@@ -298,30 +301,30 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
       ) : (
         <>
           <div className={styles.panel}>
-            <h3 className={styles.panelTitle}>Tablas</h3>
-            <p className={styles.panelHint}>Al apagar una tabla se oculta en la historia; lo ya registrado se conserva.</p>
+            <h3 className={styles.panelTitle}>{t("tables")}</h3>
+            <p className={styles.panelHint}>{t("tablesHint")}</p>
             <div className={styles.switchRow}>
               <div className={styles.switchText}>
-                <div className={styles.switchLabel}>Miembros de familia</div>
-                <div className={styles.switchHint}>Nombre, sexo, edad, parentesco y relación de cada miembro.</div>
+                <div className={styles.switchLabel}>{t("familyMembers")}</div>
+                <div className={styles.switchHint}>{t("familyMembersHint")}</div>
               </div>
               <Switch
                 checked={switches.familyMembersEnabled}
                 onChange={(on) => setSwitches((s) => ({ ...s, familyMembersEnabled: on }))}
-                label="Miembros de familia"
+                label={t("familyMembers")}
                 disabled={readOnly}
                 testId="template-switch-family"
               />
             </div>
             <div className={styles.switchRow}>
               <div className={styles.switchText}>
-                <div className={styles.switchLabel}>Relaciones de subsistemas</div>
-                <div className={styles.switchHint}>Cómo se relacionan entre sí los subsistemas de la familia.</div>
+                <div className={styles.switchLabel}>{t("subsystemRelations")}</div>
+                <div className={styles.switchHint}>{t("subsystemRelationsHint")}</div>
               </div>
               <Switch
                 checked={switches.subsystemRelationsEnabled}
                 onChange={(on) => setSwitches((s) => ({ ...s, subsystemRelationsEnabled: on }))}
-                label="Relaciones de subsistemas"
+                label={t("subsystemRelations")}
                 disabled={readOnly}
                 testId="template-switch-subsystems"
               />
@@ -331,7 +334,7 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
           <DndContext
             sensors={sensors}
             collisionDetection={templateCollision}
-            accessibility={{ announcements, screenReaderInstructions: templateScreenReaderInstructions }}
+            accessibility={{ announcements, screenReaderInstructions: templateScreenReaderInstructions(t) }}
             onDragStart={handleDragStart}
             onDragOver={handleDragOver}
             onDragEnd={handleDragEnd}
@@ -342,8 +345,8 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
                 {sections.length === 0 && (
                   <div className={styles.emptyList} style={{ minHeight: 88 }}>
                     {readOnly
-                      ? "Esta plantilla no tiene secciones: la historia muestra solo los datos de identificación."
-                      : "Sin secciones. La historia muestra solo los datos de identificación hasta que añadas una."}
+                      ? t("noSectionsReadOnly")
+                      : t("noSections")}
                   </div>
                 )}
                 {sections.map((section, i) => (
@@ -381,13 +384,12 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
                 disabled={!canAddSection}
                 data-testid="template-add-section"
               >
-                <ACTION_ICONS.plus size={16} aria-hidden="true" /> Añadir sección
+                <ACTION_ICONS.plus size={16} aria-hidden="true" /> {t("addSection")}
               </button>
-              {!canAddSection && <span className={styles.limit}>La plantilla admite hasta {MAX_TEMPLATE_SECTIONS} secciones.</span>}
+              {!canAddSection && <span className={styles.limit}>{t("sectionLimit", { max: MAX_TEMPLATE_SECTIONS })}</span>}
               {!canAddField && (
                 <span className={styles.limit}>
-                  La plantilla admite hasta {MAX_TEMPLATE_FIELDS} campos
-                  {removedFields > 0 ? `, contando los ${removedFields} eliminados.` : "."}
+                  {t("fieldLimit", { max: MAX_TEMPLATE_FIELDS, removed: removedFields })}
                 </span>
               )}
             </div>
@@ -398,16 +400,16 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
       {!readOnly && (dirty || saving || saved.active || formError) && (
         <div className={styles.saveBar} data-testid="template-save-bar">
           <span className={styles.saveBarText}>
-            {dirty ? "Cambios sin guardar" : <SaveStatusIndicator saving={saving} status={saved.active ? "saved" : "idle"} testId="template-save-state" />}
+            {dirty ? t("unsaved") : <SaveStatusIndicator saving={saving} status={saved.active ? "saved" : "idle"} testId="template-save-state" />}
           </span>
           {formError && <div style={{ flexBasis: "100%", order: 3 }}><InlineError message={formError} testId="template-save-error" /></div>}
           {dirty && (
             <>
               <button type="button" className="btn-secondary" onClick={discard} disabled={saving} data-testid="template-discard-button">
-                Descartar
+                {t("discard")}
               </button>
               <button type="button" className="btn-primary" onClick={handleSave} disabled={saving} data-testid="template-save-button">
-                {saving ? "Guardando…" : "Guardar plantilla"}
+                {saving ? t("saving") : t("save")}
               </button>
             </>
           )}
@@ -417,8 +419,8 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
       {removeFieldTarget && (
         <ConfirmDialog
           icon={ACTION_ICONS.delete}
-          title="Eliminar campo"
-          confirmLabel="Sí, eliminar"
+          title={t("removeField")}
+          confirmLabel={t("confirmRemove")}
           testId="template-remove-field-dialog"
           onClose={() => setRemoveFieldTarget(null)}
           onConfirm={() => {
@@ -427,9 +429,7 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
           }}
         >
           <p className="modal-confirm__text">
-            El campo <strong>{removeFieldTarget.label.trim() || "sin nombre"}</strong> deja de aparecer en las historias clínicas.
-            Lo que ya está escrito en él se conserva y se muestra en &quot;Campos anteriores&quot;. Una vez guardado, no se puede
-            volver a añadir.
+            {t.rich("removeFieldText", { name: removeFieldTarget.label.trim() || t("unnamedLower"), b: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </ConfirmDialog>
       )}
@@ -437,8 +437,8 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
       {removeSectionTarget && (
         <ConfirmDialog
           icon={ACTION_ICONS.delete}
-          title="Eliminar sección"
-          confirmLabel="Sí, eliminar"
+          title={t("removeSection")}
+          confirmLabel={t("confirmRemove")}
           testId="template-remove-section-dialog"
           onClose={() => setRemoveSectionTarget(null)}
           onConfirm={() => {
@@ -447,9 +447,7 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
           }}
         >
           <p className="modal-confirm__text">
-            La sección <strong>{removeSectionTarget.title.trim() || "sin título"}</strong> y sus campos dejan de aparecer en las
-            historias clínicas. Lo que ya está escrito en ellos se conserva y se muestra en &quot;Campos anteriores&quot;. Una vez
-            guardado, no se puede deshacer.
+            {t.rich("removeSectionText", { name: removeSectionTarget.title.trim() || t("untitledLower"), b: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </ConfirmDialog>
       )}
@@ -457,14 +455,14 @@ export function TemplateEditor({ patientType, canEdit, onSaved }: {
       {leaving && (
         <ConfirmDialog
           icon={ACTION_ICONS.close}
-          title="Salir sin guardar"
-          cancelLabel="Seguir editando"
-          confirmLabel="Salir sin guardar"
+          title={t("leave")}
+          cancelLabel={t("keepEditing")}
+          confirmLabel={t("leave")}
           testId="template-leave-dialog"
           onClose={() => setLeaving(false)}
           onConfirm={() => router.push(BACK_HREF)}
         >
-          <p className="modal-confirm__text">Los cambios de la plantilla que no guardaste se pierden.</p>
+          <p className="modal-confirm__text">{t("leaveText")}</p>
         </ConfirmDialog>
       )}
     </div>

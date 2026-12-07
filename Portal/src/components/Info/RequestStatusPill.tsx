@@ -1,5 +1,6 @@
 import { STATUS_ICONS, type LucideIcon } from "@/src/config/icons";
-import { REQUEST_STATUS_LABELS, type BookingRequestStatus } from "@/src/types/BookingRequest";
+import type { BookingRequestStatus } from "@/src/types/BookingRequest";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 
 const ICON: Record<BookingRequestStatus, { Icon: LucideIcon; color: string }> = {
   PENDING: { Icon: STATUS_ICONS.pending, color: "var(--c-warning-dark)" },
@@ -10,11 +11,12 @@ const ICON: Record<BookingRequestStatus, { Icon: LucideIcon; color: string }> = 
 };
 
 export function RequestStatusPill({ status }: { status: BookingRequestStatus }) {
+  const labels = useEnumLabels();
   const { Icon, color } = ICON[ status ];
   return (
     <span className="pill status-icon-pill" data-testid={`request-status-${status.toLowerCase()}`}>
       <Icon size={15} style={{ color }} aria-hidden="true" />
-      {REQUEST_STATUS_LABELS[ status ]}
+      {labels.requestStatus(status)}
     </span>
   );
 }

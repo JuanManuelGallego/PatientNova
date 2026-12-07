@@ -22,7 +22,6 @@ import { LoadingSpinner } from "@/src/components/LoadingSpinner";
 import { MedicalRecordCard } from "@/src/components/MedicalRecord/MedicalRecordCard";
 import { useCreateMedicalRecord } from "@/src/api/medical-records/useCreateMedicalRecord";
 import { useUpdateMedicalRecord } from "@/src/api/medical-records/useUpdateMedicalRecord";
-import { LBL_LOADING } from "@/src/constants/ui";
 import { STATUS_ICONS } from "@/src/config/icons";
 import { SaveStatusIndicator } from "@/src/components/Info/SaveStatusIndicator";
 import { renderMedicalRecordPdf } from "@/src/components/MedicalRecord/MedicalRecordPDF";
@@ -34,12 +33,18 @@ import { useRecordAutosave } from "@/src/hooks/useRecordAutosave";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { missingRequired, previousFields, recordLayout } from "@/src/utils/recordLayout";
 import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/src/i18n/LanguageProvider";
 
 const MEDICAL_RECORD_AUTOSAVE_MS = 1500;
 
 type RecordSection = number | "evolution";
 
 function MedicalRecordsPageContent() {
+  const language = useLanguage();
+  const tPdf = useTranslations("Records.pdf");
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Records");
   const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const { user } = useAuthContext();
@@ -96,8 +101,8 @@ function MedicalRecordsPageContent() {
   }, [ recordId, saveChange ]);
 
   const cards = useMemo(() => recordType
-    ? recordLayout(recordType.template, { familyMembers: recordType.familyMembersEnabled, subsystemRelations: recordType.subsystemRelationsEnabled })
-    : [], [ recordType ]);
+    ? recordLayout(recordType.template, { familyMembers: recordType.familyMembersEnabled, subsystemRelations: recordType.subsystemRelationsEnabled, words: { general: t("generalTitle"), family: t("familyTitle") } })
+    : [], [ recordType, t ]);
   const previous = useMemo(() => recordType ? previousFields(recordType.template, form.data) : [], [ recordType, form.data ]);
   const missing = useMemo(() => recordType ? missingRequired(recordType.template, form.data) : [], [ recordType, form.data ]);
 
@@ -124,30 +129,30 @@ function MedicalRecordsPageContent() {
   return (
     <PageLayout>
       <PageHeader
-        title="Historias clínicas"
+        title={t("title")}
         subtitle={todayString(timezone)}
         actions={
           showRecord && recordType && (
-            <button type="button" className="btn-primary" onClick={async () => { const { blob, filename } = await renderMedicalRecordPdf(user, form, recordType, labels); await save(blob, filename); }} data-testid="medical-records-download-pdf-button">
-              Descargar PDF
+            <button type="button" className="btn-primary" onClick={async () => { const { blob, filename } = await renderMedicalRecordPdf(user, form, recordType, { labels, t: tPdf, records: t, language }); await save(blob, filename); }} data-testid="medical-records-download-pdf-button">
+              {t("downloadPdf")}
             </button>
           )
         }
       />
       {error && <ErrorBanner msg={error} onRetry={fetchPatients} />}
       <div style={{ display: "grid", gap: 24 }}>
-        <MedicalRecordCard title="Seleccionar paciente">
+        <MedicalRecordCard title={t("selectPatient")}>
           <label className="form-label">
-            <RequiredField label="Paciente" />
+            <RequiredField label={t("patient")} />
             {loadingPatients ? (
               <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px" }}>
                 <LoadingSpinner />
-                <span>{LBL_LOADING}</span>
+                <span>{tCommon("loading")}</span>
               </div>
             ) : (
               <PatientAutocomplete
                 value={selectedPatientId}
-                placeholder="Seleccionar paciente…"
+                placeholder={t("pickPatient")}
                 onChange={(v) => {
                   setSelectedPatientId(v);
                 }}
@@ -163,20 +168,20 @@ function MedicalRecordsPageContent() {
         {loadingMedicalRecord && (
           <div style={{ textAlign: "center", padding: 24 }}>
             <LoadingSpinner />
-            <p style={{ marginTop: 12 }}>Cargando historia clínica...</p>
+            <p style={{ marginTop: 12 }}>{t("loading")}</p>
           </div>
         )}
         {showEmpty && (
           <div style={{ textAlign: "center", padding: 24 }}>
             <MedicalRecordCard title="" icon="">
-              <p className="dash-empty__text" style={{ paddingBottom: 4 }}>El paciente no tiene una historia clínica registrada.</p>
+              <p className="dash-empty__text" style={{ paddingBottom: 4 }}>{t("noRecord")}</p>
               {selectedPatient?.patientType && (
                 <p className="dash-empty__text" style={{ paddingBottom: 10 }} data-testid="medical-records-patient-type">
                   Tipo de paciente: {selectedPatient.patientType.name}
                 </p>
               )}
               <button type="button" className="btn-primary" onClick={handleCreateRecord} data-testid="medical-records-create-button">
-                Crear historia clínica
+                {t("create")}
               </button>
             </MedicalRecordCard>
           </div>
@@ -198,14 +203,14 @@ function MedicalRecordsPageContent() {
               </MedicalRecordCard>
             ))}
             <PreviousFields items={previous} />
-            <MedicalRecordCard title="Notas de evolución" actions={saveIndicator("evolution")}>
+            <MedicalRecordCard title={t("evolution")} actions={saveIndicator("evolution")}>
               <EvolutionNotes
                 evolutionNotes={form.evolutionNotes ?? []}
                 onChange={(evolutionNotes) => applyChange("evolution", { evolutionNotes })}
               />
               {saveError("evolution")}
             </MedicalRecordCard>
-            <MedicalRecordCard title="Documentos relacionados">
+            <MedicalRecordCard title={t("documents")}>
               <DocumentsSection key={medicalRecord.id} recordId={medicalRecord.id} documents={medicalRecord.documents} />
             </MedicalRecordCard>
             <RecordSnapshots snapshots={medicalRecord.snapshots ?? []} />

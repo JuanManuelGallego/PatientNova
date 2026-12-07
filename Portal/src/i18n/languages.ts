@@ -8,7 +8,10 @@ export const DEFAULT_LANGUAGE: Language = "es";
 export const isLanguage = (value: unknown): value is Language => LANGUAGES.includes(value as Language);
 
 /** Languages a page can be shown in. Every language has a `messages/<language>.json`; one joins this list once its text is complete. */
-export const UI_LANGUAGES: readonly Language[] = [ "es" ];
+export const UI_LANGUAGES: readonly Language[] = LANGUAGES;
+
+/** Each language named in itself, for the language switcher. */
+export const LANGUAGE_NAMES: Record<Language, string> = { es: "Español", en: "English", fr: "Français" };
 
 /** Written by the language switcher and by the provider's saved language; read before `Accept-Language`. */
 export const LOCALE_COOKIE = "NEXT_LOCALE";

@@ -6,6 +6,7 @@ const REMOVED = "2026-11-28T00:00:00.000Z";
 const f = (key: string, label: string, extra: Partial<TemplateField> = {}): TemplateField =>
   ({ key, label, kind: "longText", required: false, removedAt: null, ...extra });
 const gone = (key: string, label: string) => f(key, label, { removedAt: REMOVED });
+const words = { general: "Datos generales", family: "Composición familiar" };
 
 // Copies of the Server's INDIVIDUAL_/FAMILY_TEMPLATE_WITH_LEGACY (the Portal can't import Server code).
 const INDIVIDUAL: RecordTemplate = {
@@ -39,7 +40,7 @@ const shape = (cards: ReturnType<typeof recordLayout>) =>
 
 describe("recordLayout", () => {
   it("reproduces today's individual form", () => {
-    expect(shape(recordLayout(INDIVIDUAL, { familyMembers: true, subsystemRelations: false }))).toEqual([
+    expect(shape(recordLayout(INDIVIDUAL, { familyMembers: true, subsystemRelations: false, words }))).toEqual([
       { title: "Datos generales", fields: 1, identity: true, familyTable: false, subsystemTable: false },
       { title: "Composición familiar", fields: 1, identity: false, familyTable: true, subsystemTable: false },
       { title: "Antecedentes", fields: 8, identity: false, familyTable: false, subsystemTable: false },
@@ -47,7 +48,7 @@ describe("recordLayout", () => {
   });
 
   it("reproduces today's family form, inserting the family table after the first card", () => {
-    expect(shape(recordLayout(FAMILIA, { familyMembers: true, subsystemRelations: true }))).toEqual([
+    expect(shape(recordLayout(FAMILIA, { familyMembers: true, subsystemRelations: true, words }))).toEqual([
       { title: "Datos generales", fields: 1, identity: true, familyTable: false, subsystemTable: false },
       { title: "Composición familiar", fields: 0, identity: false, familyTable: true, subsystemTable: false },
       { title: "Aspectos específicos de la familia", fields: 2, identity: false, familyTable: false, subsystemTable: true },
@@ -55,14 +56,14 @@ describe("recordLayout", () => {
   });
 
   it("puts every fixed block on one card when the template has no sections", () => {
-    expect(shape(recordLayout({ sections: [] }, { familyMembers: true, subsystemRelations: true }))).toEqual([
+    expect(shape(recordLayout({ sections: [] }, { familyMembers: true, subsystemRelations: true, words }))).toEqual([
       { title: "Datos generales", fields: 0, identity: true, familyTable: true, subsystemTable: true },
     ]);
   });
 
   it("drops later sections whose fields were all removed, keeping the first as the identity card", () => {
     const template: RecordTemplate = { sections: [ { title: "Vieja", fields: [ gone("x", "X") ] }, { title: "Otra", fields: [ gone("y", "Y") ] } ] };
-    expect(shape(recordLayout(template, { familyMembers: false, subsystemRelations: false }))).toEqual([
+    expect(shape(recordLayout(template, { familyMembers: false, subsystemRelations: false, words }))).toEqual([
       { title: "Vieja", fields: 0, identity: true, familyTable: false, subsystemTable: false },
     ]);
   });
@@ -71,7 +72,7 @@ describe("recordLayout", () => {
     const template: RecordTemplate = {
       sections: [ { ...INDIVIDUAL.sections[ 0 ]!, fields: [ gone("consultationReason", "Motivo de consulta") ] }, ...INDIVIDUAL.sections.slice(1) ],
     };
-    expect(shape(recordLayout(template, { familyMembers: true, subsystemRelations: false })).slice(0, 2)).toEqual([
+    expect(shape(recordLayout(template, { familyMembers: true, subsystemRelations: false, words })).slice(0, 2)).toEqual([
       { title: "Datos generales", fields: 0, identity: true, familyTable: false, subsystemTable: false },
       { title: "Composición familiar", fields: 1, identity: false, familyTable: true, subsystemTable: false },
     ]);
@@ -79,7 +80,7 @@ describe("recordLayout", () => {
 
   it("matches the family section title ignoring case and spaces", () => {
     const template: RecordTemplate = { sections: [ { title: "Motivo", fields: [ f("m", "M") ] }, { title: "  composición FAMILIAR ", fields: [] } ] };
-    expect(shape(recordLayout(template, { familyMembers: true, subsystemRelations: false })).map((c) => [ c.title.trim(), c.familyTable ])).toEqual([
+    expect(shape(recordLayout(template, { familyMembers: true, subsystemRelations: false, words })).map((c) => [ c.title.trim(), c.familyTable ])).toEqual([
       [ "Motivo", false ],
       [ "composición FAMILIAR", true ],
     ]);

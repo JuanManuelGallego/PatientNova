@@ -4,10 +4,12 @@ import { useCallback, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "@/src/components/Modals/ConfirmDialog";
 import { STATUS_ICONS } from "@/src/config/icons";
 import { saveFile } from "@/src/utils/saveFile";
+import { useTranslations } from "next-intl";
 
 interface Pending { blob: Blob; filename: string }
 
 export function useSaveFile(): { save: (blob: Blob, filename: string) => Promise<void>; retryDialog: ReactNode } {
+  const t = useTranslations("Widgets");
   const [ pending, setPending ] = useState<Pending | null>(null);
 
   const save = useCallback(async (blob: Blob, filename: string) => {
@@ -17,10 +19,10 @@ export function useSaveFile(): { save: (blob: Blob, filename: string) => Promise
   const retryDialog = pending ? (
     <ConfirmDialog
       icon={STATUS_ICONS.success}
-      title="Tu archivo está listo"
-      confirmLabel="Compartir"
+      title={t("fileReady")}
+      confirmLabel={t("share")}
       confirmVariant="success"
-      cancelLabel="Cerrar"
+      cancelLabel={t("close")}
       onClose={() => setPending(null)}
       onConfirm={() => {
         const { blob, filename } = pending;
@@ -28,7 +30,7 @@ export function useSaveFile(): { save: (blob: Blob, filename: string) => Promise
         setPending(null);
       }}
     >
-      Toca Compartir para guardarlo o enviarlo.
+      {t("shareHint")}
     </ConfirmDialog>
   ) : null;
 

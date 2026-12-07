@@ -4,6 +4,7 @@ import { DateTimePicker } from "../DateTimePicker";
 import { CustomSelect } from "../CustomSelect";
 import { getAge } from "@/src/utils/TimeUtils";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useTranslations } from "next-intl";
 
 export type IdentityKey = "name" | "nationalId" | "sex" | "birthDate" | "birthPlace";
 
@@ -13,12 +14,13 @@ type GeneralDataSectionProps = {
 };
 
 export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) {
+  const t = useTranslations("Records");
   const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   return (
     <>
       <label className="form-label">
-        Nombre completo
+        {t("fullName")}
         <input
           className="form-input"
           type="text"
@@ -28,7 +30,7 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
         />
       </label>
       <label className="form-label">
-        Cédula
+        {t("nationalId")}
         <input
           className="form-input"
           type="text"
@@ -38,17 +40,17 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
         />
       </label>
       <label className="form-label">
-        Sexo
+        {t("sex")}
         <CustomSelect
           value={form.sex}
-          placeholder="Seleccionar sexo…"
+          placeholder={t("pickSex")}
           options={Object.values(Sex).map((value) => ({ value, label: labels.sex(value) }))}
           onChange={(v) => onChange("sex", v)}
           data-testid="general-data-sex-select"
         />
       </label>
       <label className="form-label">
-        Fecha de nacimiento
+        {t("birthDate")}
         <DateTimePicker
           date={form.birthDate || undefined}
           mode="calendarDay"
@@ -57,7 +59,7 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
         />
       </label>
       <label className="form-label">
-        Edad
+        {t("age")}
         <input
           className="form-input"
           type="text"
@@ -68,7 +70,7 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
         />
       </label>
       <label className="form-label">
-        Lugar de nacimiento
+        {t("birthPlace")}
         <input
           className="form-input"
           type="text"
@@ -76,7 +78,7 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
           onChange={(e) => onChange("birthPlace", e.target.value)}
           data-testid="general-data-birth-place-input"
         />
-        <span className="form-input-hint">Ciudad y departamento.</span>
+        <span className="form-input-hint">{t("birthPlaceHint")}</span>
       </label>
     </>
   );

@@ -6,11 +6,13 @@ import { useFetchBookingRequests } from "@/src/api/booking-requests/useFetchBook
 import { usePendingRequests } from "@/src/providers/PendingRequestsContext";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { fmtDateTime, fmtRelative } from "@/src/utils/TimeUtils";
+import { useTranslations } from "next-intl";
 
 const FILTERS = { status: "pending" as const, page: 1, pageSize: 5 };
 
 /** Dashboard card for admins: the next pending booking requests. */
 export function PendingRequestsCard() {
+  const t = useTranslations("Dashboard");
   const { enabled, pending } = usePendingRequests();
   const timezone = useDisplayTimezone();
   const { requests, loading } = useFetchBookingRequests(FILTERS, enabled);
@@ -20,11 +22,11 @@ export function PendingRequestsCard() {
     <div className="dash-card" data-testid="dashboard-pending-requests">
       <div className="dash-card__header">
         <div>
-          <h2 className="dash-card__title">Solicitudes pendientes</h2>
-          <p className="dash-card__sub">{pending === 1 ? "1 esperando tu respuesta" : `${pending} esperando tu respuesta`}</p>
+          <h2 className="dash-card__title">{t("pendingRequests")}</h2>
+          <p className="dash-card__sub">{t("awaitingReply", { count: pending })}</p>
         </div>
         <Link href="/requests" className="dash-card__link">
-          Ver todas →
+          {t("seeAll")}
         </Link>
       </div>
       <div className="dash-card__body">
@@ -38,10 +40,10 @@ export function PendingRequestsCard() {
           </div>
         ) : requests.length === 0 ? (
           <div className="dash-empty">
-            <span className="dash-empty__icon" role="img" aria-label="completado">
+            <span className="dash-empty__icon" role="img" aria-label={t("done")}>
               <CheckCircle size={24} />
             </span>
-            <span className="dash-empty__text">No hay solicitudes pendientes</span>
+            <span className="dash-empty__text">{t("noPendingRequests")}</span>
           </div>
         ) : (
           <div className="dash-list">
@@ -57,7 +59,7 @@ export function PendingRequestsCard() {
                 </div>
                 <div className="dash-list-item__right">
                   <span className="dash-list-item__meta" title={fmtDateTime(r.holdExpiresAt, timezone)}>
-                    Vence {fmtRelative(r.holdExpiresAt)}
+                    {t("expires", { when: fmtRelative(r.holdExpiresAt) })}
                   </span>
                 </div>
               </Link>
