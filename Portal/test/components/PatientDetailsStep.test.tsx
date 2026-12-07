@@ -194,6 +194,7 @@ describe("PatientDetailsStep", () => {
             startUtc: morningSlot,
             patientTimezone: TZ,
             consentAccepted: true,
+            language: "es",
             captchaToken: "captcha-booking",
             patient: { name: "Lucía", lastName: "Rojas" },
             contact: { channel: "EMAIL", email: "ana@example.com" },
