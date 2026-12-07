@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { defineConfig, devices } from '@playwright/test';
+import { SCREENSHOT_SETTINGS, screenshotLanguage } from './screenshots/language';
 
 const envFile = join(__dirname, '.env.screenshots');
 if (existsSync(envFile)) {
@@ -12,7 +13,7 @@ if (existsSync(envFile)) {
   }
 }
 
-const timezone = 'America/Bogota';
+const { locale, timezone } = SCREENSHOT_SETTINGS[ screenshotLanguage() ];
 process.env.TZ = timezone;
 
 export default defineConfig({
@@ -30,7 +31,7 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
     colorScheme: 'light',
-    locale: 'es-CO',
+    locale,
     timezoneId: timezone,
     serviceWorkers: 'block',
     actionTimeout: 15_000,

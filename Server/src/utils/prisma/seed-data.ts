@@ -1,8 +1,10 @@
 import { DateTime } from 'luxon';
 import { prisma } from './prisma-client.js';
 import { withProviderLock } from './provider-lock.js';
-import { FAMILY_TEMPLATE_WITH_LEGACY, INDIVIDUAL_TEMPLATE_WITH_LEGACY } from '../../patient-types/migrated-templates.js';
 import { activeKeys } from '../../patient-types/record-template.js';
+import { DEFAULT_LANGUAGE, isLanguage, LANGUAGES, type Language } from '../../i18n/languages.js';
+import { messages } from '../../i18n/messages.js';
+import { exampleEmail, SEED_CONTENT } from './seed-data-content.js';
 import { config } from '../config/config.js';
 import { maskEmail } from '../api/logger.js';
 import { PRIVACY_POLICY_VERSION } from '../../portal/privacy-policy.js';
@@ -26,21 +28,33 @@ import {
 } from '../../../generated/prisma/client.ts';
 
 const TARGET_EMAIL = 'admin@patientnova.net';
-const TZ = 'America/Bogota';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** `--language=en` (or `SEED_LANGUAGE`): the practice is written in that language, for that language's screenshots. */
+function seedLanguage(): Language {
+  const arg = process.argv.find((a) => a.startsWith('--language='))?.split('=')[ 1 ] ?? process.env.SEED_LANGUAGE ?? DEFAULT_LANGUAGE;
+  if (!isLanguage(arg)) throw new Error(`Unknown language "${arg}"; use one of ${LANGUAGES.join(', ')}.`);
+  return arg;
+}
+
+const LANGUAGE = seedLanguage();
+const C = SEED_CONTENT[ LANGUAGE ];
+const TZ = C.timezone;
+
 const PROFILE = {
-  displayName: 'Dra. Ana Restrepo',
-  jobTitle: 'Psicóloga clínica',
-  specialty: 'Psicología clínica y sistémica',
-  bio: 'Acompañamiento psicológico para adultos, parejas y familias, con enfoque sistémico y un cuidado estricto de la confidencialidad.',
-  publicPhone: '+573000000100',
-  publicWhatsapp: '+573000000100',
-  bankName: 'Banco Demo',
+  displayName: C.profile.displayName,
+  jobTitle: C.profile.jobTitle,
+  specialty: C.profile.specialty,
+  bio: C.profile.bio,
+  publicPhone: C.phone(100),
+  publicWhatsapp: C.phone(100),
+  bankName: C.profile.bankName,
   accountNumber: '0000000000',
   nationalId: '1000000000',
   bankingKey: 'demo-banking-key',
-} as const;
+  language: LANGUAGE,
+  timezone: TZ,
+};
 
 const G = {
   patient: '0a7a0001',
@@ -67,14 +81,14 @@ function at<T>(list: readonly T[], index: number): T {
 }
 
 const TYPES = {
-  initial: { id: uuid(G.type, 1), name: 'Consulta inicial', defaultDuration: 60, defaultPrice: 150000 },
-  followUp: { id: uuid(G.type, 2), name: 'Sesión de seguimiento', defaultDuration: 50, defaultPrice: 120000 },
-  virtual: { id: uuid(G.type, 3), name: 'Sesión virtual', defaultDuration: 50, defaultPrice: 110000 },
+  initial: { id: uuid(G.type, 1), name: C.types.initial, defaultDuration: 60, defaultPrice: C.prices.initial },
+  followUp: { id: uuid(G.type, 2), name: C.types.followUp, defaultDuration: 50, defaultPrice: C.prices.followUp },
+  virtual: { id: uuid(G.type, 3), name: C.types.virtual, defaultDuration: 50, defaultPrice: C.prices.virtual },
 } as const;
 
 const LOCATIONS = {
-  office: { id: uuid(G.location, 1), name: 'Consultorio Chapinero', address: 'Calle 63 # 10-40, consultorio 302', isVirtual: false },
-  virtual: { id: uuid(G.location, 2), name: 'Videollamada', address: null, isVirtual: true },
+  office: { id: uuid(G.location, 1), name: C.locations.office, address: C.locations.officeAddress, isVirtual: false },
+  virtual: { id: uuid(G.location, 2), name: C.locations.virtual, address: null, isVirtual: true },
 } as const;
 
 interface PatientSeed {
@@ -95,20 +109,34 @@ interface PatientSeed {
   notes: string;
 }
 
-const PATIENTS: PatientSeed[] = [
-  { first: 'Laura', last: 'Gómez Rojas', sex: Sex.FEMALE, birth: [1986, 3, 14], birthPlace: 'Medellín', nationalId: '1020301001', email: 'laura.gomez@example.com', whatsapp: '+573000000001', reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER, notes: 'Consulta por ansiedad laboral. Prefiere citas en la mañana.' },
-  { first: 'Mateo', last: 'Herrera Pardo', sex: Sex.MALE, birth: [1991, 7, 2], birthPlace: 'Bogotá', nationalId: '1020301002', email: 'mateo.herrera@example.com', whatsapp: '+573000000002', reminder: Channel.EMAIL, source: RecordSource.PROVIDER, notes: 'Proceso de duelo por la separación reciente.' },
-  { first: 'Valentina', last: 'Cruz Mejía', sex: Sex.FEMALE, birth: [1998, 11, 22], birthPlace: 'Cali', nationalId: '1020301003', email: 'valentina.cruz@example.com', whatsapp: '+573000000003', reminder: Channel.WHATSAPP, source: RecordSource.PORTAL, notes: 'Llegó desde el portal de citas.' },
-  { first: 'Santiago', last: 'Rey Ocampo', sex: Sex.MALE, birth: [1979, 5, 30], birthPlace: 'Pereira', nationalId: '1020301004', email: 'santiago.rey@example.com', whatsapp: '+573000000004', reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER, notes: 'Dificultades de comunicación con su pareja.' },
-  { first: 'Daniela', last: 'Ruiz Vélez', sex: Sex.FEMALE, birth: [1984, 9, 9], birthPlace: 'Bucaramanga', nationalId: '1020301005', email: 'daniela.ruiz@example.com', whatsapp: '+573000000005', reminder: Channel.EMAIL, source: RecordSource.PROVIDER, notes: 'Consulta familiar. Participan la pareja y los dos hijos.' },
-  { first: 'Felipe', last: 'Castaño Gil', sex: Sex.MALE, birth: [2012, 2, 18], birthPlace: 'Medellín', nationalId: '1020301006', email: 'familia.castano@example.com', whatsapp: '+573000000006', reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER, notes: 'Consulta familiar. Contacto de la madre para la agenda.' },
-  { first: 'Isabel', last: 'Montoya Díaz', sex: Sex.FEMALE, birth: [1995, 4, 27], birthPlace: 'Bogotá', nationalId: '1020301007', email: 'isabel.montoya@example.com', whatsapp: '+573000000007', sms: '+573000000008', reminder: Channel.SMS, source: RecordSource.PROVIDER, notes: '' },
-  { first: 'Andrea', last: 'Salazar Peña', sex: Sex.FEMALE, birth: [1990, 12, 1], birthPlace: 'Manizales', nationalId: '1020301008', email: 'andrea.salazar@example.com', whatsapp: '+573000000009', whatsappUnverified: true, reminder: Channel.EMAIL, source: RecordSource.PORTAL, notes: 'Número escrito en el formulario de reserva; sin verificar.' },
-  { first: 'Julián', last: 'Ortiz Quintero', sex: Sex.MALE, birth: [1982, 8, 15], birthPlace: 'Cartagena', nationalId: '1020301009', email: 'julian.ortiz@example.com', whatsapp: '+573000000010', reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER, notes: '' },
-  { first: 'Paula', last: 'Estrada Luna', sex: Sex.FEMALE, birth: [1993, 6, 5], birthPlace: 'Barranquilla', nationalId: '1020301010', email: 'paula.estrada@example.com', whatsapp: '+573000000011', reminder: Channel.EMAIL, source: RecordSource.PROVIDER, inactive: true, notes: 'Tratamiento finalizado; pendiente de reactivación.' },
-  { first: 'Ricardo', last: 'Vargas Soto', sex: Sex.MALE, birth: [1975, 1, 19], birthPlace: 'Ibagué', nationalId: '1020301011', email: 'ricardo.vargas@example.com', whatsapp: '+573000000012', reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER, deleted: true, notes: 'Registro eliminado por solicitud del paciente.' },
-  { first: 'Mariana', last: 'Londoño Arias', sex: Sex.FEMALE, birth: [2001, 10, 10], birthPlace: 'Medellín', nationalId: '1020301012', email: 'mariana.londono@example.com', whatsapp: '+573000000013', reminder: Channel.WHATSAPP, source: RecordSource.PORTAL, notes: 'Llegó desde el portal de citas.' },
+type PatientShape = Omit<PatientSeed, 'first' | 'last' | 'birthPlace' | 'notes' | 'email' | 'whatsapp' | 'sms' | 'nationalId'> & { whatsapp?: number; sms?: number };
+
+const PATIENT_SHAPES: PatientShape[] = [
+  { sex: Sex.FEMALE, birth: [1986, 3, 14], whatsapp: 1, reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER },
+  { sex: Sex.MALE, birth: [1991, 7, 2], whatsapp: 2, reminder: Channel.EMAIL, source: RecordSource.PROVIDER },
+  { sex: Sex.FEMALE, birth: [1998, 11, 22], whatsapp: 3, reminder: Channel.WHATSAPP, source: RecordSource.PORTAL },
+  { sex: Sex.MALE, birth: [1979, 5, 30], whatsapp: 4, reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER },
+  { sex: Sex.FEMALE, birth: [1984, 9, 9], whatsapp: 5, reminder: Channel.EMAIL, source: RecordSource.PROVIDER },
+  { sex: Sex.MALE, birth: [2012, 2, 18], whatsapp: 6, reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER },
+  { sex: Sex.FEMALE, birth: [1995, 4, 27], whatsapp: 7, sms: 8, reminder: Channel.SMS, source: RecordSource.PROVIDER },
+  { sex: Sex.FEMALE, birth: [1990, 12, 1], whatsapp: 9, whatsappUnverified: true, reminder: Channel.EMAIL, source: RecordSource.PORTAL },
+  { sex: Sex.MALE, birth: [1982, 8, 15], whatsapp: 10, reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER },
+  { sex: Sex.FEMALE, birth: [1993, 6, 5], whatsapp: 11, reminder: Channel.EMAIL, source: RecordSource.PROVIDER, inactive: true },
+  { sex: Sex.MALE, birth: [1975, 1, 19], whatsapp: 12, reminder: Channel.WHATSAPP, source: RecordSource.PROVIDER, deleted: true },
+  { sex: Sex.FEMALE, birth: [2001, 10, 10], whatsapp: 13, reminder: Channel.WHATSAPP, source: RecordSource.PORTAL },
 ];
+
+const PATIENTS: PatientSeed[] = PATIENT_SHAPES.map(({ whatsapp, sms, ...shape }, i) => {
+  const text = at(C.patients, i);
+  return {
+    ...shape,
+    ...text,
+    nationalId: `10203010${String(i + 1).padStart(2, '0')}`,
+    email: exampleEmail(text.first, text.last),
+    ...(whatsapp !== undefined && { whatsapp: C.phone(whatsapp) }),
+    ...(sms !== undefined && { sms: C.phone(sms) }),
+  };
+});
 
 const contactOf = (p: PatientSeed): string => {
   if (p.reminder === Channel.EMAIL) return p.email;
@@ -116,36 +144,32 @@ const contactOf = (p: PatientSeed): string => {
   return p.whatsapp ?? p.email;
 };
 
-const RECORDS = [
-  { consultationReason: 'Ansiedad asociada a la carga laboral y dificultad para desconectarse fuera del horario de trabajo.', earlyDevelopment: 'Sin complicaciones reportadas; hitos motores y de lenguaje dentro del rango esperado.', schoolAndWork: 'Ingeniera de sistemas, con jornadas extendidas.', lifestyleHabits: 'Sueño irregular, actividad física ocasional.', traumaticEvents: 'Ninguno reportado en la historia inicial.', emotionalConsiderations: 'Preocupación anticipatoria y tensión muscular.', physicalConsiderations: 'Cefaleas tensionales ocasionales.', mentalHistory: 'Sin antecedentes psiquiátricos previos.', objective: 'Reducir síntomas de ansiedad y mejorar límites laborales.', familyObservations: 'Apoyo constante de la madre; padre fallecido hace cinco años.' },
-  { consultationReason: 'Proceso de duelo tras la separación de la pareja, con aislamiento social y bajo ánimo.', earlyDevelopment: 'Desarrollo típico; infancia estable.', schoolAndWork: 'Abogado, en transición a un nuevo empleo.', lifestyleHabits: 'Consumo social de alcohol los fines de semana.', traumaticEvents: 'Separación conyugal hace cuatro meses.', emotionalConsiderations: 'Tristeza, rumiación y sentimientos de culpa.', physicalConsiderations: 'Insomnio de conciliación.', mentalHistory: 'Un episodio depresivo leve hace seis años, sin tratamiento.', objective: 'Elaborar la pérdida y recuperar la red de apoyo.', familyObservations: 'Familia de origen extensa y cercana.' },
-  { consultationReason: 'Ataques de pánico recurrentes en el transporte público.', earlyDevelopment: 'Sin hallazgos relevantes.', schoolAndWork: 'Diseñadora gráfica, trabajo independiente.', lifestyleHabits: 'Actividad física tres veces por semana.', traumaticEvents: 'Asalto en transporte público hace un año.', emotionalConsiderations: 'Evitación de espacios cerrados y temor a perder el control.', physicalConsiderations: 'Palpitaciones durante los episodios.', mentalHistory: 'Sin antecedentes previos.', objective: 'Disminuir la frecuencia de los ataques y recuperar la movilidad.', familyObservations: 'Hermana mayor con apoyo activo.' },
-  { consultationReason: 'Dificultades de comunicación con la pareja y conflictos recurrentes por la crianza.', earlyDevelopment: 'Desarrollo sin novedades.', schoolAndWork: 'Docente universitario.', lifestyleHabits: 'Horarios de trabajo flexibles.', traumaticEvents: 'Ninguno reportado.', emotionalConsiderations: 'Frustración y sensación de no ser escuchado.', physicalConsiderations: 'Sin hallazgos.', mentalHistory: 'Sin antecedentes.', objective: 'Mejorar la comunicación y acordar pautas de crianza.', familyObservations: 'Dos hijos pequeños; apoyo de los abuelos paternos.' },
-  { consultationReason: 'Consulta familiar por conflictos frecuentes entre los adultos y los hijos adolescentes.', earlyDevelopment: 'Desarrollo típico de los hijos; sin antecedentes relevantes.', schoolAndWork: 'Contadora; los hijos asisten a colegio.', lifestyleHabits: 'Rutina familiar con poco tiempo compartido.', traumaticEvents: 'Mudanza reciente desde otra ciudad.', emotionalConsiderations: 'Tensión y cansancio en la pareja.', physicalConsiderations: 'Sin hallazgos.', mentalHistory: 'Sin antecedentes psiquiátricos.', objective: 'Acordar normas compartidas y mejorar la comunicación familiar.', familyObservations: 'Familia de origen en otra ciudad; contacto por videollamada.', family: true, familyType: 'Nuclear con hijos adolescentes', lifecycle: 'Adolescencia de los hijos', genogram: 'Tres generaciones; relación cercana con la línea materna.', resources: 'Red de apoyo extensa y buena comunicación en la pareja.', difficulties: 'Conflictos por normas y horarios.', communication: 'Tono elevado en momentos de tensión.', rule: 'Normas poco consensuadas entre los adultos.', limits: 'Límites difusos entre el subsistema parental y el filial.', familyContext: 'Mudanza reciente a la ciudad.', expectations: 'Acordar normas claras y compartidas.', flexibility: 'Disposición al cambio, con resistencia puntual.' },
-  { consultationReason: 'Consulta familiar por bajo rendimiento escolar y dificultades de conducta del hijo menor.', earlyDevelopment: 'Retraso leve en el lenguaje resuelto a los cuatro años.', schoolAndWork: 'Estudiante de bachillerato; padre comerciante.', lifestyleHabits: 'Pantallas en horario nocturno.', traumaticEvents: 'Ninguno reportado.', emotionalConsiderations: 'Irritabilidad y baja tolerancia a la frustración.', physicalConsiderations: 'Sin hallazgos.', mentalHistory: 'Sin antecedentes.', objective: 'Establecer rutinas y mejorar la relación padres-hijo.', familyObservations: 'Madre a cargo del día a día; padre con horarios extensos.', family: true, familyType: 'Nuclear monoparental extendida', lifecycle: 'Edad escolar del hijo', genogram: 'Familia materna con abuela presente.', resources: 'Abuela materna que colabora con el cuidado.', difficulties: 'Desacuerdos sobre disciplina entre los padres.', communication: 'Mensajes indirectos y críticas.', rule: 'Reglas cambiantes según el humor de los adultos.', limits: 'Jerarquía poco clara en las decisiones.', familyContext: 'Separación de los padres hace tres años.', expectations: 'Coherencia en las normas y rutinas.', flexibility: 'Alta en la madre; baja en el padre.' },
-];
+const RECORDS = C.records.map(({ family, ...rest }) => ({ ...rest, ...family, family: !!family }));
 
-const FAMILY_MEMBERS: { record: number; name: string; sex: Sex; age: string; relationship: Relationship; relation: string }[] = [
-  { record: 4, name: 'Esteban Ruiz', sex: Sex.MALE, age: '45', relationship: Relationship.SPOUSE, relation: 'Pareja de la consultante' },
-  { record: 4, name: 'Sara Ruiz', sex: Sex.FEMALE, age: '16', relationship: Relationship.DAUGHTER, relation: 'Hija adolescente' },
-  { record: 4, name: 'Tomás Ruiz', sex: Sex.MALE, age: '13', relationship: Relationship.SON, relation: 'Hijo menor' },
-  { record: 5, name: 'Gloria Gil', sex: Sex.FEMALE, age: '41', relationship: Relationship.MOTHER, relation: 'Madre del consultante' },
-  { record: 5, name: 'Julián Castaño', sex: Sex.MALE, age: '44', relationship: Relationship.FATHER, relation: 'Padre del consultante' },
+const FAMILY_MEMBER_SHAPES: { record: number; sex: Sex; age: string; relationship: Relationship }[] = [
+  { record: 4, sex: Sex.MALE, age: '45', relationship: Relationship.SPOUSE },
+  { record: 4, sex: Sex.FEMALE, age: '16', relationship: Relationship.DAUGHTER },
+  { record: 4, sex: Sex.MALE, age: '13', relationship: Relationship.SON },
+  { record: 5, sex: Sex.FEMALE, age: '41', relationship: Relationship.MOTHER },
+  { record: 5, sex: Sex.MALE, age: '44', relationship: Relationship.FATHER },
 ];
+const FAMILY_MEMBERS = FAMILY_MEMBER_SHAPES.map((m, i) => ({ ...m, ...at(C.familyMembers, i) }));
 
-const SUBSYSTEMS: { record: number; subsystem: SubsystemType; status: RelationshipStatus; observation: string }[] = [
-  { record: 4, subsystem: SubsystemType.CONJUGAL, status: RelationshipStatus.FUNCIONAL, observation: 'Buena complicidad; conflictos puntuales por la crianza.' },
-  { record: 4, subsystem: SubsystemType.PARENTAL, status: RelationshipStatus.DISFUNCIONAL_LIMITES, observation: 'Los adultos ceden con frecuencia ante los hijos.' },
-  { record: 4, subsystem: SubsystemType.FILIAL, status: RelationshipStatus.DISFUNCIONAL_COMUNICACION, observation: 'Mensajes indirectos entre la hija y la madre.' },
-  { record: 5, subsystem: SubsystemType.PARENTAL, status: RelationshipStatus.DISFUNCIONAL_JERARQUIA, observation: 'La abuela toma decisiones que corresponden a los padres.' },
-  { record: 5, subsystem: SubsystemType.FRATERNAL, status: RelationshipStatus.FUNCIONAL, observation: 'Hermanos sin conflictos relevantes.' },
+const SUBSYSTEM_SHAPES: { record: number; subsystem: SubsystemType; status: RelationshipStatus }[] = [
+  { record: 4, subsystem: SubsystemType.CONJUGAL, status: RelationshipStatus.FUNCIONAL },
+  { record: 4, subsystem: SubsystemType.PARENTAL, status: RelationshipStatus.DISFUNCIONAL_LIMITES },
+  { record: 4, subsystem: SubsystemType.FILIAL, status: RelationshipStatus.DISFUNCIONAL_COMUNICACION },
+  { record: 5, subsystem: SubsystemType.PARENTAL, status: RelationshipStatus.DISFUNCIONAL_JERARQUIA },
+  { record: 5, subsystem: SubsystemType.FRATERNAL, status: RelationshipStatus.FUNCIONAL },
 ];
+const SUBSYSTEMS = SUBSYSTEM_SHAPES.map((s, i) => ({ ...s, observation: at(C.subsystemObservations, i) }));
 
-const NOTES = [
-  'Sesión centrada en la ansiedad anticipatoria. Se practicó respiración diafragmática y se revisó el registro de situaciones de la semana.',
-  'Se abordaron conflictos de pareja a partir de un episodio reciente. Se acordó un ejercicio de escucha activa para la próxima sesión.',
-  'La consultante reporta mejor descanso y menos cefaleas. Se trabajó la planeación de límites en el trabajo.',
-  'Revisión de avances del proceso. Se identificaron patrones de evitación y se propusieron exposiciones graduales.',
+const NOTES = C.notes;
+
+/** Patient type names any language of the seed writes, so switching language leaves none of the previous one behind. */
+const SEEDED_TYPE_NAMES = [
+  ...LANGUAGES.flatMap((l) => [ SEED_CONTENT[ l ].patientTypes.individual, SEED_CONTENT[ l ].patientTypes.family ]),
+  ...LANGUAGES.map((l) => messages(l).defaultPatientTypeName),
 ];
 
 const DURATION_OF = (type: { defaultDuration: number }) => type.defaultDuration;
@@ -216,30 +240,34 @@ async function seedData() {
       ],
     });
 
-    // By name: a database that went through the patient types migration already has both under other ids.
-    const upsertType = async (n: number, name: string, template: typeof INDIVIDUAL_TEMPLATE_WITH_LEGACY, family: boolean) => {
+    // By name, in any language of the seed: a migrated database has both types under other ids, and a run in another
+    // language left them under its names. Renaming keeps the consent documents uploaded to them.
+    const upsertType = async (n: number, kind: 'individual' | 'family', template: typeof C.templates.individual) => {
+      const name = C.patientTypes[ kind ];
       const fields = {
+        name,
         template: template as unknown as Prisma.InputJsonValue,
         familyMembersEnabled: true,
-        subsystemRelationsEnabled: family,
+        subsystemRelationsEnabled: kind === 'family',
       };
-      const type = await tx.patientType.upsert({
-        where: { userId_name: { userId, name } },
-        update: fields,
-        create: { id: uuid(G.patientType, n), userId, name, ...fields },
+      const candidates = await tx.patientType.findMany({
+        where: { userId, name: { in: LANGUAGES.map((l) => SEED_CONTENT[ l ].patientTypes[ kind ]) } },
+        select: { id: true, name: true },
       });
-      return type.id;
+      const existing = candidates.find((t) => t.name === name) ?? candidates[ 0 ];
+      if (existing) return (await tx.patientType.update({ where: { id: existing.id }, data: fields })).id;
+      return (await tx.patientType.create({ data: { id: uuid(G.patientType, n), userId, ...fields } })).id;
     };
-    const individualTypeId = await upsertType(1, 'Individual', INDIVIDUAL_TEMPLATE_WITH_LEGACY, false);
-    const familyTypeId = await upsertType(2, 'Familia', FAMILY_TEMPLATE_WITH_LEGACY, true);
+    const individualTypeId = await upsertType(1, 'individual', C.templates.individual);
+    const familyTypeId = await upsertType(2, 'family', C.templates.family);
     await tx.user.update({ where: { id: userId }, data: { defaultPatientTypeId: individualTypeId } });
     await tx.patientType.deleteMany({
-      where: { userId, id: { notIn: [ individualTypeId, familyTypeId ] }, name: 'General', patients: { none: {} } },
+      where: { userId, id: { notIn: [ individualTypeId, familyTypeId ] }, name: { in: SEEDED_TYPE_NAMES }, patients: { none: {} }, consentVersions: { none: {} } },
     });
     const isFamilyPatient = (i: number) => { const r = RECORDS[ i ]; return !!r && 'family' in r && r.family; };
     // Only the fields the patient's type shows, so the screenshots carry no "Campos anteriores".
     const payloadOf = (r: (typeof RECORDS)[ number ], family: boolean) => {
-      const shown = activeKeys(family ? FAMILY_TEMPLATE_WITH_LEGACY : INDIVIDUAL_TEMPLATE_WITH_LEGACY);
+      const shown = activeKeys(family ? C.templates.family : C.templates.individual);
       return Object.fromEntries(Object.entries(r).filter(([ k, v ]) => shown.has(k) && typeof v === 'string' && v !== ''));
     };
 
@@ -387,7 +415,7 @@ async function seedData() {
           source: p.source,
           meetingUrl: isVirtual ? `https://example.com/meet/demo-${k}` : null,
           meetingStatus: isVirtual ? MeetingStatus.READY : MeetingStatus.NOT_REQUIRED,
-          notes: k % 6 === 0 ? 'Traer el registro de actividades de la semana.' : k % 9 === 0 ? 'Revisar avances del ejercicio de respiración.' : null,
+          notes: k % 6 === 0 ? C.appointmentNotes.activities : k % 9 === 0 ? C.appointmentNotes.breathing : null,
         });
 
         if (status === AppointmentStatus.COMPLETED && k % 2 === 0) {
@@ -443,15 +471,17 @@ async function seedData() {
       approvedAppointmentN?: number;
     };
 
+    const emailRequester = (i: number) => { const r = at(C.requesters, i); return { ...r, email: exampleEmail(r.first, r.last) }; };
+    const patientRequester = (i: number) => { const p = at(PATIENTS, i); return { first: p.first, last: p.last, email: p.email }; };
     const specs: RequestSpec[] = [
-      { n: 1, day: 3, hour: 11, type: TYPES.initial, channel: Channel.EMAIL, first: 'Sofía', last: 'Torres Medina', email: 'sofia.torres@example.com', status: BookingRequestStatus.PENDING, kind: BookingRequestKind.NEW },
-      { n: 2, day: 6, hour: 16, type: TYPES.followUp, channel: Channel.WHATSAPP, first: 'Andrés', last: 'Villa Osorio', phone: '+573000000021', status: BookingRequestStatus.PENDING, kind: BookingRequestKind.NEW },
-      { n: 3, day: 9, hour: 11, type: TYPES.initial, channel: Channel.EMAIL, first: 'Camila', last: 'Ospina Restrepo', email: 'camila.ospina@example.com', status: BookingRequestStatus.PENDING, kind: BookingRequestKind.REVIEW },
-      { n: 4, day: 12, hour: 11, type: TYPES.initial, channel: Channel.EMAIL, first: 'Valentina', last: 'Cruz Mejía', email: at(PATIENTS, 2).email, status: BookingRequestStatus.APPROVED, kind: BookingRequestKind.NEW, patientIdx: 2, resolvedAt: daysAgo(1), resolvedBy: userId, approvedAppointmentN: 1 },
-      { n: 5, day: 19, hour: 10, type: TYPES.followUp, channel: Channel.EMAIL, first: 'Mariana', last: 'Londoño Arias', email: at(PATIENTS, 11).email, status: BookingRequestStatus.APPROVED, kind: BookingRequestKind.NEW, patientIdx: 11, resolvedAt: daysAgo(2), resolvedBy: userId, approvedAppointmentN: 2 },
-      { n: 6, day: -6, hour: 11, type: TYPES.initial, channel: Channel.EMAIL, first: 'Jorge', last: 'Parra Ardila', email: 'jorge.parra@example.com', status: BookingRequestStatus.REJECTED, kind: BookingRequestKind.NEW, resolvedAt: daysAgo(6), resolvedBy: userId },
-      { n: 7, day: -10, hour: 16, type: TYPES.virtual, channel: Channel.WHATSAPP, first: 'Lucía', last: 'Pérez Gaitán', phone: '+573000000022', status: BookingRequestStatus.EXPIRED, kind: BookingRequestKind.NEW, resolvedBy: 'system' },
-      { n: 8, day: 26, hour: 16, type: TYPES.followUp, channel: Channel.EMAIL, first: 'Tomás', last: 'Rincón Lara', email: 'tomas.rincon@example.com', status: BookingRequestStatus.CANCELLED, kind: BookingRequestKind.NEW, resolvedAt: daysAgo(2), resolvedBy: 'patient' },
+      { n: 1, day: 3, hour: 11, type: TYPES.initial, channel: Channel.EMAIL, ...emailRequester(0), status: BookingRequestStatus.PENDING, kind: BookingRequestKind.NEW },
+      { n: 2, day: 6, hour: 16, type: TYPES.followUp, channel: Channel.WHATSAPP, ...at(C.requesters, 1), phone: C.phone(21), status: BookingRequestStatus.PENDING, kind: BookingRequestKind.NEW },
+      { n: 3, day: 9, hour: 11, type: TYPES.initial, channel: Channel.EMAIL, ...emailRequester(2), status: BookingRequestStatus.PENDING, kind: BookingRequestKind.REVIEW },
+      { n: 4, day: 12, hour: 11, type: TYPES.initial, channel: Channel.EMAIL, ...patientRequester(2), status: BookingRequestStatus.APPROVED, kind: BookingRequestKind.NEW, patientIdx: 2, resolvedAt: daysAgo(1), resolvedBy: userId, approvedAppointmentN: 1 },
+      { n: 5, day: 19, hour: 10, type: TYPES.followUp, channel: Channel.EMAIL, ...patientRequester(11), status: BookingRequestStatus.APPROVED, kind: BookingRequestKind.NEW, patientIdx: 11, resolvedAt: daysAgo(2), resolvedBy: userId, approvedAppointmentN: 2 },
+      { n: 6, day: -6, hour: 11, type: TYPES.initial, channel: Channel.EMAIL, ...emailRequester(3), status: BookingRequestStatus.REJECTED, kind: BookingRequestKind.NEW, resolvedAt: daysAgo(6), resolvedBy: userId },
+      { n: 7, day: -10, hour: 16, type: TYPES.virtual, channel: Channel.WHATSAPP, ...at(C.requesters, 4), phone: C.phone(22), status: BookingRequestStatus.EXPIRED, kind: BookingRequestKind.NEW, resolvedBy: 'system' },
+      { n: 8, day: 26, hour: 16, type: TYPES.followUp, channel: Channel.EMAIL, ...emailRequester(5), status: BookingRequestStatus.CANCELLED, kind: BookingRequestKind.NEW, resolvedAt: daysAgo(2), resolvedBy: 'patient' },
     ];
 
     const requestRows: Prisma.BookingRequestCreateManyInput[] = specs.map((s) => {
@@ -476,7 +506,7 @@ async function seedData() {
           confirmedAt: s.resolvedAt ?? null,
           source: RecordSource.PORTAL,
           meetingStatus: MeetingStatus.NOT_REQUIRED,
-          notes: 'Creada desde una solicitud aprobada.',
+          notes: C.appointmentNotes.fromRequest,
         });
       }
 
@@ -529,12 +559,12 @@ async function seedData() {
 
     await tx.blockedTime.createMany({
       data: [
-        { day: 1, from: 12, to: 13, description: 'Almuerzo' },
-        { day: 2, from: 12, to: 13, description: 'Almuerzo' },
-        { day: 4, from: 12, to: 13, description: 'Almuerzo' },
-        { day: 7, from: 12, to: 13, description: 'Almuerzo' },
-        { day: -3, from: 17, to: 18, description: 'Supervisión clínica' },
-        { day: 10, from: 17, to: 18, description: 'Supervisión clínica' },
+        { day: 1, from: 12, to: 13, description: C.blocked.lunch },
+        { day: 2, from: 12, to: 13, description: C.blocked.lunch },
+        { day: 4, from: 12, to: 13, description: C.blocked.lunch },
+        { day: 7, from: 12, to: 13, description: C.blocked.lunch },
+        { day: -3, from: 17, to: 18, description: C.blocked.supervision },
+        { day: 10, from: 17, to: 18, description: C.blocked.supervision },
       ].map((b, n) => ({
         id: uuid(G.blocked, n + 1),
         userId,
@@ -547,7 +577,7 @@ async function seedData() {
     await tx.bookingRequest.createMany({ data: requestRows });
 
     console.log(
-      `Mock data ready for ${maskEmail(TARGET_EMAIL)}: ${PATIENTS.length} patients, ${RECORDS.length} medical records, `
+      `Mock data (${LANGUAGE}) ready for ${maskEmail(TARGET_EMAIL)}: ${PATIENTS.length} patients, ${RECORDS.length} medical records, `
       + `${FAMILY_MEMBERS.length} family members, ${SUBSYSTEMS.length} subsystem relations, `
       + `${noteRows.length} evolution notes, ${appointmentRows.length + approvedAppointments.length} appointments, `
       + `${reminderRows.length} reminders, ${requestRows.length} booking requests, 6 blocked times.`,

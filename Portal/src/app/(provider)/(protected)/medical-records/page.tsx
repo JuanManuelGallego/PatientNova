@@ -161,7 +161,7 @@ function MedicalRecordsPageContent() {
           </label>
           {showRecord && recordType && (
             <p className="dash-empty__text" style={{ margin: "12px 0 0" }} data-testid="medical-records-patient-type">
-              Tipo de paciente: <strong>{recordType.name}</strong>
+              {t.rich("patientTypeLine", { name: recordType.name, b: (chunks) => <strong>{chunks}</strong> })}
             </p>
           )}
         </MedicalRecordCard>
@@ -177,7 +177,7 @@ function MedicalRecordsPageContent() {
               <p className="dash-empty__text" style={{ paddingBottom: 4 }}>{t("noRecord")}</p>
               {selectedPatient?.patientType && (
                 <p className="dash-empty__text" style={{ paddingBottom: 10 }} data-testid="medical-records-patient-type">
-                  Tipo de paciente: {selectedPatient.patientType.name}
+                  {t.rich("patientTypeLine", { name: selectedPatient.patientType.name, b: (chunks) => chunks })}
                 </p>
               )}
               <button type="button" className="btn-primary" onClick={handleCreateRecord} data-testid="medical-records-create-button">

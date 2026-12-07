@@ -1696,6 +1696,7 @@
     "countLabel": "entrées"
   },
   "Records": {
+    "patientTypeLine": "Type de patient : <b>{name}</b>",
     "title": "Dossiers cliniques",
     "pickPatient": "Sélectionner un patient…",
     "loading": "Chargement du dossier clinique...",

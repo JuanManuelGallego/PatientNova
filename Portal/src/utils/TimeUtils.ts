@@ -85,7 +85,7 @@ function fmtDateTime(iso: string | undefined, timezone?: string, locale = displa
     if (!iso) return "Invalid Date"
     return new Date(iso).toLocaleString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
-        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true
+        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
     });
 }
 
@@ -93,7 +93,7 @@ function fmtDateTimeSeconds(iso: string | undefined, timezone?: string, locale =
     if (!iso) return "Invalid Date"
     return new Date(iso).toLocaleString(locale, {
         timeZone: timezone ?? getDisplayTimezone(),
-        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit"
     });
 }
 
@@ -139,7 +139,6 @@ function fmtTime(d: string | undefined, timezone?: string, locale = displayLocal
         timeZone: timezone ?? getDisplayTimezone(),
         hour: "2-digit",
         minute: "2-digit",
-        hour12: true,
     });
 }
 
@@ -519,7 +518,7 @@ function fmtSendTime(startAt: string, type: ReminderType, timezone?: string, loc
   if (!startAt) return "";
   return new Date(getReminderSendAt(startAt, type, timezone)).toLocaleString(locale, {
     timeZone: timezone ?? getDisplayTimezone(),
-    weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true,
+    weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
   });
 }
 

@@ -1696,6 +1696,7 @@
     "countLabel": "entries"
   },
   "Records": {
+    "patientTypeLine": "Patient type: <b>{name}</b>",
     "title": "Clinical records",
     "pickPatient": "Select patient…",
     "loading": "Loading clinical record...",

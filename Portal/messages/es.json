@@ -1696,6 +1696,7 @@
     "countLabel": "registros"
   },
   "Records": {
+    "patientTypeLine": "Tipo de paciente: <b>{name}</b>",
     "title": "Historias clínicas",
     "pickPatient": "Seleccionar paciente…",
     "loading": "Cargando historia clínica...",

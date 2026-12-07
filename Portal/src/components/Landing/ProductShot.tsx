@@ -1,9 +1,11 @@
 import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { SCREENSHOTS, type ScreenshotName } from "./screenshots";
+import { useLocale, useTranslations } from "next-intl";
+import type { Language } from "@/src/i18n/languages";
+import { SCREENSHOT_SOURCES, SCREENSHOTS, type ScreenshotName } from "./screenshots";
 
 export function ProductShot({ name }: { name: ScreenshotName }) {
     const t = useTranslations("Marketing.shots");
+    const src = SCREENSHOT_SOURCES[ useLocale() as Language ][ name ];
     const shot: (typeof SCREENSHOTS)[ ScreenshotName ] & { bare?: boolean } = SCREENSHOTS[ name ];
     return (
         <figure className={shot.bare ? "product-shot product-shot--bare" : "product-shot"}>
@@ -14,7 +16,7 @@ export function ProductShot({ name }: { name: ScreenshotName }) {
                     </div>
                 )}
                 <Image
-                    src={shot.src}
+                    src={src}
                     alt={t(`${name}.alt`)}
                     width={shot.width}
                     height={shot.height}
