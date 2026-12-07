@@ -2,8 +2,7 @@ import type { CSSProperties } from "react";
 import { fmtTime } from "@/src/utils/TimeUtils";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import type { HeldSlot } from "./constants";
-
-export const HOLD_LABEL = "Pendiente de revisión";
+import { useTranslations } from "next-intl";
 
 interface PendingHoldProps {
   hold: HeldSlot;
@@ -13,6 +12,7 @@ interface PendingHoldProps {
 
 /** Week view: a dashed block over the held slot. */
 export function PendingHoldBlock({ hold, onSelectHold, style }: PendingHoldProps) {
+  const t = useTranslations("Calendar");
   const timezone = useDisplayTimezone();
   return (
     <button
@@ -20,7 +20,7 @@ export function PendingHoldBlock({ hold, onSelectHold, style }: PendingHoldProps
       className="cal-hold"
       data-testid={`calendar-hold-${hold.id}`}
       onClick={(e) => { e.stopPropagation(); onSelectHold(hold.id); }}
-      title={`${HOLD_LABEL}: ${hold.name} ${hold.lastName}`}
+      title={t("holdTitle", { name: `${hold.name} ${hold.lastName}` })}
       style={{
         position: "absolute",
         zIndex: 1,
@@ -35,13 +35,14 @@ export function PendingHoldBlock({ hold, onSelectHold, style }: PendingHoldProps
         ...style,
       }}
     >
-      {fmtTime(hold.startAt, timezone)} {HOLD_LABEL}
+      {fmtTime(hold.startAt, timezone)} {t("holdLabel")}
     </button>
   );
 }
 
 /** Month view and day panel: a dashed chip. */
 export function PendingHoldChip({ hold, onSelectHold, style }: PendingHoldProps) {
+  const t = useTranslations("Calendar");
   const timezone = useDisplayTimezone();
   return (
     <button
@@ -49,10 +50,10 @@ export function PendingHoldChip({ hold, onSelectHold, style }: PendingHoldProps)
       className="cal-chip cal-hold"
       data-testid={`calendar-hold-${hold.id}`}
       onClick={(e) => { e.stopPropagation(); onSelectHold(hold.id); }}
-      title={`${HOLD_LABEL}: ${hold.name} ${hold.lastName}`}
+      title={t("holdTitle", { name: `${hold.name} ${hold.lastName}` })}
       style={{ width: "100%", textAlign: "left", ...style }}
     >
-      {fmtTime(hold.startAt, timezone)} {HOLD_LABEL}
+      {fmtTime(hold.startAt, timezone)} {t("holdLabel")}
     </button>
   );
 }

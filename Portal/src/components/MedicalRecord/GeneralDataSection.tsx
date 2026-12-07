@@ -1,4 +1,5 @@
-import { FormValues, SEX_CFG } from "@/src/types/MedicalRecord";
+import { FormValues, Sex } from "@/src/types/MedicalRecord";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 import { DateTimePicker } from "../DateTimePicker";
 import { CustomSelect } from "../CustomSelect";
 import { getAge } from "@/src/utils/TimeUtils";
@@ -12,6 +13,7 @@ type GeneralDataSectionProps = {
 };
 
 export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) {
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   return (
     <>
@@ -40,7 +42,7 @@ export function GeneralDataSection({ form, onChange }: GeneralDataSectionProps) 
         <CustomSelect
           value={form.sex}
           placeholder="Seleccionar sexo…"
-          options={Object.entries(SEX_CFG).map(([ value, { label } ]) => ({ value, label }))}
+          options={Object.values(Sex).map((value) => ({ value, label: labels.sex(value) }))}
           onChange={(v) => onChange("sex", v)}
           data-testid="general-data-sex-select"
         />

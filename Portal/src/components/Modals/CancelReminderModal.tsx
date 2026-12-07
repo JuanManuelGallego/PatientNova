@@ -3,6 +3,7 @@ import { STATUS_ICONS } from "@/src/config/icons";
 import { useUpdateReminder } from "@/src/api/reminders/useUpdateReminder";
 import { Reminder, ReminderStatus } from "@/src/types/Reminder";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 export function CancelReminderModal({
   reminder,
@@ -13,6 +14,7 @@ export function CancelReminderModal({
   onClose: () => void;
   onCanceled: () => void;
 }) {
+  const t = useTranslations("Modals");
   const { updateReminder, loading } = useUpdateReminder();
   const [error, setError] = useState<string | null>(null);
 
@@ -23,16 +25,16 @@ export function CancelReminderModal({
       onCanceled();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
+      setError(err instanceof Error ? err.message : t("unknownError"));
     }
   }
 
   return (
     <ConfirmDialog
       icon={STATUS_ICONS.ban}
-      title="Cancelar recordatorio"
-      confirmLabel="Sí, cancelar"
-      loadingLabel="Cancelando…"
+      title={t("cancelReminder.title")}
+      confirmLabel={t("yesCancel")}
+      loadingLabel={t("cancelling")}
       loading={loading}
       error={error}
       testId="cancel-reminder"
@@ -40,11 +42,10 @@ export function CancelReminderModal({
       onConfirm={handleCancel}
     >
       <p className="modal-confirm__text">
-        ¿Estás seguro que deseas cancelar el recordatorio para{" "}
-        <strong>
-          {reminder.patient?.name ?? "—"} {reminder.patient?.lastName ?? "—"}
-        </strong>
-        ?
+        {t.rich("cancelReminder.body", {
+          name: `${reminder.patient?.name ?? "—"} ${reminder.patient?.lastName ?? "—"}`,
+          b: (chunks) => <strong>{chunks}</strong>,
+        })}
       </p>
     </ConfirmDialog>
   );

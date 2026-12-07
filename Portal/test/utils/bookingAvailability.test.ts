@@ -34,7 +34,7 @@ describe("availabilityError", () => {
     });
 
     it("rejects overlaps on the same weekday and names the day", () => {
-        expect(availabilityError([ rule(3, 600, 720), rule(3, 540, 660) ])).toMatch(/miércoles/);
+        expect(availabilityError([ rule(3, 600, 720), rule(3, 540, 660) ])).toEqual({ key: "overlap", values: { weekday: 3 } });
     });
 
     it("allows the same hours on different days", () => {
@@ -49,7 +49,7 @@ describe("availabilityError", () => {
     it("caps the week at the server's rule limit", () => {
         const many = Array.from({ length: 51 }, (_, i) => rule((i % 7) + 1, (Math.floor(i / 7)) * 60, (Math.floor(i / 7)) * 60 + 30));
         expect(availabilityError(many.slice(0, 50))).toBeNull();
-        expect(availabilityError(many)).toMatch(/máximo 50/);
+        expect(availabilityError(many)).toEqual({ key: "tooManyRules", values: { max: 50 } });
     });
 });
 

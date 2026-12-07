@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useReducer, useRef } from "react";
 import { fetchWithAuth } from "./fetchWithAuth";
-import { toSpanishMessage, type ErrorParams } from "./errorMessages";
+import { apiErrorMessage, type ErrorParams } from "./errorMessages";
 import { ApiClientError } from "./apiClients";
 
 type State<T> = {
@@ -74,7 +74,7 @@ export function useApiRequest<T, R = unknown>(
                 } catch {
                     // unreadable body: fall back to the status-based message
                 }
-                throw new ApiClientError(toSpanishMessage(res.status, serverError, {}, { code, params }), res.status, serverError, undefined, code);
+                throw new ApiClientError(apiErrorMessage(res.status, {}, { code, params }), res.status, serverError, undefined, code);
             }
             const json = await res.json() as R;
             const payload = parseRef.current(json);
@@ -83,7 +83,7 @@ export function useApiRequest<T, R = unknown>(
         } catch (err) {
             if (signal.aborted) return;
             const message = err instanceof ApiClientError ? err.message
-                : err instanceof TypeError ? toSpanishMessage(0)
+                : err instanceof TypeError ? apiErrorMessage(0)
                 : err instanceof Error ? err.message
                 : errorMessageRef.current;
             dispatch({ type: "FETCH_ERROR", payload: message });

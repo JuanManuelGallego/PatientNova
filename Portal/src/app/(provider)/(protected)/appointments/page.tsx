@@ -21,7 +21,6 @@ import { StatCard } from "@/src/components/Info/StatCard";
 import { ErrorBanner } from "@/src/components/Info/ErrorBanner";
 import {
   AppointmentStatus,
-  APPT_STATUS_CFG,
   DEFAULT_APPT_STATUS,
   HISTORY_APPT_STATUS,
   FetchAppointmentsFilters,
@@ -61,6 +60,7 @@ import { toUtcRangeFromLocalDay } from "@/src/components/Calendar/constants";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 import { fmtMoney } from "@/src/utils/money";
+import { useEnumLabels, type EnumLabels } from "@/src/i18n/enumLabels";
 
 enum AppointmentTab {
   Upcoming = "upcoming",
@@ -70,8 +70,8 @@ enum AppointmentTab {
 const tabStatuses = (tab: AppointmentTab): AppointmentStatus[] =>
   tab === AppointmentTab.Upcoming ? DEFAULT_APPT_STATUS : HISTORY_APPT_STATUS;
 
-const STATUS_OPTIONS = (tab: AppointmentTab) =>
-  withAllOption(tabStatuses(tab), (v) => APPT_STATUS_CFG[v].label);
+const statusOptions = (tab: AppointmentTab, labels: EnumLabels) =>
+  withAllOption(tabStatuses(tab), labels.appointmentStatus, labels.all());
 
 const PAID_OPTIONS = [
   { value: "", label: "Todos" },
@@ -86,6 +86,7 @@ const LOCATION_OPTIONS = (locations: { id: string; name: string }[]) =>
   [{ value: "", label: "Todos" }, ...locations.map(({ id, name }) => ({ value: id, label: name }))];
 
 function AppointmentsPageContent() {
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const locale = useFormatLocale();
   const { stats, fetchStats } = useFetchAppointmentsStats();
@@ -234,7 +235,7 @@ function AppointmentsPageContent() {
         sortKey: "status",
         filter: {
           kind: "enum",
-          options: STATUS_OPTIONS(activeTab),
+          options: statusOptions(activeTab, labels),
           value: status,
           onChange: (v: string[]) => {
             setStatus(v);
@@ -261,7 +262,7 @@ function AppointmentsPageContent() {
       },
       { label: "", priority: "actions" },
     ],
-    [status, paid, dateRange, typeId, locationId, activeTab, appointmentTypes, locations, setStatus, setPaid, setDateRange, setTypeId, setLocationId, setPage],
+    [status, paid, dateRange, typeId, locationId, activeTab, appointmentTypes, locations, setStatus, setPaid, setDateRange, setTypeId, setLocationId, setPage, labels],
   );
 
   const { appointments, loading, error, fetchAppointments, total, totalPages } =

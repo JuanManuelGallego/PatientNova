@@ -32,11 +32,11 @@ describe("useApiRequest", () => {
         expect(result.current.error).toBe("Ocurrió un error en el servidor. Inténtalo de nuevo más tarde.");
     });
 
-    it("maps a known server message to its Spanish text", async () => {
+    it("words a known code", async () => {
         mockFetch.mockResolvedValueOnce({
             ok: false,
             status: 409,
-            json: async () => ({ error: "Patient limit reached (5000 per provider)" }),
+            json: async () => ({ error: "Patient limit reached (5000 per provider)", code: "PATIENT_LIMIT_REACHED" }),
         } as unknown as Response);
 
         const { result } = renderHook(() =>

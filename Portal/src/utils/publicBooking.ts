@@ -1,7 +1,8 @@
 import { fmtTime, localDateTimeToUtc, todayFormattedString, zonedDateTimeParts } from "./TimeUtils";
 import { fmtMoney } from "./money";
-import { DEFAULT_LANGUAGE, FORMAT_LOCALE } from "@/src/i18n/languages";
+
 import type { LoginChannel, PublicSlot, ReschedulePolicy } from "@/src/types/PublicBooking";
+import { displayLocale } from "@/src/i18n/displayLocale";
 
 
 export const appointmentsPath = (slug: string) => `/book/${encodeURIComponent(slug)}/appointments`;
@@ -78,7 +79,7 @@ export function calendarDaysBetween(from: string, to: string): string[] {
 }
 
 const asDate = (day: string) => new Date(`${day}T12:00:00Z`);
-const part = (day: string, options: Intl.DateTimeFormatOptions, locale = FORMAT_LOCALE[ DEFAULT_LANGUAGE ]) =>
+const part = (day: string, options: Intl.DateTimeFormatOptions, locale = displayLocale()) =>
     asDate(day).toLocaleDateString(locale, { timeZone: "UTC", ...options }).replace(/\.$/, "");
 
 export const monthOf = (day: string) => day.slice(0, 7);

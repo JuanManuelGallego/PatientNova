@@ -1,5 +1,5 @@
 import { useFetchAuditLogs } from "@/src/api/audit-logs/useFetchAuditLogs";
-import { AuditLog, EntityType, ActionType, ActionSource, ENTITY_TYPE_CONFIG, ACTION_TYPE_CONFIG, ACTION_SOURCE_CONFIG, FetchAuditLogsFilters } from "@/src/types/AuditLog";
+import { AuditLog, EntityType, ActionType, ActionSource, FetchAuditLogsFilters } from "@/src/types/AuditLog";
 import { ActionLabel, EntityTypeLabel } from "@/src/components/Info/AuditLabels";
 import { SelectOption } from "@/src/components/CustomSelect";
 import {
@@ -34,29 +34,31 @@ import {
 } from "@/src/utils/listQuery";
 import { toUtcRangeFromLocalDay } from "@/src/components/Calendar/constants";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useEnumLabels, type EnumLabels } from "@/src/i18n/enumLabels";
 
-const ENTITY_OPTIONS: SelectOption[] = withAllOption(
+const entityOptions = (labels: EnumLabels): SelectOption[] => withAllOption(
   Object.values(EntityType),
-  (v) => ENTITY_TYPE_CONFIG[v].label,
-  "Todas",
+  labels.entityType,
+  labels.all(),
 );
 
-const SOURCE_OPTIONS: SelectOption[] = withAllOption(
+const sourceOptions = (labels: EnumLabels): SelectOption[] => withAllOption(
   Object.values(ActionSource),
-  (v) => ACTION_SOURCE_CONFIG[v].label,
-  "Todos",
+  labels.actionSource,
+  labels.all(),
 );
 
 const ACTION_SOURCES = new Set<string>(Object.values(ActionSource));
 const isActionSource = (value: string): value is ActionSource => ACTION_SOURCES.has(value);
 
-const ACTION_OPTIONS: SelectOption[] = withAllOption(
+const actionOptions = (labels: EnumLabels): SelectOption[] => withAllOption(
   Object.values(ActionType),
-  (v) => ACTION_TYPE_CONFIG[v].label,
-  "Todas",
+  labels.actionType,
+  labels.all(),
 );
 
 export function AuditLogsView() {
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const [viewLog, setViewLog] = useState<AuditLog | null>(null);
   const [entityType, setEntityType] = useQueryState(QUERY_PARAMS.auditEntityType, parseAsArrayOf(parseAsString).withDefault([]));
@@ -110,7 +112,7 @@ export function AuditLogsView() {
         sortKey: "actionType",
         filter: {
           kind: "enum",
-          options: ACTION_OPTIONS,
+          options: actionOptions(labels),
           value: actionType,
           onChange: (v: string[]) => { setActionType(v); setPage(1); },
           testId: "audit-action-filter",
@@ -122,7 +124,7 @@ export function AuditLogsView() {
         sortKey: "entityType",
         filter: {
           kind: "enum",
-          options: ENTITY_OPTIONS,
+          options: entityOptions(labels),
           value: entityType,
           onChange: (v: string[]) => { setEntityType(v); setPage(1); },
           testId: "audit-entity-filter",
@@ -135,7 +137,7 @@ export function AuditLogsView() {
         priority: "secondary",
         filter: {
           kind: "enum",
-          options: SOURCE_OPTIONS,
+          options: sourceOptions(labels),
           value: source,
           onChange: (v: string[]) => { setSource(v); setPage(1); },
           testId: "audit-source-filter",
@@ -154,7 +156,7 @@ export function AuditLogsView() {
         },
       },
     ],
-    [actionType, entityType, source, dateFilter, setActionType, setEntityType, setSource, setDateFilter, setPage],
+    [actionType, entityType, source, dateFilter, setActionType, setEntityType, setSource, setDateFilter, setPage, labels],
   );
 
   const { auditLogs, loading, error, fetchAuditLogs, totalPages, total } = useFetchAuditLogs(filters);
@@ -233,7 +235,7 @@ export function AuditLogsView() {
             <td className="td td--date"><ActionLabel action={log.actionType} /></td>
             <td className="td td--date"><EntityTypeLabel entityType={log.entityType} /></td>
             <td className="td td--date td--wrap">{log.description}</td>
-            <td className="td td--date col--secondary">{ACTION_SOURCE_CONFIG[log.source]?.label ?? log.source}</td>
+            <td className="td td--date col--secondary">{labels.actionSource(log.source)}</td>
             <td className="td td--date">{fmtTimestamp(log.eventTimeUtc, timezone)}</td>
           </tr>
         )}

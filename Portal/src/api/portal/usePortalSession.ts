@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiClientError, portalApi } from "@/src/api/base/apiClients";
 import { csrfStore } from "@/src/api/base/csrfStore";
-import { toSpanishMessage } from "@/src/api/base/errorMessages";
+import { apiErrorMessage } from "@/src/api/base/errorMessages";
 import type { PortalSession } from "@/src/types/PortalSession";
 
 interface State {
@@ -24,7 +24,7 @@ export function usePortalSession() {
                     setState({ loading: false, session: null, error: null });
                     return;
                 }
-                const error = err instanceof ApiClientError ? err : new ApiClientError(toSpanishMessage(0), 0);
+                const error = err instanceof ApiClientError ? err : new ApiClientError(apiErrorMessage(0), 0);
                 setState({ loading: false, session: null, error });
             },
         );

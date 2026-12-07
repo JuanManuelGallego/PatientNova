@@ -9,16 +9,17 @@ import {
   AppointmentLocation,
   AppointmentType,
 } from "@/src/types/Appointment";
-import { ReminderType, REMINDER_TYPE_CONFIG } from "@/src/types/Reminder";
+import { ReminderType } from "@/src/types/Reminder";
 import { Patient } from "@/src/types/Patient";
 import { fmtDate, fmtTime } from "@/src/utils/TimeUtils";
 import { CustomSelect } from "@/src/components/CustomSelect";
 import { RequiredField } from "@/src/components/Info/Required";
-import { LBL_NO_REMINDER } from "@/src/constants/ui";
 import React from "react";
 import { SetField } from "./types";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { fmtMoney } from "@/src/utils/money";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 const CREATABLE_STATUSES: AppointmentStatus[] = [
   AppointmentStatus.SCHEDULED,
@@ -72,6 +73,9 @@ export function PaymentAndStatusStep({
   isEdit = false,
   currentStatus,
 }: Props) {
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Modals.appointment");
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const setField = (field: keyof AppointmentForm) => (value: string) =>
     setForm((f) => ({ ...f, [ field ]: value }));
@@ -80,7 +84,7 @@ export function PaymentAndStatusStep({
     <div className="form-stack">
       <div className="form-grid-2">
         <label className="form-label">
-          <RequiredField label="Precio" />
+          <RequiredField label={t("price")} />
           <div className="input-prefix">
             <span className="input-prefix__symbol">$</span>
             <input
@@ -94,7 +98,7 @@ export function PaymentAndStatusStep({
           </div>
         </label>
         <label className="form-label">
-          Pago
+          {t("payment")}
           <CustomSelect
             value={form.paid}
             data-testid="appointment-paid-select"
@@ -102,13 +106,13 @@ export function PaymentAndStatusStep({
               Object.keys(APPT_PAID_STATUS_CFG) as AppointmentPaidStatus[]
             ).map((s) => ({
               value: s,
-              label: `${APPT_PAID_STATUS_CFG[ s ].icon} ${APPT_PAID_STATUS_CFG[ s ].label}`,
+              label: `${APPT_PAID_STATUS_CFG[ s ].icon} ${labels.paidStatus(s)}`,
             }))}
             onChange={setField("paid")}
           />
         </label>
         <label className="form-label">
-          Estado
+          {t("status")}
           <CustomSelect
             value={form.status}
             data-testid="appointment-status-select"
@@ -119,7 +123,7 @@ export function PaymentAndStatusStep({
                   : CREATABLE_STATUSES.includes(s),
               )
               .map(
-              (s) => ({ value: s, label: APPT_STATUS_CFG[ s ].label }),
+              (s) => ({ value: s, label: labels.appointmentStatus(s) }),
             )}
             onChange={setField("status")}
           />
@@ -127,30 +131,30 @@ export function PaymentAndStatusStep({
       </div>
 
       <div className="summary-card">
-        <div className="summary-card__label">Resumen</div>
+        <div className="summary-card__label">{t("summary")}</div>
         {[
           [
-            "Paciente",
+            t("patient"),
             selectedPatient
               ? `${selectedPatient.name} ${selectedPatient.lastName}`
               : "—",
           ],
           [
-            "Tipo",
-            appointmentTypes.find((t) => t.id === form.typeId)?.name || "—",
+            t("summaryType"),
+            appointmentTypes.find((type) => type.id === form.typeId)?.name || "—",
           ],
-          [ "Fecha", `${fmtDate(form.startAt, timezone)} a las ${fmtTime(form.startAt, timezone)}` ],
-          [ "Duración", form.duration ],
+          [ t("summaryDate"), t("at", { date: fmtDate(form.startAt, timezone), time: fmtTime(form.startAt, timezone) }) ],
+          [ t("duration"), form.duration ],
           [
-            "Ubicación",
+            t("location"),
             locations.find((l) => l.id === form.locationId)?.name || "—",
           ],
-          [ "Precio", fmtMoney(Number(form.price)) ],
+          [ t("price"), fmtMoney(Number(form.price)) ],
           [
-            "Recordatorio",
+            t("reminder"),
             form.reminderType !== ReminderType.NONE
-              ? REMINDER_TYPE_CONFIG[ form.reminderType ].label
-              : LBL_NO_REMINDER,
+              ? labels.reminderType(form.reminderType)
+              : tCommon("noReminder"),
           ],
         ].map(([ k, v ]) => (
           <div key={k} className="summary-row">
@@ -162,7 +166,7 @@ export function PaymentAndStatusStep({
 
       <div>
         <label className="form-label">
-          Notas
+          {t("notes")}
           <input className="form-input" onChange={set("notes")} data-testid="appointment-notes-input" />
         </label>
       </div>

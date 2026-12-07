@@ -33,12 +33,14 @@ import { useFetchMedicalRecords } from "@/src/api/medical-records/useFetchMedica
 import { useRecordAutosave } from "@/src/hooks/useRecordAutosave";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { missingRequired, previousFields, recordLayout } from "@/src/utils/recordLayout";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 
 const MEDICAL_RECORD_AUTOSAVE_MS = 1500;
 
 type RecordSection = number | "evolution";
 
 function MedicalRecordsPageContent() {
+  const labels = useEnumLabels();
   const timezone = useDisplayTimezone();
   const { user } = useAuthContext();
   const { save, retryDialog } = useSaveFile();
@@ -126,7 +128,7 @@ function MedicalRecordsPageContent() {
         subtitle={todayString(timezone)}
         actions={
           showRecord && recordType && (
-            <button type="button" className="btn-primary" onClick={async () => { const { blob, filename } = await renderMedicalRecordPdf(user, form, recordType); await save(blob, filename); }} data-testid="medical-records-download-pdf-button">
+            <button type="button" className="btn-primary" onClick={async () => { const { blob, filename } = await renderMedicalRecordPdf(user, form, recordType, labels); await save(blob, filename); }} data-testid="medical-records-download-pdf-button">
               Descargar PDF
             </button>
           )

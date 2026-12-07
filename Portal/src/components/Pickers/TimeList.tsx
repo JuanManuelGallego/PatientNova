@@ -5,18 +5,19 @@ import { END_OF_DAY, formatDuration, formatTime, type TimeFormat, type TimeOptio
 import { useLanguage } from "@/src/i18n/LanguageProvider";
 import type { Language } from "@/src/i18n/languages";
 import styles from "./Pickers.module.css";
+import { useTranslations } from "next-intl";
 
 export const optionId = (listId: string, index: number) => `${listId}-o${index}`;
 
-function trailing(option: TimeOption): string | null {
+function trailing(option: TimeOption, endOfDay: string): string | null {
     if (option.unavailable) return option.unavailable.label;
-    if (option.minutes === END_OF_DAY) return "fin del día";
+    if (option.minutes === END_OF_DAY) return endOfDay;
     if (option.duration !== undefined) return formatDuration(option.duration);
     return null;
 }
 
-export function optionLabel(option: TimeOption, format: TimeFormat, language?: Language): string {
-    const extra = trailing(option);
+export function optionLabel(option: TimeOption, format: TimeFormat, endOfDay: string, language?: Language): string {
+    const extra = trailing(option, endOfDay);
     const time = formatTime(option.minutes, format, language);
     return extra ? `${time}, ${extra.toLowerCase()}` : time;
 }
@@ -48,6 +49,7 @@ export interface TimeListProps {
 }
 
 export function TimeList({ id, label, options, selected, active, format, onPick, variant, onKeyDown }: TimeListProps) {
+    const t = useTranslations("Pickers");
     const language = useLanguage();
     const list = useRef<HTMLUListElement>(null);
     const centred = useRef(false);
@@ -77,7 +79,7 @@ export function TimeList({ id, label, options, selected, active, format, onPick,
             onKeyDown={onKeyDown}
         >
             {options.map((option, i) => {
-                const extra = trailing(option);
+                const extra = trailing(option, t("endOfDay"));
                 const classes = [ styles.timeOption ];
                 if (i === active) classes.push(styles.timeOptionActive);
                 if (i > 0 && option.minutes % 60 === 0 && option.duration === undefined) classes.push(styles.timeOptionHour);
@@ -89,7 +91,7 @@ export function TimeList({ id, label, options, selected, active, format, onPick,
                         role="option"
                         aria-selected={option.minutes === selected}
                         aria-disabled={option.unavailable ? true : undefined}
-                        aria-label={optionLabel(option, format, language)}
+                        aria-label={optionLabel(option, format, t("endOfDay"), language)}
                         className={classes.join(" ")}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => { if (!option.unavailable) onPick(option.minutes); }}

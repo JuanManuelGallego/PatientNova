@@ -6,9 +6,8 @@ import {
   ACTION_TYPE_CONFIG,
   ENTITY_TYPE_CONFIG,
   UNKNOWN_PILL_STYLE,
-  actionTypeLabel,
-  entityTypeLabel,
 } from "@/src/types/AuditLog";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 
 function IconLabel({ icon: Icon, color, label }: { icon?: LucideIcon; color: string; label: string }) {
   return (
@@ -20,21 +19,23 @@ function IconLabel({ icon: Icon, color, label }: { icon?: LucideIcon; color: str
 }
 
 export function ActionLabel({ action }: { action: ActionType }) {
+  const labels = useEnumLabels();
   return (
     <IconLabel
       icon={AUDIT_ACTION_ICONS[action]}
       color={ACTION_TYPE_CONFIG[action]?.color ?? UNKNOWN_PILL_STYLE.color}
-      label={actionTypeLabel(action)}
+      label={labels.actionType(action)}
     />
   );
 }
 
 export function EntityTypeLabel({ entityType }: { entityType: EntityType }) {
+  const labels = useEnumLabels();
   return (
     <IconLabel
       icon={AUDIT_ENTITY_ICONS[entityType]}
       color={ENTITY_TYPE_CONFIG[entityType]?.color ?? UNKNOWN_PILL_STYLE.color}
-      label={entityTypeLabel(entityType)}
+      label={labels.entityType(entityType)}
     />
   );
 }

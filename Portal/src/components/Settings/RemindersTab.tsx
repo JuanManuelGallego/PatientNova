@@ -5,13 +5,15 @@ import { useState } from "react";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { useAutoSaveProfile } from "@/src/api/users/useUpdateProfile";
 import { User } from "@/src/types/User";
-import { Channel, CHANNEL_CFG } from "@/src/types/Reminder";
+import { Channel } from "@/src/types/Reminder";
 import { validatePhoneNumber } from "@/src/utils/DataValidator";
 import { CountryCodeInput } from "@/src/components/CountryCodeInput";
 import { CustomSelect } from "@/src/components/CustomSelect";
 import { Switch } from "@/src/components/Form/Switch";
 import { settingsHref } from "@/src/config/navigation";
 import { SettingsSection } from "./SettingsSection";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
+import { useTranslations } from "next-intl";
 
 const WHATSAPP_ERROR_ID = "reminders-whatsapp-error";
 const SMS_ERROR_ID = "reminders-sms-error";
@@ -19,6 +21,8 @@ const WHATSAPP_MISSING_ID = "reminders-whatsapp-missing";
 const SMS_MISSING_ID = "reminders-sms-missing";
 
 export function RemindersTab() {
+  const t = useTranslations("Settings.reminders");
+  const labels = useEnumLabels();
   const { user } = useAuthContext();
 
   const [ phoneNumber, setPhoneNumber ] = useState(user?.phoneNumber ?? "");
@@ -58,8 +62,8 @@ export function RemindersTab() {
 
     const badWhatsapp = !!resolvedWhatsapp && !validatePhoneNumber(resolvedWhatsapp);
     const badPhone = !!resolvedPhone && !validatePhoneNumber(resolvedPhone);
-    setWhatsappError(badWhatsapp ? "Por favor, ingresa un número de WhatsApp válido (formato E.164)." : null);
-    setSmsError(badPhone ? "Por favor, ingresa un número de SMS válido (formato E.164)." : null);
+    setWhatsappError(badWhatsapp ? t("badWhatsapp") : null);
+    setSmsError(badPhone ? t("badSms") : null);
     if (badWhatsapp || badPhone) return;
 
     autosave.schedule({
@@ -78,8 +82,8 @@ export function RemindersTab() {
   return (
     <div className="settings-stack">
       <SettingsSection
-        title="Tus avisos"
-        description="Agenda diaria, reservas en línea, respuestas de tus pacientes y envíos fallidos."
+        title={t("title")}
+        description={t("description")}
         status={
           <SaveStatusIndicator
             saving={autosave.saving}
@@ -91,7 +95,7 @@ export function RemindersTab() {
       >
         <div className="form-stack">
           <label className="form-label" data-testid="reminders-channel-selector">
-            Canal de tus avisos
+            {t("channel")}
             <CustomSelect
               value={reminderChannel ?? Channel.WHATSAPP}
               onChange={(value) => {
@@ -101,11 +105,11 @@ export function RemindersTab() {
               }}
               options={Object.values(Channel).map((ch) => ({
                 value: ch,
-                label: CHANNEL_CFG[ ch ].label,
+                label: labels.channel(ch),
               }))}
             />
             <span className="form-input-hint">
-              Los recordatorios a tus pacientes usan el canal de cada paciente.
+              {t("channelHint")}
             </span>
           </label>
 
@@ -116,22 +120,20 @@ export function RemindersTab() {
                 setReminderActive(checked);
                 saveNow({ reminderActive: checked });
               }}
-              label="Avisos automáticos"
-              onText="Activados"
-              offText="Desactivados"
+              label={t("automatic")}
+              onText={t("on")}
+              offText={t("off")}
               testId="reminders-active-toggle"
             />
             <span className="form-input-hint" style={{ display: "block", marginTop: 8 }}>
-              No detiene los recordatorios a tus pacientes.
-              {" "}El de las reservas en línea está en{" "}
-              <Link href={settingsHref("booking")}>Reserva en línea</Link>.
+              {t.rich("automaticHint", { link: (chunks) => <Link href={settingsHref("booking")}>{chunks}</Link> })}
             </span>
           </div>
 
           {reminderActive && (
             <div className="form-grid-2" style={{ borderTop: "1px solid var(--c-gray-100)", paddingTop: 16 }}>
               <label className="form-label">
-                WhatsApp
+                {t("whatsapp")}
                 <CountryCodeInput
                   value={whatsappNumber || undefined}
                   onChange={(v) => {
@@ -145,12 +147,12 @@ export function RemindersTab() {
                 {whatsappError && <FieldError id={WHATSAPP_ERROR_ID} message={whatsappError} />}
                 {whatsappMissing && (
                   <span id={WHATSAPP_MISSING_ID} role="status" className="form-input-hint" style={{ color: "var(--c-warning-dark)" }}>
-                    No tienes un número de WhatsApp. No recibirás avisos hasta que lo agregues.
+                    {t("noWhatsapp")}
                   </span>
                 )}
               </label>
               <label className="form-label">
-                Teléfono (SMS)
+                {t("sms")}
                 <CountryCodeInput
                   value={phoneNumber || undefined}
                   onChange={(value) => {
@@ -164,12 +166,12 @@ export function RemindersTab() {
                 {smsError && <FieldError id={SMS_ERROR_ID} message={smsError} />}
                 {smsMissing && (
                   <span id={SMS_MISSING_ID} role="status" className="form-input-hint" style={{ color: "var(--c-warning-dark)" }}>
-                    No tienes un número para SMS. No recibirás avisos hasta que lo agregues.
+                    {t("noSms")}
                   </span>
                 )}
               </label>
               <label className="form-label">
-                Correo electrónico
+                {t("email")}
                 <input
                   className="form-input"
                   type="email"
@@ -179,7 +181,7 @@ export function RemindersTab() {
                   data-testid="reminders-user-email"
                 />
                 <span className="form-input-hint">
-                  Se usa el correo de tu cuenta cuando el canal es Email.
+                  {t("emailHint")}
                 </span>
               </label>
             </div>

@@ -5,11 +5,12 @@ import { TextField } from "@/src/components/Form/TextField";
 import { ImageField } from "@/src/components/Form/ImageField";
 import { User } from "@/src/types/User";
 import { getInitials } from "@/src/utils/AvatarHelper";
-import { COMMON_TIMEZONES } from "@/src/utils/TimeUtils";
+import { COMMON_TIMEZONES, timezoneLabel } from "@/src/utils/TimeUtils";
 import { useState } from "react";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { CustomSelect } from "@/src/components/CustomSelect";
 import { SettingsSection } from "./SettingsSection";
+import { useTranslations } from "next-intl";
 
 type AccountFields = {
   firstName: string;
@@ -45,6 +46,7 @@ function AvatarFallback({ initials }: { initials: string }) {
 }
 
 export function AccountProfile() {
+  const t = useTranslations("Settings.account");
   const { user } = useAuthContext();
 
   const [ fields, setFields ] = useState<AccountFields>(() => ({
@@ -105,7 +107,7 @@ export function AccountProfile() {
 
   return (
     <div className="settings-stack">
-      <SettingsSection title="Foto de perfil" status={saveIndicator("photo")}>
+      <SettingsSection title={t("photo")} status={saveIndicator("photo")}>
         <div style={{ display: "flex", justifyContent: "center" }}>
           <ImageField
             variant="circle"
@@ -118,43 +120,43 @@ export function AccountProfile() {
             onError={(message) => setImageError(message || null)}
             maxSide={256}
             format="image/jpeg"
-            selectLabel="Seleccionar imagen"
-            removeLabel="Eliminar foto"
+            selectLabel={t("pickImage")}
+            removeLabel={t("removePhoto")}
           />
         </div>
         {sectionError("photo")}
       </SettingsSection>
 
-      <SettingsSection title="Información personal" status={saveIndicator("personal")}>
+      <SettingsSection title={t("personal")} status={saveIndicator("personal")}>
         <div className="form-stack">
           <div className="form-grid-2">
             <TextField
               testId="profile-first-name-input"
-              label="Nombre"
+              label={t("firstName")}
               value={fields.firstName}
               onChange={(v) => setField("firstName", v)}
             />
             <TextField
               testId="profile-last-name-input"
-              label="Apellido"
+              label={t("lastName")}
               value={fields.lastName}
               onChange={(v) => setField("lastName", v)}
             />
           </div>
           <TextField
-            label="Nombre en pantalla"
+            label={t("displayName")}
             value={fields.displayName}
             onChange={(v) => setField("displayName", v)}
             placeholder={`${fields.firstName.trim()} ${fields.lastName.trim()}`.trim() || undefined}
-            hint="Aparece en la barra lateral y en la vista general."
+            hint={t("displayNameHint")}
           />
           <TextField
-            label="Cargo"
+            label={t("jobTitle")}
             value={fields.jobTitle}
             onChange={(v) => setField("jobTitle", v)}
           />
           <label className="form-label">
-            Correo electrónico
+            {t("email")}
             <input
               className="form-input"
               type="email"
@@ -165,17 +167,17 @@ export function AccountProfile() {
             />
           </label>
           <label className="form-label">
-            Zona horaria
+            {t("timezone")}
             <CustomSelect
               value={timezone}
               onChange={handleTimezoneChange}
               options={COMMON_TIMEZONES.map((tz) => ({
-                value: tz.value,
-                label: tz.label,
+                value: tz,
+                label: timezoneLabel(tz),
               }))}
             />
             <span className="form-input-hint">
-              Las horas que ves y las de tus avisos usan esta zona.
+              {t("timezoneHint")}
             </span>
           </label>
         </div>

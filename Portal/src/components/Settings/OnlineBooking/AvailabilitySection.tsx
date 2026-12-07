@@ -7,7 +7,9 @@ import { useSaveAvailability } from "@/src/api/booking/useSaveAvailability";
 import { AvailabilityRule } from "@/src/types/Booking";
 import {
     MINUTES_PER_DAY,
-    WEEKDAYS_ES,
+    WEEKDAYS,
+    weekdayName,
+    type BookingProblem,
     availabilityError,
     minutesToTime,
     sortRules,
@@ -16,15 +18,21 @@ import {
 import { SaveStatusIndicator } from "@/src/components/Info/SaveStatusIndicator";
 import { FieldError, InlineError } from "@/src/components/Info/InlineError";
 import { ACTION_ICONS } from "@/src/config/icons";
-import { LBL_LOADING } from "@/src/constants/ui";
 import { useDebouncedSave } from "@/src/hooks/useDebouncedSave";
 import { AVAILABILITY_SECTION_ID, WarningHint } from "./shared";
 import { SettingsSection } from "../SettingsSection";
+import { useTranslations } from "next-intl";
+import { useFormatLocale } from "@/src/i18n/LanguageProvider";
+import { capitalize } from "@/src/utils/TimeUtils";
 
 const DEFAULT_WINDOW = { startMinute: 9 * 60, endMinute: 12 * 60 };
 const WORKWEEK = [ 1, 2, 3, 4, 5 ];
 
 export function AvailabilitySection({ onSaved }: { onSaved: () => Promise<void> }) {
+    const locale = useFormatLocale();
+    const tCommon = useTranslations("Common");
+    const tProblems = useTranslations("Booking.problems");
+    const t = useTranslations("Booking.availability");
     const { availability, loading, error: loadError } = useFetchAvailability();
     const { saveAvailability } = useSaveAvailability();
     const [ draft, setDraft ] = useState<AvailabilityRule[] | null>(null);
@@ -35,8 +43,9 @@ export function AvailabilitySection({ onSaved }: { onSaved: () => Promise<void> 
         await onSaved();
     });
 
+    const problemText = (p: BookingProblem) => tProblems(p.key, p.key === "overlap" ? { day: weekdayName(p.values!.weekday!, locale) } : p.values);
     const validation = rules ? availabilityError(rules) : null;
-    const dayErrors = new Map(WEEKDAYS_ES.map(({ weekday }) => [ weekday, rules ? availabilityError(rules.filter((r) => r.weekday === weekday)) : null ]));
+    const dayErrors = new Map(WEEKDAYS.map((weekday) => [ weekday, rules ? availabilityError(rules.filter((r) => r.weekday === weekday)) : null ]));
     const anyDayError = [ ...dayErrors.values() ].some(Boolean);
 
     function update(next: AvailabilityRule[]) {
@@ -75,15 +84,15 @@ export function AvailabilitySection({ onSaved }: { onSaved: () => Promise<void> 
     }
 
     return (
-        <SettingsSection title="Disponibilidad semanal" status={<SaveStatusIndicator saving={autosave.saving} status={autosave.status} error={autosave.error} testId="availability-save-state" />} id={AVAILABILITY_SECTION_ID}>
+        <SettingsSection title={t("title")} status={<SaveStatusIndicator saving={autosave.saving} status={autosave.status} error={autosave.error} testId="availability-save-state" />} id={AVAILABILITY_SECTION_ID}>
             <div className="form-stack" data-testid="online-booking-availability">
                 <span className="form-input-hint" style={{ alignSelf: "flex-start" }}>
-                    Horarios en los que los pacientes pueden reservar.
-                    Las citas y bloqueos de tu agenda se descuentan automáticamente.
+                    {t("hint")}
                 </span>
                 {loadError && <InlineError message={loadError} />}
-                {!rules && loading && <p className="form-input-hint">{LBL_LOADING}</p>}
-                {rules && WEEKDAYS_ES.map(({ weekday, label }) => {
+                {!rules && loading && <p className="form-input-hint">{tCommon("loading")}</p>}
+                {rules && WEEKDAYS.map((weekday) => {
+                    const label = capitalize(weekdayName(weekday, locale));
                     const dayRules = rules.filter((r) => r.weekday === weekday);
                     const dayFull = dayRules.some((r) => r.endMinute >= MINUTES_PER_DAY);
                     const dayError = dirty ? dayErrors.get(weekday) : null;
@@ -100,52 +109,52 @@ export function AvailabilitySection({ onSaved }: { onSaved: () => Promise<void> 
                                         <TimeRangeField
                                             value={{ start: minutesToTime(r.startMinute), end: minutesToTime(r.endMinute) }}
                                             onChange={(range) => setRange(r, range)}
-                                            startLabel={`${label}: hora de inicio`}
-                                            endLabel={`${label}: hora de fin`}
+                                            startLabel={t("start", { day: label })}
+                                            endLabel={t("end", { day: label })}
                                             endOfDay
                                             invalid={!!dayError}
                                             startTestId={`availability-start-${weekday}-${i}`}
                                             endTestId={`availability-end-${weekday}-${i}`}
                                         />
                                         {r.endMinute === MINUTES_PER_DAY && (
-                                            <span style={{ fontSize: 12, color: "var(--c-gray-500)" }}>fin del día</span>
+                                            <span style={{ fontSize: 12, color: "var(--c-gray-500)" }}>{t("endOfDay")}</span>
                                         )}
                                         <button
                                             type="button"
                                             className="btn-action-delete"
                                             onClick={() => update(rules.filter((x) => x !== r))}
-                                            title="Quitar franja"
-                                            aria-label={`${label}: quitar franja`}
+                                            title={t("removeWindow")}
+                                            aria-label={t("removeWindowOf", { day: label })}
                                             data-testid={`availability-remove-${weekday}-${i}`}
                                         >
                                             <ACTION_ICONS.delete size={14} aria-hidden="true" />
                                         </button>
                                     </div>
                                 ))}
-                                {dayError && <FieldError message={dayError} />}
+                                {dayError && <FieldError message={problemText(dayError)} />}
                                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                                     {dayRules.length === 0 && (
-                                        <span style={{ fontSize: 13, color: "var(--c-gray-500)", marginRight: 4 }}>No disponible</span>
+                                        <span style={{ fontSize: 13, color: "var(--c-gray-500)", marginRight: 4 }}>{t("unavailable")}</span>
                                     )}
                                     <button
                                         type="button"
                                         className="btn-action-edit"
                                         onClick={() => addWindow(weekday)}
                                         disabled={dayFull}
-                                        aria-label={`${label}: agregar franja`}
+                                        aria-label={t("addWindowOf", { day: label })}
                                         data-testid={`availability-add-${weekday}`}
                                     >
-                                        <ACTION_ICONS.plus size={14} /> Agregar franja
+                                        <ACTION_ICONS.plus size={14} /> {t("addWindow")}
                                     </button>
                                     {dayRules.length > 0 && (
                                         <button
                                             type="button"
                                             className="btn-action-edit"
                                             onClick={() => copyToWorkweek(weekday)}
-                                            aria-label={`Copiar el horario del ${label.toLowerCase()} a lunes–viernes`}
+                                            aria-label={t("copyToWeekdaysOf", { day: weekdayName(weekday, locale) })}
                                             data-testid={`availability-copy-${weekday}`}
                                         >
-                                            <ACTION_ICONS.copy size={14} /> Copiar a lunes–viernes
+                                            <ACTION_ICONS.copy size={14} /> {t("copyToWeekdays")}
                                         </button>
                                     )}
                                 </div>
@@ -153,9 +162,9 @@ export function AvailabilitySection({ onSaved }: { onSaved: () => Promise<void> 
                         </div>
                     );
                 })}
-                {validation && dirty && !anyDayError && <InlineError message={validation} />}
+                {validation && dirty && !anyDayError && <InlineError message={problemText(validation)} />}
                 {validation && dirty && (
-                    <WarningHint testId="availability-unsaved">Corrige los horarios marcados para guardar los cambios.</WarningHint>
+                    <WarningHint testId="availability-unsaved">{t("fixToSave")}</WarningHint>
                 )}
                 {autosave.error && <InlineError message={autosave.error} />}
             </div>

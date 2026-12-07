@@ -8,6 +8,7 @@ import { CustomSelect } from "@/src/components/CustomSelect";
 import { DateTimeField } from "@/src/components/Pickers/DateTimeField";
 import { RequiredField } from "@/src/components/Info/Required";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useTranslations } from "next-intl";
 
 export function SendModeAndPatientStep({
   sendMode,
@@ -28,27 +29,28 @@ export function SendModeAndPatientStep({
   onPatientChange: (patientId: string) => void;
   onAppointmentChange: (appointmentId: string) => void;
 }) {
+  const t = useTranslations("ReminderModal");
   const timezone = useDisplayTimezone();
   return (
     <div className="form-stack">
       <div>
         <div className="channel-section-label">
-          <RequiredField label="Tipo de envío" />
+          <RequiredField label={t("sendType")} />
         </div>
         <div className="form-grid-2">
           {(
             [
               {
                 key: ReminderMode.IMMEDIATE,
-                title: "Enviar ahora",
-                sub: "Se envía inmediatamente",
+                title: t("sendNow"),
+                sub: t("sendNowSub"),
               },
               {
                 key: ReminderMode.SCHEDULED,
-                title: "Programar envío",
-                sub: "Elegir fecha y hora",
+                title: t("schedule"),
+                sub: t("scheduleSub"),
               },
-            ] as const
+            ]
           ).map((opt) => (
             <button
               key={opt.key}
@@ -75,7 +77,7 @@ export function SendModeAndPatientStep({
       </div>
       {sendMode === ReminderMode.SCHEDULED && (
         <DateTimeField
-          label={<RequiredField label="Fecha y hora de envío" />}
+          label={<RequiredField label={t("sendAt")} />}
           when="future"
           value={form.sendAt}
           onChange={(d) => setForm((f) => ({ ...f, sendAt: d }))}
@@ -83,43 +85,43 @@ export function SendModeAndPatientStep({
         />
       )}
       <label className="form-label">
-        <RequiredField label="Paciente" />
+        <RequiredField label={t("patient")} />
         <PatientAutocomplete
           disabled={patients.length === 0}
           value={form.patientId}
-          placeholder="Seleccionar paciente…"
+          placeholder={t("pickPatient")}
           data-testid="reminder-patient"
           onChange={onPatientChange}
         />
       </label>
       {form.patientId && (
         <label className="form-label">
-          Asociar a cita
+          {t("linkAppointment")}
           <CustomSelect
             disabled={!patientAppointments || patientAppointments.length === 0}
             value={form.appointmentId ?? ""}
             placeholder={
               patientAppointments && patientAppointments.length > 0
-                ? "Sin cita asociada"
-                : "No hay citas disponibles para este paciente"
+                ? t("noAppointmentLinked")
+                : t("noAppointmentsForPatient")
             }
             options={
               patientAppointments && patientAppointments.length > 0
                 ? [
-                  { value: "", label: "Sin cita asociada" },
+                  { value: "", label: t("noAppointmentLinked") },
                   ...patientAppointments.map((a) => ({
                     value: a.id,
-                    label: `${fmtDate(a.startAt, timezone)} — ${a.appointmentType?.name ?? "Cita"}`,
+                    label: t("appointmentOption", { date: fmtDate(a.startAt, timezone), type: a.appointmentType?.name ?? t("appointment") }),
                   })),
                 ]
-                : [ { value: "", label: "No hay citas disponibles" } ]
+                : [ { value: "", label: t("noAppointments") } ]
             }
             onChange={onAppointmentChange}
           />
           <span className="form-input-hint">
             {patientAppointments && patientAppointments.length > 0
-              ? "Selecciona una cita para auto-llenar fecha, hora y otros campos"
-              : "El paciente no tiene citas programadas o confirmadas"}
+              ? t("linkHint")
+              : t("noUpcoming")}
           </span>
         </label>
       )}

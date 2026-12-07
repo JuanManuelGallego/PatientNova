@@ -1,3 +1,9 @@
+import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/src/i18n/LanguageProvider";
+import type { Language } from "@/src/i18n/languages";
+import { TEMPLATE_TEXTS, type TemplateKey } from "@/src/i18n/templateTexts";
+
 export type TemplateVariableAutoFill =
   | "patientName"
   | "doctorName"
@@ -28,91 +34,88 @@ export type TwilioTemplate = {
   canBulkSend: boolean;
   /** Email/SMS text when it differs from the WhatsApp template; `{{9}}` is the consent document URL. */
   textTemplate?: string;
-  /** For templates whose text has no "Asunto:" line of its own. */
+  /** For templates whose text has no subject line of its own. */
   emailSubject?: string;
 };
 
-export const TWILIO_CONFIG: Record<string, TwilioTemplate> = {
-    PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_PRESENTIAL: {
-        label: "Recordatorio cita presencial",
-        contentSid: "HX22846eed9e38b750cdc0472e60416b10",
-        template: "Asunto: Recordatorio de cita\n\nBuen día {{1}}, espero que se encuentre muy bien.\n\nLe escribimos para recordarle su próxima cita presencial con {{2}}:\n\nFecha: {{3}}\n\nHora: {{4}}\n\nDirección: {{5}}\n\nInstrucciones: {{6}}\n\nLe recordamos cordialmente que el pago de la consulta debe estar gestionado y confirmado antes del inicio de la sesión.\n\nQuedamos a su disposición para cualquier duda. ¡Feliz día!",
-        variables: [
-            { key: "1", label: "Nombre del paciente", autoFill: "patientName" },
-            { key: "2", label: "Doctor", autoFill: "doctorName" },
-            { key: "3", label: "Fecha", autoFill: "appointmentDate" },
-            { key: "4", label: "Hora", autoFill: "appointmentTime" },
-            { key: "5", label: "Dirección", autoFill: "locationAddress" },
-            { key: "6", label: "Instrucciones", autoFill: "locationInstructions" },
-        ],
-        canBulkSend: false,
-    },
-    PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_VIRTUAL: {
-        label: "Recordatorio cita virtual",
-        contentSid: "HX4a988ec65d4afaec679c99b3ac218517",
-        template: "Asunto: Recordatorio de cita\n\nBuen día {{1}}, espero que se encuentre muy bien.\n\nLe escribimos para recordarle su próxima cita virtual con {{2}}:\n\nFecha: {{3}}\n\nHora: {{4}}\n\nEnlace de la reunión: {{5}}\n\nLe recordamos cordialmente que el pago de la consulta debe estar gestionado y confirmado antes del inicio de la sesión.\n\nQuedamos a su disposición para cualquier duda. ¡Feliz día!",
-        variables: [
-            { key: "1", label: "Nombre del paciente", autoFill: "patientName" },
-            { key: "2", label: "Doctor", autoFill: "doctorName" },
-            { key: "3", label: "Fecha", autoFill: "appointmentDate" },
-            { key: "4", label: "Hora", autoFill: "appointmentTime" },
-            { key: "5", label: "Enlace de reunión", autoFill: "meetingUrl" },
-        ],
-        canBulkSend: false,
-    },
-    PATIENT_WELCOME_MESSAGE: {
-        label: "Mensaje de bienvenida",
-        contentSid: "HX5e1bff9b1e1afccb0602456fca397773",
-        template: "¡Hola {{1}}! Te damos la bienvenida a Patient Nova, la plataforma de recordatorios de citas de {{2}}. A través de este canal, podrás confirmar o cancelar tus próximas citas de forma rápida. Te recordamos que el pago de la consulta se realiza antes de asistir a tu cita. Banco: {{3}} Número de cuenta: {{4}} A nombre de: {{5}} Cédula: {{6}} Llave: {{7}} Por favor, descarga y completa este documento de consentimiento adjunto en este mensaje antes de tu primera consulta. ¡Muchas gracias!",
-        variables: [
-            { key: "1", label: "Nombre del paciente", autoFill: "patientName" },
-            { key: "2", label: "Doctor", autoFill: "doctorName" },
-            { key: "3", label: "Banco", autoFill: "bankName" },
-            { key: "4", label: "Número de cuenta", autoFill: "accountNumber" },
-            { key: "5", label: "A nombre de", autoFill: "accountHolder" },
-            { key: "6", label: "Cédula", autoFill: "nationalId" },
-            { key: "7", label: "Llave", autoFill: "bankingKey" },
-            { key: "8", label: "Consentimiento", autoFill: "consentDocumentId" },
-        ],
-        canBulkSend: false,
-        // Mirrors WELCOME_TEXT in Server/src/patients/patient-welcome.service.ts, which sends it.
-        textTemplate: "¡Hola {{1}}!\n\nTe damos la bienvenida a Patient Nova, la plataforma de recordatorios de citas de {{2}}. A través de este canal, podrás confirmar o cancelar tus próximas citas de forma rápida.\n\nTe recordamos que el pago de la consulta se realiza antes de asistir a tu cita.\n\nBanco: {{3}}\nNúmero de cuenta: {{4}}\nA nombre de: {{5}}\nCédula: {{6}}\nLlave: {{7}}\n\nPor favor, descarga y completa el documento de consentimiento antes de tu primera consulta:\n{{9}}\n\n¡Muchas gracias!",
-        emailSubject: "Bienvenida: información para tu primera cita",
-    },
-    PATIENT_CONSENT_DOCUMENT:{
-        label: "Documento de consentimiento",
-        contentSid: "HX6950531b8abc3a822cedd8d9578e5383",
-        template: "¡Hola {{1}}! Por favor, descarga y completa este documento de consentimiento adjunto en este mensaje antes de tu proxima consulta con {{2}}. ¡Muchas gracias!",
-        textTemplate: "¡Hola {{1}}!\n\nPor favor, descarga y completa el documento de consentimiento antes de tu próxima consulta con {{2}}:\n{{9}}\n\n¡Muchas gracias!",
-        emailSubject: "Documento de consentimiento",
-        variables: [
-            { key: "1", label: "Nombre del paciente", autoFill: "patientName" },
-            { key: "2", label: "Doctor", autoFill: "doctorName" },
-            { key: "3", label: "Consentimiento", autoFill: "consentDocumentId" },
-        ],
-        canBulkSend: false,
-    },
-    PATIENT_PAYMENT_REMINDER:{
-        label: "Recordatorio de pago",
-        contentSid: "HX27fd3f66ca6dfef0e59c19f16d381032",
-        template: "¡Hola {{1}}! Te recordamos que tienes un pago pendiente de ${{2}}. Puedes cancelar con los datos siguientes: Banco: {{3}} Número de cuenta:  {{4}} A nombre de: {{5}} Cédula: {{6}} Llave: {{7}} ¡Muchas gracias!",
-        textTemplate: "¡Hola {{1}}!\n\nTe recordamos que tienes un pago pendiente de ${{2}}.\n\nPuedes cancelar con los datos siguientes:\n\nBanco: {{3}}\nNúmero de cuenta: {{4}}\nA nombre de: {{5}}\nCédula: {{6}}\nLlave: {{7}}\n\n¡Muchas gracias!",
-        emailSubject: "Recordatorio de pago",
-        variables: [
-            { key: "1", label: "Nombre del paciente", autoFill: "patientName" },
-            { key: "2", label: "Precio", autoFill: "price" },
-            { key: "3", label: "Banco", autoFill: "bankName" },
-            { key: "4", label: "Número de cuenta", autoFill: "accountNumber" },
-            { key: "5", label: "A nombre de", autoFill: "accountHolder" },
-            { key: "6", label: "Cédula", autoFill: "nationalId" },
-            { key: "7", label: "Llave", autoFill: "bankingKey" },
-        ],
-        canBulkSend: false,
-    },
+export type { TemplateKey };
+
+interface TemplateBase {
+  /** Approved WhatsApp Content SID per language; mirrors `BULK_TEMPLATE_CONFIG` on the Server. */
+  contentSid: Record<Language, string>;
+  variables: { key: string; autoFill: TemplateVariableAutoFill }[];
+  canBulkSend: boolean;
+}
+
+const v = (key: string, autoFill: TemplateVariableAutoFill) => ({ key, autoFill });
+
+const TEMPLATE_BASE: Record<TemplateKey, TemplateBase> = {
+  PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_PRESENTIAL: {
+    contentSid: { es: "HX22846eed9e38b750cdc0472e60416b10", en: "HX21e4ed4fdd6fe3d924bb151ee1a890a6", fr: "HXd5aa0d978f4bff0b2885256d038a5fd3" },
+    variables: [
+      v("1", "patientName"), v("2", "doctorName"), v("3", "appointmentDate"), v("4", "appointmentTime"),
+      v("5", "locationAddress"), v("6", "locationInstructions"),
+    ],
+    canBulkSend: false,
+  },
+  PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_VIRTUAL: {
+    contentSid: { es: "HX4a988ec65d4afaec679c99b3ac218517", en: "HX21c5571fa9208141d0ae38da130ccc3f", fr: "HXce1eaae9ec370785efa0bab4d51b0b84" },
+    variables: [ v("1", "patientName"), v("2", "doctorName"), v("3", "appointmentDate"), v("4", "appointmentTime"), v("5", "meetingUrl") ],
+    canBulkSend: false,
+  },
+  PATIENT_WELCOME_MESSAGE: {
+    contentSid: { es: "HX5e1bff9b1e1afccb0602456fca397773", en: "HX9bd6ced9f8593c05685f745d7b301b32", fr: "HX7fbf45a6671f7a00b21903690e007a74" },
+    variables: [
+      v("1", "patientName"), v("2", "doctorName"), v("3", "bankName"), v("4", "accountNumber"), v("5", "accountHolder"),
+      v("6", "nationalId"), v("7", "bankingKey"), v("8", "consentDocumentId"),
+    ],
+    canBulkSend: false,
+  },
+  PATIENT_CONSENT_DOCUMENT: {
+    contentSid: { es: "HX6950531b8abc3a822cedd8d9578e5383", en: "HX9efaf005e7f45c8d9699b6069b4a4bb4", fr: "HXe9a98db3c64fb6746f3fcb567f53e19a" },
+    variables: [ v("1", "patientName"), v("2", "doctorName"), v("3", "consentDocumentId") ],
+    canBulkSend: false,
+  },
+  PATIENT_PAYMENT_REMINDER: {
+    contentSid: { es: "HX27fd3f66ca6dfef0e59c19f16d381032", en: "HXf75b9d13fb7a30c6db9deb5a0802baa4", fr: "HX29630768c1c34732e870cc9661227433" },
+    variables: [
+      v("1", "patientName"), v("2", "price"), v("3", "bankName"), v("4", "accountNumber"), v("5", "accountHolder"),
+      v("6", "nationalId"), v("7", "bankingKey"),
+    ],
+    canBulkSend: false,
+  },
 };
 
-export const TEMPLATE_KEYS = Object.keys(TWILIO_CONFIG) as (keyof typeof TWILIO_CONFIG)[];
+export const TEMPLATE_KEYS = Object.keys(TEMPLATE_BASE) as TemplateKey[];
 
-export const BULK_TEMPLATE_KEYS = TEMPLATE_KEYS.filter(
-  (key) => TWILIO_CONFIG[key].canBulkSend,
-) as (keyof typeof TWILIO_CONFIG)[];
+export const BULK_TEMPLATE_KEYS = TEMPLATE_KEYS.filter((key) => TEMPLATE_BASE[ key ].canBulkSend);
+
+type TemplatesTranslator = ReturnType<typeof useTranslations<"Templates">>;
+
+/** The templates in a language: text from `TEMPLATE_TEXTS`, names from the `Templates` messages. */
+export function twilioTemplates(language: Language, t: TemplatesTranslator): Record<string, TwilioTemplate> {
+  return Object.fromEntries(TEMPLATE_KEYS.map((key) => {
+    const base = TEMPLATE_BASE[ key ];
+    return [ key, {
+      ...TEMPLATE_TEXTS[ language ][ key ],
+      label: t(`labels.${key}`),
+      contentSid: base.contentSid[ language ],
+      variables: base.variables.map((variable) => ({ ...variable, label: t(`variables.${variable.autoFill}`) })),
+      canBulkSend: base.canBulkSend,
+    } satisfies TwilioTemplate ];
+  }));
+}
+
+/** The templates in the page's language, which is the provider's: their patients' messages use it too. */
+export function useTwilioTemplates(): Record<string, TwilioTemplate> {
+  const language = useLanguage();
+  const t = useTranslations("Templates");
+  return useMemo(() => twilioTemplates(language, t), [ language, t ]);
+}
+
+/** The template a stored reminder was sent with, whatever language it was sent in. */
+export function templateKeyOfSid(contentSid: string | null | undefined): TemplateKey | undefined {
+  if (!contentSid) return undefined;
+  return TEMPLATE_KEYS.find((key) => Object.values(TEMPLATE_BASE[ key ].contentSid).includes(contentSid));
+}
+

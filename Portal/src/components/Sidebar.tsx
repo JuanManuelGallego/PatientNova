@@ -2,6 +2,7 @@
 
 import type { MouseEvent } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { NAV_ICONS } from "@/src/config/icons";
@@ -21,6 +22,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ isOpen, onClose, onNavigate = onClose, replaceOnNavigate = false }: SidebarProps) {
+  const t = useTranslations("Shell");
   const pathname = usePathname();
   const { user } = useAuthContext();
   const inbox = usePendingRequests();
@@ -36,7 +38,7 @@ export default function Sidebar({ isOpen, onClose, onNavigate = onClose, replace
   return (
     <aside
       className={`sidebar ${isOpen ? "sidebar--open" : ""}`}
-      aria-label="Navegación principal"
+      aria-label={t("mainNav")}
       data-testid="sidebar"
     >
       {/* Brand */}
@@ -52,7 +54,7 @@ export default function Sidebar({ isOpen, onClose, onNavigate = onClose, replace
           />
           <div>
             <div className="sidebar-brand__name">Patient Nova</div>
-            <div className="sidebar-brand__tagline">Gestión de pacientes</div>
+            <div className="sidebar-brand__tagline">{t("tagline")}</div>
           </div>
         </div>
       </div>
@@ -65,7 +67,7 @@ export default function Sidebar({ isOpen, onClose, onNavigate = onClose, replace
         onNavigate={onNavigate}
         replace={replaceOnNavigate}
         testIdPrefix="sidebar-link"
-        ariaLabel="Secciones"
+        ariaLabel={t("sections")}
         className="sidebar-nav"
         testId="sidebar-nav"
         icon={(id) => NAV_ICONS[ id ]}

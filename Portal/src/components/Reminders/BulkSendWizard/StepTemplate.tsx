@@ -3,7 +3,7 @@
 import { memo, useMemo } from "react";
 import { ReminderMode } from "@/src/types/Reminder";
 import {
-  TWILIO_CONFIG,
+  useTwilioTemplates,
   BULK_TEMPLATE_KEYS,
   TwilioTemplate,
   TemplateVariable,
@@ -39,7 +39,8 @@ export const StepTemplate = memo(function StepTemplate({
   onBack,
   onSend,
 }: StepTemplateProps) {
-  const template = TWILIO_CONFIG[selectedTemplate];
+  const templates = useTwilioTemplates();
+  const template = templates[selectedTemplate];
 
   const sharedVars: TemplateVariable[] = useMemo(() => {
     if (!template) return [];
@@ -80,7 +81,7 @@ export const StepTemplate = memo(function StepTemplate({
               placeholder="Seleccionar plantilla…"
               options={BULK_TEMPLATE_KEYS.map((key) => ({
                 value: key,
-                label: TWILIO_CONFIG[key].label,
+                label: templates[key]!.label,
               }))}
               onChange={onTemplateChange}
             />

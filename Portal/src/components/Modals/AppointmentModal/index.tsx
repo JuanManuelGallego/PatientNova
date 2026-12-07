@@ -13,7 +13,6 @@ import {
   AppointmentDuration,
   AppointmentPaidStatus,
   DEFAULT_APPT_STATUS,
-  MEETING_LINK_PENDING_TEXT,
   isWaitingForLink,
 } from "@/src/types/Appointment";
 import {
@@ -33,15 +32,11 @@ import {
   getTomorrowAt,
   getReminderType,
 } from "@/src/utils/TimeUtils";
-import { TWILIO_CONFIG } from "@/src/utils/twilioConfig";
+import { useTwilioTemplates } from "@/src/utils/twilioConfig";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { validateHttpUrl } from "@/src/utils/DataValidator";
 import {
-  LBL_SAVE_CHANGES,
-  LBL_CREATE_APPOINTMENT,
-  LBL_SAVING,
-  LBL_BACK,
 } from "@/src/constants/ui";
 import { useState } from "react";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
@@ -51,6 +46,7 @@ import { PaymentAndStatusStep } from "./PaymentAndStatusStep";
 import { useFetchPatient } from "@/src/api/patients/useFetchPatient";
 import { Patient, getPatientContact } from "@/src/types/Patient";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useTranslations } from "next-intl";
 
 export function AppointmentModal({
   appt,
@@ -63,6 +59,11 @@ export function AppointmentModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const templates = useTwilioTemplates();
+  const tModals = useTranslations("Modals");
+  const tCommon = useTranslations("Common");
+  const tTemplates = useTranslations("Templates");
+  const t = useTranslations("Modals.appointment");
   const timezone = useDisplayTimezone();
   const isEdit = !!appt;
   const { user } = useAuthContext();
@@ -158,22 +159,22 @@ export function AppointmentModal({
       return {
         to,
         ...(channel === Channel.WHATSAPP && {
-          contentSid: TWILIO_CONFIG.PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_VIRTUAL.contentSid,
+          contentSid: templates.PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_VIRTUAL.contentSid,
           contentVariables: {
             "1": selectedPatient ? `${selectedPatient.name}` : "",
-            "2": getUserName(user) || "su profesional de salud",
+            "2": getUserName(user) || tTemplates("providerFallback"),
             "3": fmtDate(form.startAt, timezone),
             "4": fmtTime(form.startAt, timezone),
-            "5": form.meetingUrl || MEETING_LINK_PENDING_TEXT,
+            "5": form.meetingUrl || tTemplates("meetingLinkPending"),
           }
         }),
         ...((channel === Channel.SMS || channel === Channel.EMAIL) && {
-          body: TWILIO_CONFIG.PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_VIRTUAL.template
+          body: templates.PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_VIRTUAL.template
             .replace("{{1}}", selectedPatient ? `${selectedPatient.name}` : "")
-            .replace("{{2}}", getUserName(user) || "su profesional de salud")
+            .replace("{{2}}", getUserName(user) || tTemplates("providerFallback"))
             .replace("{{3}}", fmtDate(form.startAt, timezone))
             .replace("{{4}}", fmtTime(form.startAt, timezone))
-            .replace("{{5}}", form.meetingUrl || MEETING_LINK_PENDING_TEXT),
+            .replace("{{5}}", form.meetingUrl || tTemplates("meetingLinkPending")),
         }),
         channel: channel,
         sendMode,
@@ -185,24 +186,24 @@ export function AppointmentModal({
     return {
       to,
       ...(channel === Channel.WHATSAPP && {
-        contentSid: TWILIO_CONFIG.PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_PRESENTIAL.contentSid,
+        contentSid: templates.PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_PRESENTIAL.contentSid,
         contentVariables: {
           "1": selectedPatient ? `${selectedPatient.name}` : "",
-          "2": getUserName(user) || "su profesional de salud",
+          "2": getUserName(user) || tTemplates("providerFallback"),
           "3": fmtDate(form.startAt, timezone),
           "4": fmtTime(form.startAt, timezone),
-          "5": selectedLocation?.address || "No hay dirección registrada",
-          "6": selectedLocation?.instructions || "No hay instrucciones registradas",
+          "5": selectedLocation?.address || tTemplates("noAddress"),
+          "6": selectedLocation?.instructions || tTemplates("noInstructions"),
         }
       }),
       ...((channel === Channel.SMS || channel === Channel.EMAIL) && {
-        body: TWILIO_CONFIG.PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_PRESENTIAL.template
+        body: templates.PATIENT_APPOINTMENT_REMINDER_CONFIRMATION_PRESENTIAL.template
           .replace("{{1}}", selectedPatient ? `${selectedPatient.name}` : "")
-          .replace("{{2}}", getUserName(user) || "su profesional de salud")
+          .replace("{{2}}", getUserName(user) || tTemplates("providerFallback"))
           .replace("{{3}}", fmtDate(form.startAt, timezone))
           .replace("{{4}}", fmtTime(form.startAt, timezone))
-          .replace("{{5}}", selectedLocation?.address || "No hay dirección registrada",)
-          .replace("{{6}}", selectedLocation?.instructions || "No hay instrucciones registradas",),
+          .replace("{{5}}", selectedLocation?.address || tTemplates("noAddress"),)
+          .replace("{{6}}", selectedLocation?.instructions || tTemplates("noInstructions"),),
       }),
       channel: channel,
       sendMode,
@@ -274,7 +275,7 @@ export function AppointmentModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
+      setError(err instanceof Error ? err.message : tModals("unknownError"));
     } finally {
       setSaving(false);
     }
@@ -284,7 +285,7 @@ export function AppointmentModal({
     .filter((a) => a.id !== appt?.id)
     .map((a) => ({ start: a.startAt, end: a.endAt }));
   const blockedSlots = blockedTimes.map((bt) => ({ start: bt.startTimeUtc, end: bt.endTimeUtc }));
-  const steps = [ "Paciente y tipo", "Lugar y hora", "Pago y estado" ];
+  const steps = [ t("steps.patient"), t("steps.place"), t("steps.payment") ];
 
   return (
     <div
@@ -292,7 +293,7 @@ export function AppointmentModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={isEdit ? "Editar cita" : "Nueva cita"}
+      aria-label={isEdit ? t("edit") : t("new")}
       ref={trapRef}
       onKeyDown={trapKeyDown}
       data-testid="appointment-modal-dialog"
@@ -304,10 +305,10 @@ export function AppointmentModal({
         <div className="modal-header modal-header--top">
           <div>
             <h2 className="modal-title">
-              {isEdit ? "Editar cita" : "Nueva cita"}
+              {isEdit ? t("edit") : t("new")}
             </h2>
             <p className="modal-subtitle">
-              {steps[ step - 1 ]} — Paso {step} de {steps.length}
+              {t("stepOf", { name: steps[ step - 1 ]!, step, total: steps.length })}
             </p>
           </div>
           <button onClick={onClose} className="btn-close" data-testid="appointment-modal-close-button">
@@ -372,7 +373,7 @@ export function AppointmentModal({
               disabled={saving}
               data-testid="appointment-modal-back-button"
             >
-              {LBL_BACK}
+              {tCommon("back")}
             </button>
           )}
           {step < steps.length ? (
@@ -385,7 +386,7 @@ export function AppointmentModal({
               className="btn-primary"
               data-testid="appointment-modal-next-button"
             >
-              Continuar →
+              {t("continue")}
             </button>
           ) : (
             <button
@@ -395,10 +396,10 @@ export function AppointmentModal({
               data-testid="appointment-modal-submit-button"
             >
               {saving
-                ? LBL_SAVING
+                ? tCommon("saving")
                 : isEdit
-                  ? LBL_SAVE_CHANGES
-                  : LBL_CREATE_APPOINTMENT}
+                  ? tCommon("save")
+                  : tCommon("createAppointment")}
             </button>
           )}
         </div>

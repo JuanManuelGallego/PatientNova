@@ -14,14 +14,15 @@ import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { LINK_SECTION_ID, PROFILE_SECTION_ID, AVAILABILITY_SECTION_ID, type SaveFn } from "./shared";
 import { SlugModal } from "./SlugModal";
 import { SettingsSection } from "../SettingsSection";
+import { useTranslations } from "next-intl";
 
 // The link item has no fix: "Crear enlace" sits just below it in this card.
-const READINESS_ITEMS: Array<{ key: keyof BookingSettings[ "readiness" ]; label: string; fix?: { label: string; href: string } }> = [
-    { key: "hasSlug", label: "Enlace de reserva definido" },
-    { key: "hasLegalIdentity", label: "Responsable de los datos y contacto directo", fix: { label: "Completar tu página pública", href: `#${PROFILE_SECTION_ID}` } },
-    { key: "hasAvailability", label: "Al menos una franja de disponibilidad semanal", fix: { label: "Agregar disponibilidad", href: `#${AVAILABILITY_SECTION_ID}` } },
-    { key: "hasBookableType", label: "Un tipo de cita disponible en línea", fix: { label: "Ir a Tipos de cita", href: settingsHref("services", "appointment-types") } },
-    { key: "hasBookableLocation", label: "Una ubicación disponible en línea", fix: { label: "Ir a Ubicaciones", href: settingsHref("services", "locations") } },
+const READINESS_ITEMS: Array<{ key: keyof BookingSettings[ "readiness" ]; fix?: "hasLegalIdentity" | "hasAvailability" | "hasBookableType" | "hasBookableLocation"; href?: string }> = [
+    { key: "hasSlug" },
+    { key: "hasLegalIdentity", fix: "hasLegalIdentity", href: `#${PROFILE_SECTION_ID}` },
+    { key: "hasAvailability", fix: "hasAvailability", href: `#${AVAILABILITY_SECTION_ID}` },
+    { key: "hasBookableType", fix: "hasBookableType", href: settingsHref("services", "appointment-types") },
+    { key: "hasBookableLocation", fix: "hasBookableLocation", href: settingsHref("services", "locations") },
 ];
 
 /** Status, what is still missing, and the link with its QR: everything needed to start taking bookings. */
@@ -32,6 +33,7 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
     onToggle: (enabled: boolean) => Promise<void>;
     error: string | null;
 }) {
+    const t = useTranslations("Booking.overview");
     const [ toggling, setToggling ] = useState(false);
     const ready = READINESS_ITEMS.every((i) => settings.readiness[ i.key ]);
     const canToggle = settings.bookingEnabled || ready;
@@ -46,10 +48,10 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
     }
 
     const summary = settings.bookingEnabled && settings.live
-        ? { text: "Tu enlace está recibiendo reservas.", bg: "var(--c-success-bg)", border: "var(--c-success-light)", Icon: STATUS_ICONS.success, iconColor: "var(--c-success)" }
+        ? { text: t("live"), bg: "var(--c-success-bg)", border: "var(--c-success-light)", Icon: STATUS_ICONS.success, iconColor: "var(--c-success)" }
         : settings.bookingEnabled
-            ? { text: "Está activada, pero tu enlace no recibe reservas: completa los puntos pendientes.", bg: "var(--c-warning-light)", border: "var(--c-warning-light)", Icon: STATUS_ICONS.warning, iconColor: "var(--c-warning-dark)" }
-            : { text: "La reserva en línea está desactivada.", bg: "var(--c-page-bg)", border: "var(--c-gray-100)", Icon: STATUS_ICONS.pending, iconColor: "var(--c-gray-500)" };
+            ? { text: t("notLive"), bg: "var(--c-warning-light)", border: "var(--c-warning-light)", Icon: STATUS_ICONS.warning, iconColor: "var(--c-warning-dark)" }
+            : { text: t("off"), bg: "var(--c-page-bg)", border: "var(--c-gray-100)", Icon: STATUS_ICONS.pending, iconColor: "var(--c-gray-500)" };
 
     const { suggestion } = useFetchSlugSuggestion(!settings.bookingSlug);
     const [ editing, setEditing ] = useState(false);
@@ -83,7 +85,7 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
             clearTimeout(copiedTimer.current);
             copiedTimer.current = setTimeout(() => setCopied(false), 2000);
         } catch {
-            setError("No pudimos copiar el enlace. Cópialo manualmente.");
+            setError(t("copyFailed"));
         }
     }
 
@@ -96,7 +98,7 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
 
     return (
         <SettingsSection
-            title="Reserva en línea"
+            title={t("toggle")}
             status={<SaveStatusIndicator saving={false} status={status} testId="online-booking-slug-save-state" />}
             id={LINK_SECTION_ID}
         >
@@ -115,20 +117,20 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
                         checked={settings.bookingEnabled}
                         disabled={!canToggle || toggling}
                         onChange={handleToggle}
-                        label="Reserva en línea"
+                        label={t("toggle")}
                         testId="online-booking-enabled-toggle"
                     />
                 </div>
                 <span className="form-input-hint" style={{ alignSelf: "flex-start" }} data-testid="online-booking-status-hint">
                     {settings.bookingEnabled
-                        ? "Si la desactivas, tus pacientes aún pueden ver y cancelar sus citas."
-                        : "Permite que tus pacientes reserven desde tu enlace público, según tu disponibilidad semanal."}
+                        ? t("onHint")
+                        : t("offHint")}
                 </span>
                 {toggleError && <InlineError message={toggleError} />}
                 {!ready && (
                     <>
                         {!canToggle && (
-                            <span style={{ fontSize: 13, color: "var(--c-gray-700)" }}>Completa los puntos pendientes para poder activarla:</span>
+                            <span style={{ fontSize: 13, color: "var(--c-gray-700)" }}>{t("completeFirst")}</span>
                         )}
                         <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }} data-testid="online-booking-readiness">
                             {READINESS_ITEMS.map((item) => {
@@ -137,10 +139,10 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
                                 return (
                                     <li key={item.key} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, color: ok ? "var(--c-gray-500)" : "var(--c-gray-900)" }}>
                                         <Icon size={14} aria-hidden="true" style={{ color: ok ? "var(--c-success)" : "var(--c-warning-dark)" }} />
-                                        <span style={{ fontWeight: ok ? 400 : 600 }}>{item.label}</span>
-                                        <span className="sr-only">{ok ? "(listo)" : "(pendiente)"}</span>
-                                        {!ok && item.fix && (
-                                            <Link href={item.fix.href} style={{ color: "var(--c-brand)", textDecoration: "underline" }}>{item.fix.label}</Link>
+                                        <span style={{ fontWeight: ok ? 400 : 600 }}>{t(`readiness.${item.key}`)}</span>
+                                        <span className="sr-only">{ok ? t("ready") : t("pending")}</span>
+                                        {!ok && item.fix && item.href && (
+                                            <Link href={item.href} style={{ color: "var(--c-brand)", textDecoration: "underline" }}>{t(`fix.${item.fix}`)}</Link>
                                         )}
                                     </li>
                                 );
@@ -151,7 +153,7 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
                 {settings.bookingSlug && settings.bookingUrl ? (
                     <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center" }}>
                         <div ref={qrRef} data-testid="online-booking-qr">
-                            <QRCodeSVG value={settings.bookingUrl} size={128} marginSize={2} title="Código QR del enlace de reserva" />
+                            <QRCodeSVG value={settings.bookingUrl} size={128} marginSize={2} title={t("qrTitle")} />
                         </div>
                         <div className="form-stack" style={{ flex: 1, minWidth: 220 }}>
                             <a
@@ -165,13 +167,13 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
                             </a>
                             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                                 <button type="button" style={{ display: "flex", gap: 6, alignItems: "center" }} className="btn-primary" onClick={handleCopy} data-testid="online-booking-copy">
-                                    <ACTION_ICONS.copy size={14} /> <span aria-live="polite">{copied ? "¡Copiado!" : "Copiar enlace"}</span>
+                                    <ACTION_ICONS.copy size={14} /> <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
                                 </button>
                                 <button type="button" style={{ display: "flex", gap: 6, alignItems: "center" }} className="btn-secondary" onClick={handleDownloadQr} data-testid="online-booking-qr-download">
-                                    <ACTION_ICONS.download size={14} /> Descargar QR
+                                    <ACTION_ICONS.download size={14} /> {t("downloadQr")}
                                 </button>
                                 <button type="button" style={{ display: "flex", gap: 6, alignItems: "center" }} className="btn-secondary" onClick={() => setEditing(true)} data-testid="online-booking-slug-edit">
-                                    <ACTION_ICONS.edit size={14} /> Cambiar enlace
+                                    <ACTION_ICONS.edit size={14} /> {t("changeLink")}
                                 </button>
                             </div>
                         </div>
@@ -179,10 +181,10 @@ export function OverviewSection({ settings, save, onSaved, onToggle, error: togg
                 ) : (
                     <div className="form-stack" style={{ alignItems: "flex-start" }}>
                         <span className="form-input-hint">
-                            Elige la dirección pública donde tus pacientes verán tu perfil y reservarán. Podrás compartirla como enlace o código QR.
+                            {t("chooseLink")}
                         </span>
                         <button type="button" style={{ display: "flex", gap: 6, alignItems: "center" }} className="btn-primary" onClick={() => setEditing(true)} data-testid="online-booking-slug-create">
-                            <ACTION_ICONS.plus size={14} /> Crear enlace
+                            <ACTION_ICONS.plus size={14} /> {t("createLink")}
                         </button>
                     </div>
                 )}

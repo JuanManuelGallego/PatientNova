@@ -1,5 +1,6 @@
 import { calendarStyles } from "./styles";
 import { CalendarToolbarProps, DESKTOP_VIEWS, ViewMode } from "./types";
+import { useTranslations } from "next-intl";
 
 export function CalendarToolbar({
   navLabel,
@@ -9,6 +10,7 @@ export function CalendarToolbar({
   onToday,
   onChangeView,
 }: CalendarToolbarProps) {
+  const t = useTranslations("Calendar");
   return (
     <div className="cal-nav-header">
       <button
@@ -29,7 +31,7 @@ export function CalendarToolbar({
       >
         <span className="cal-month-label">{navLabel}</span>
         <button onClick={onToday} className="btn-secondary btn-secondary--sm" data-testid="calendar-today-button">
-          Hoy
+          {t("today")}
         </button>
         <div style={calendarStyles.viewToggle}>
           {DESKTOP_VIEWS.map((v) => (
@@ -43,11 +45,11 @@ export function CalendarToolbar({
               data-testid={v === ViewMode.Month ? "calendar-view-month-button" : "calendar-view-week-button"}
               title={
                 v === ViewMode.Month
-                  ? "Vista mensual (M)"
-                  : "Vista semanal (W)"
+                  ? t("monthlyView")
+                  : t("weeklyView")
               }
             >
-              {v === ViewMode.Month ? "Mes" : "Semana"}
+              {v === ViewMode.Month ? t("month") : t("week")}
             </button>
           ))}
         </div>

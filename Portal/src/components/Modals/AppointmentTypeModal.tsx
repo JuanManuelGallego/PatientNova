@@ -6,15 +6,9 @@ import { useCreateAppointmentType } from "@/src/api/appointment-types/useCreateA
 import { useUpdateAppointmentType } from "@/src/api/appointment-types/useUpdateAppointmentType";
 import { AppointmentType } from "@/src/types/Appointment";
 import { RequiredField } from "@/src/components/Info/Required";
-import {
-  LBL_CANCEL,
-  LBL_CREATE_APPT_TYPE,
-  LBL_SAVE,
-  LBL_SAVING,
-  ERR_SAVE,
-} from "@/src/constants/ui";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { BookableOnlineCheckbox } from "@/src/components/Form/BookableOnlineCheckbox";
+import { useTranslations } from "next-intl";
 
 type AppointmentTypeForm = {
   name: string;
@@ -34,6 +28,8 @@ export function AppointmentTypeModal({
   onSaved: () => void;
   appointmentType?: AppointmentType | null;
 }) {
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Modals");
   const isEdit = !!appointmentType;
   const { createAppointmentType } = useCreateAppointmentType();
   const { updateAppointmentType } = useUpdateAppointmentType();
@@ -76,7 +72,7 @@ export function AppointmentTypeModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : ERR_SAVE);
+      setError(err instanceof Error ? err.message : tCommon("saveError"));
     } finally {
       setSaving(false);
     }
@@ -93,12 +89,12 @@ export function AppointmentTypeModal({
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
-              {isEdit ? "Editar tipo de cita" : "Nuevo tipo de cita"}
+              {isEdit ? t("appointmentType.edit") : t("appointmentType.new")}
             </h2>
             <p className="modal-subtitle">
               {isEdit
-                ? `Modificando: ${appointmentType!.name}`
-                : "Configura un nuevo tipo de cita"}
+                ? t("editing", { name: appointmentType!.name })
+                : t("appointmentType.subtitle")}
             </p>
           </div>
           <button onClick={onClose} className="btn-close">
@@ -115,7 +111,7 @@ export function AppointmentTypeModal({
         <form className="form-stack" onSubmit={handleSubmit}>
           <div className="form-grid-2">
             <label className="form-label">
-              <RequiredField label="Nombre" />
+              <RequiredField label={t("name")} />
               <input
                 className="form-input"
                 value={form.name}
@@ -125,7 +121,7 @@ export function AppointmentTypeModal({
               />
             </label>
             <label className="form-label">
-              Duración por defecto (min)
+              {t("appointmentType.duration")}
               <input
                 className="form-input"
                 type="number"
@@ -143,7 +139,7 @@ export function AppointmentTypeModal({
           </div>
 
           <label className="form-label">
-            Descripción
+            {t("description")}
             <input
               className="form-input"
               value={form.description}
@@ -154,7 +150,7 @@ export function AppointmentTypeModal({
 
           <div className="form-grid-2">
             <label className="form-label">
-              Precio por defecto
+              {t("appointmentType.price")}
               <div className="input-prefix">
                 <span className="input-prefix__symbol">$</span>
                 <input
@@ -173,7 +169,7 @@ export function AppointmentTypeModal({
               </div>
             </label>
             <label className="form-label">
-              Color
+              {t("appointmentType.color")}
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input
                   className="form-input"
@@ -194,7 +190,7 @@ export function AppointmentTypeModal({
           <BookableOnlineCheckbox
             checked={form.bookableOnline}
             onChange={(checked) => setForm((f) => ({ ...f, bookableOnline: checked }))}
-            hint="Los pacientes podrán reservar este tipo de cita desde tu enlace."
+            hint={t("appointmentType.bookableHint")}
             testId="appointment-type-bookable-online-checkbox"
           />
 
@@ -206,7 +202,7 @@ export function AppointmentTypeModal({
               disabled={saving}
               data-testid="appointment-type-cancel-button"
             >
-              {LBL_CANCEL}
+              {tCommon("cancel")}
             </button>
             <button
               type="submit"
@@ -214,7 +210,7 @@ export function AppointmentTypeModal({
               disabled={saving || !form.name.trim()}
               data-testid="appointment-type-submit-button"
             >
-              {saving ? LBL_SAVING : isEdit ? LBL_SAVE : LBL_CREATE_APPT_TYPE}
+              {saving ? tCommon("saving") : isEdit ? tCommon("save") : tCommon("createAppointmentType")}
             </button>
           </div>
         </form>

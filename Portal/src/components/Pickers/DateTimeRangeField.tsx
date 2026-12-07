@@ -6,6 +6,7 @@ import { TimeField } from "./TimeField";
 import { END_OF_DAY, toMinutes, toTimeValue, type TimeFormat, type TimeRules } from "./timeRules";
 import { dayValue, useZonedDay, type DateTimeWhen } from "./useZonedDay";
 import styles from "./Pickers.module.css";
+import { useTranslations } from "next-intl";
 
 export interface DateTimeRange {
     start?: string;
@@ -38,6 +39,7 @@ const LAST_END = END_OF_DAY - 5;
 export function DateTimeRangeField({
     value, onChange, when = "any", time, defaultDuration = 60, format, label, ariaLabel, invalid, disabled, testId, popupContainer,
 }: DateTimeRangeFieldProps) {
+    const t = useTranslations("Pickers");
     const zoned = useZonedDay(when, time);
     const labelId = useId();
     const step = time?.step ?? 5;
@@ -100,9 +102,9 @@ export function DateTimeRangeField({
                     value={parts.day ? dayValue(parts.day) : null}
                     onChange={(d) => d && setDay(d.format("YYYY-MM-DD"))}
                     today={zoned.today}
-                    placeholder="Fecha"
-                    title="Fecha"
-                    ariaLabel="Fecha"
+                    placeholder={t("date")}
+                    title={t("date")}
+                    ariaLabel={t("date")}
                     disabledDate={zoned.disabledDate}
                     minMonth={zoned.minMonth}
                     maxMonth={zoned.maxMonth}
@@ -116,8 +118,8 @@ export function DateTimeRangeField({
                     value={parts.start}
                     onChange={setStart}
                     format={format}
-                    placeholder="Desde"
-                    ariaLabel="Desde"
+                    placeholder={t("from")}
+                    ariaLabel={t("from")}
                     invalid={invalid}
                     disabled={disabled}
                     testId={testId ? `${testId}-start` : undefined}
@@ -130,8 +132,8 @@ export function DateTimeRangeField({
                     onChange={(end) => end !== null && commit({ ...latest.current, end })}
                     hint="duration"
                     format={format}
-                    placeholder="Hasta"
-                    ariaLabel="Hasta"
+                    placeholder={t("to")}
+                    ariaLabel={t("to")}
                     invalid={invalid}
                     disabled={disabled}
                     testId={testId ? `${testId}-end` : undefined}

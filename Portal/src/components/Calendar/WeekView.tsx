@@ -1,5 +1,5 @@
-import { HOUR_HEIGHT, toDateStr, DAY_NAMES_ES, layoutDayAppointments, layoutBlockedTimes, layoutHolds } from "./constants";
-import { fmtHourLabel, localDateTimeToUtc, todayFormattedString, zonedDateTimeParts } from "@/src/utils/TimeUtils";
+import { HOUR_HEIGHT, toDateStr, layoutDayAppointments, layoutBlockedTimes, layoutHolds } from "./constants";
+import { fmtHourLabel, localDateTimeToUtc, todayFormattedString, weekdayShortNames, zonedDateTimeParts } from "@/src/utils/TimeUtils";
 import { calendarStyles } from "./styles";
 import { WeekViewProps } from "./types";
 import { ApptChip } from "./ApptChip";
@@ -7,6 +7,7 @@ import { BlockedTimeBlock } from "./BlockedTimeBlock";
 import { PendingHoldBlock } from "./PendingHold";
 import Image from "next/image";
 import { flagUrl } from "../CountryCodeInput";
+import { useTranslations } from "next-intl";
 
 export function WeekView({
   timezone,
@@ -23,6 +24,7 @@ export function WeekView({
   holdByDate,
   onSelectHold,
 }: WeekViewProps) {
+  const t = useTranslations("Calendar");
   const { hours, firstHour, lastHour } = hourRange;
   const today = todayFormattedString(timezone);
 
@@ -62,7 +64,7 @@ export function WeekView({
                 }}
               >
                 <span style={calendarStyles.weekDayName}>
-                  {DAY_NAMES_ES[ di ]}
+                  {weekdayShortNames()[ di ]}
                 </span>
                 <span
                   style={{
@@ -70,7 +72,7 @@ export function WeekView({
                     ...(isToday ? calendarStyles.weekDayNumToday : {}),
                   }}
                   onClick={() => onDrillToDay(ds)}
-                  title="Ver en vista día"
+                  title={t("seeInDayView")}
                 >
                   {day.getDate()}
                 </span>
@@ -79,7 +81,7 @@ export function WeekView({
                     <Image
                       className="cal-holiday-flag"
                       src={flagUrl("co")}
-                      alt="Colombia"
+                      alt={t("colombia")}
                       width={20}
                       height={15}
                     />
@@ -157,7 +159,7 @@ export function WeekView({
                       const hour = firstHour + Math.floor(y / HOUR_HEIGHT);
                       onCreateAt(localDateTimeToUtc(ds, `${String(hour).padStart(2, "0")}:00:00`, timezone));
                     }}
-                    title="Nueva cita"
+                    title={t("newAppointment")}
                   />
                   {positioned.map((p) => (
                     <ApptChip

@@ -8,26 +8,29 @@ import { AppointmentStatusPill } from "@/src/components/Info/StatusPill";
 import { Appointment, AppointmentStatus } from "@/src/types/Appointment";
 import { BlockedTime } from "@/src/types/BlockedTime";
 import {
-  MONTH_NAMES_ES, fmtCalendarDay, fmtMonthLabel, fmtTime, localDateTimeToUtc, nextCalendarDay, todayFormattedString, zonedDateTimeParts,
+  fmtCalendarDay, fmtMonthLabel, fmtTime, localDateTimeToUtc, nextCalendarDay, todayFormattedString, zonedDateTimeParts,
 } from "@/src/utils/TimeUtils";
-import { DAY_NAMES_ES, weekOf, type HeldSlot } from "./constants";
-import { HOLD_LABEL } from "./PendingHold";
+import { weekOf, type HeldSlot } from "./constants";
 import { ViewMode } from "./types";
 import styles from "./Agenda.module.css";
+import { useTranslations } from "next-intl";
+import { displayLocale } from "@/src/i18n/displayLocale";
+import { weekdayShortNames } from "@/src/utils/TimeUtils";
 
 const fmtWeekday = (day: string) => fmtCalendarDay(day, { weekday: true, year: false });
 
-const shortMonth = (day: string) => MONTH_NAMES_ES[ Number(day.slice(5, 7)) - 1 ]!.slice(0, 3).toLowerCase();
+const shortMonth = (day: string, locale: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { month: "short", timeZone: "UTC" }).replace(/\.$/, "");
 
-export function agendaPeriodLabel(day: string): string {
+export function agendaPeriodLabel(day: string, locale = displayLocale()): string {
   const week = weekOf(day);
   const first = week[ 0 ]!;
   const last = week[ 6 ]!;
   const firstYear = first.slice(0, 4);
   const lastYear = last.slice(0, 4);
-  if (first.slice(0, 7) === last.slice(0, 7)) return fmtMonthLabel(Number(first.slice(5, 7)) - 1, Number(firstYear));
-  if (firstYear === lastYear) return `${shortMonth(first)} – ${shortMonth(last)} ${lastYear}`;
-  return `${shortMonth(first)} ${firstYear} – ${shortMonth(last)} ${lastYear}`;
+  if (first.slice(0, 7) === last.slice(0, 7)) return fmtMonthLabel(Number(first.slice(5, 7)) - 1, Number(firstYear), locale);
+  if (firstYear === lastYear) return `${shortMonth(first, locale)} – ${shortMonth(last, locale)} ${lastYear}`;
+  return `${shortMonth(first, locale)} ${firstYear} – ${shortMonth(last, locale)} ${lastYear}`;
 }
 
 type DayPart = "allDay" | "range" | "startsHere" | "endsHere";
@@ -72,10 +75,9 @@ function eventCount(day: string, events: DayEvents): number {
     + (events.holdByDate?.[ day ]?.length ?? 0);
 }
 
-const countLabel = (n: number) => (n === 0 ? "sin eventos" : `${n} ${n === 1 ? "evento" : "eventos"}`);
-
 function HolidayFlag() {
-  return <Image className="phone-input-flag" src={flagUrl("co")} alt="Colombia" width={20} height={15} />;
+  const t = useTranslations("Calendar");
+  return <Image className="phone-input-flag" src={flagUrl("co")} alt={t("colombia")} width={20} height={15} />;
 }
 
 interface AgendaToolbarProps {
@@ -88,28 +90,28 @@ interface AgendaToolbarProps {
 }
 
 const PHONE_VIEWS = [
-  { view: ViewMode.Day, label: "Día", testId: "calendar-view-day-button" },
-  { view: ViewMode.Month, label: "Mes", testId: "calendar-view-month-button" },
+  { view: ViewMode.Day, label: "day", testId: "calendar-view-day-button" },
+  { view: ViewMode.Month, label: "month", testId: "calendar-view-month-button" },
 ] as const;
 
 export function AgendaToolbar({ label, view, onPrev, onNext, onToday, onChangeView }: AgendaToolbarProps) {
-  const unit = view === ViewMode.Month ? "Mes" : "Semana";
+  const t = useTranslations("Calendar");
   return (
     <div className={styles.toolbar}>
       <div className={styles.period}>
-        <button type="button" className={styles.iconButton} onClick={onPrev} aria-label={`${unit} anterior`} data-testid="calendar-nav-prev-button">
+        <button type="button" className={styles.iconButton} onClick={onPrev} aria-label={view === ViewMode.Month ? t("previousMonth") : t("previousWeek")} data-testid="calendar-nav-prev-button">
           <ChevronLeft size={22} aria-hidden="true" />
         </button>
         <span className={styles.periodLabel} aria-live="polite">{label}</span>
-        <button type="button" className={styles.iconButton} onClick={onNext} aria-label={`${unit} siguiente`} data-testid="calendar-nav-next-button">
+        <button type="button" className={styles.iconButton} onClick={onNext} aria-label={view === ViewMode.Month ? t("nextMonth") : t("nextWeek")} data-testid="calendar-nav-next-button">
           <ChevronRight size={22} aria-hidden="true" />
         </button>
       </div>
       <div className={styles.controls}>
         <button type="button" className={styles.todayButton} onClick={onToday} data-testid="calendar-today-button">
-          Hoy
+          {t("today")}
         </button>
-        <div className={styles.segmented} role="group" aria-label="Vista">
+        <div className={styles.segmented} role="group" aria-label={t("view")}>
           {PHONE_VIEWS.map((v) => (
             <button
               key={v.view}
@@ -119,7 +121,7 @@ export function AgendaToolbar({ label, view, onPrev, onNext, onToday, onChangeVi
               onClick={() => onChangeView(v.view)}
               data-testid={v.testId}
             >
-              {v.label}
+              {t(v.label)}
             </button>
           ))}
         </div>
@@ -146,6 +148,7 @@ interface AgendaProps extends DayEvents {
 const SWIPE_MIN_PX = 48;
 
 export function Agenda(props: AgendaProps) {
+  const t = useTranslations("Calendar");
   const { timezone, day, holidayMap, loading, onSelectDay, onPrevWeek, onNextWeek, onSelectHold } = props;
   const events: DayEvents = {
     apptByDate: props.apptByDate,
@@ -175,11 +178,11 @@ export function Agenda(props: AgendaProps) {
   };
 
   return (
-    <section className={styles.agenda} aria-label="Agenda">
+    <section className={styles.agenda} aria-label={t("agenda")}>
       <div
         className={styles.strip}
         role="group"
-        aria-label={`Semana del ${fmtCalendarDay(week[ 0 ]!, { weekday: true })}`}
+        aria-label={t("weekOf", { day: fmtCalendarDay(week[ 0 ]!, { weekday: true }) })}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
@@ -192,13 +195,13 @@ export function Agenda(props: AgendaProps) {
               className={styles.pill}
               aria-pressed={d === day}
               aria-current={d === today ? "date" : undefined}
-              aria-label={`${fmtWeekday(d)}, ${countLabel(count)}${holidayMap[ d ] ? `, festivo` : ""}`}
+              aria-label={`${fmtWeekday(d)}, ${t("events", { count })}${holidayMap[ d ] ? `, ${t("holiday")}` : ""}`}
               data-past={d < today || undefined}
               data-holiday={holidayMap[ d ] ? true : undefined}
               onClick={() => onSelectDay(d)}
               data-testid={`calendar-strip-day-${d}`}
             >
-              <span className={styles.pillWeekday}>{DAY_NAMES_ES[ i ]}</span>
+              <span className={styles.pillWeekday}>{weekdayShortNames()[ i ]}</span>
               <span className={styles.pillNumber}>{Number(d.slice(8))}</span>
               <span className={styles.dotSlot}>
                 {count > 0 && <span className={styles.dot} data-testid="calendar-strip-dot" />}
@@ -210,7 +213,7 @@ export function Agenda(props: AgendaProps) {
 
       <div className={styles.dayHeader}>
         <h2 className={styles.dayTitle}>{fmtWeekday(day)}</h2>
-        {day === today && <span className={styles.todayTag}>Hoy</span>}
+        {day === today && <span className={styles.todayTag}>{t("today")}</span>}
       </div>
       {holiday && (
         <p className={styles.holiday} data-testid="calendar-agenda-holiday">
@@ -219,12 +222,12 @@ export function Agenda(props: AgendaProps) {
       )}
 
       <div className={styles.list} aria-busy={loading} data-loading={loading || undefined} data-testid="calendar-agenda-list">
-        {loading && entries.length === 0 && <p className={styles.loadingText}>Cargando citas…</p>}
+        {loading && entries.length === 0 && <p className={styles.loadingText}>{t("loadingAppointments")}</p>}
         {entries.map((entry) => <AgendaItem key={`${entry.kind}-${entry.id}`} {...props} entry={entry} />)}
         {!loading && entries.length === 0 && (
           <div className={styles.empty} data-testid="calendar-agenda-empty">
             <CalendarPlus className={styles.emptyIcon} size={28} aria-hidden="true" />
-            <p className={styles.emptyTitle}>No hay citas este día</p>
+            <p className={styles.emptyTitle}>{t("noAppointmentsToday")}</p>
             <div className={styles.emptyActions}>
               <button
                 type="button"
@@ -232,7 +235,7 @@ export function Agenda(props: AgendaProps) {
                 onClick={() => props.onCreateBlockedTime(day)}
                 data-testid="calendar-agenda-block-time"
               >
-                Bloquear horario
+                {t("blockTime")}
               </button>
               <button
                 type="button"
@@ -240,7 +243,7 @@ export function Agenda(props: AgendaProps) {
                 onClick={() => props.onCreateAppointment(localDateTimeToUtc(day, "09:00:00", timezone))}
                 data-testid="calendar-agenda-new-appointment"
               >
-                Nueva cita
+                {t("newAppointment")}
               </button>
             </div>
           </div>
@@ -251,10 +254,11 @@ export function Agenda(props: AgendaProps) {
 }
 
 function AgendaItem({ entry, day, timezone, onViewAppt, onSelectBlockedTime, onSelectHold }: AgendaProps & { entry: Entry }) {
+  const t = useTranslations("Calendar");
   const part = dayPart(entry.start, entry.end, day, timezone);
   const time = {
-    allDay: <span className={styles.timeStart}>Todo el día</span>,
-    endsHere: <span className={styles.timeStart}>Hasta {fmtTime(entry.end, timezone)}</span>,
+    allDay: <span className={styles.timeStart}>{t("allDay")}</span>,
+    endsHere: <span className={styles.timeStart}>{t("until", { time: fmtTime(entry.end, timezone) })}</span>,
     startsHere: (
       <>
         <span className={styles.timeStart}>{fmtTime(entry.start, timezone)}</span>
@@ -305,7 +309,7 @@ function AgendaItem({ entry, day, timezone, onViewAppt, onSelectBlockedTime, onS
       >
         <span className={styles.time}>{time}</span>
         <span className={styles.body}>
-          <span className={styles.title}>{HOLD_LABEL}</span>
+          <span className={styles.title}>{t("holdLabel")}</span>
           <span className={styles.meta}>{h.name} {h.lastName}</span>
         </span>
       </button>
@@ -322,7 +326,7 @@ function AgendaItem({ entry, day, timezone, onViewAppt, onSelectBlockedTime, onS
     >
       <span className={styles.time}>{time}</span>
       <span className={styles.body}>
-        <span className={styles.title}>Horario bloqueado</span>
+        <span className={styles.title}>{t("blockedTime")}</span>
         {bt.description && <span className={styles.meta}>{bt.description}</span>}
       </span>
     </button>
@@ -340,6 +344,7 @@ interface CompactMonthProps extends DayEvents {
 }
 
 export function CompactMonth({ timezone, year, month, selectedDay, holidayMap, loading, onSelectDay, ...events }: CompactMonthProps) {
+  const t = useTranslations("Calendar");
   const today = todayFormattedString(timezone);
   const first = `${year}-${String(month + 1).padStart(2, "0")}-01`;
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -350,7 +355,7 @@ export function CompactMonth({ timezone, year, month, selectedDay, holidayMap, l
   return (
     <div className={styles.month} data-loading={loading || undefined} aria-busy={loading}>
       <div className={styles.monthWeekdays} aria-hidden="true">
-        {DAY_NAMES_ES.map((d) => <span key={d}>{d}</span>)}
+        {weekdayShortNames().map((d) => <span key={d}>{d}</span>)}
       </div>
       <div className={styles.monthGrid} role="group" aria-label={monthLabel}>
         {Array.from({ length: offset }, (_, i) => <span key={`blank-${i}`} data-blank />)}
@@ -364,7 +369,7 @@ export function CompactMonth({ timezone, year, month, selectedDay, holidayMap, l
               className={styles.monthDay}
               aria-pressed={d === selectedDay}
               aria-current={d === today ? "date" : undefined}
-              aria-label={`${fmtWeekday(d)}, ${countLabel(count)}${holiday ? `, ${holiday}` : ""}`}
+              aria-label={`${fmtWeekday(d)}, ${t("events", { count })}${holiday ? `, ${holiday}` : ""}`}
               data-past={d < today || undefined}
               data-holiday={holiday ? true : undefined}
               onClick={() => onSelectDay(d)}

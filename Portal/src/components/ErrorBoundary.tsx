@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, type ReactNode, type ErrorInfo } from "react";
+import { useTranslations } from "next-intl";
 import { reportClientError } from "@/src/utils/observability/sentry";
 
 interface Props {
@@ -11,6 +12,17 @@ interface Props {
 interface State {
     hasError: boolean;
     error: Error | null;
+}
+
+function ErrorFallback({ message, onRetry }: { message: string | undefined; onRetry: () => void }) {
+    const t = useTranslations("Errors");
+    return (
+        <div style={{ padding: 32, textAlign: "center" }}>
+            <h2 style={{ marginBottom: 8 }}>{t("title")}</h2>
+            <p style={{ color: "var(--c-gray-400)", marginBottom: 16 }}>{message || t("unexpected")}</p>
+            <button className="btn-primary" onClick={onRetry}>{t("retry")}</button>
+        </div>
+    );
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -31,20 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
     render() {
         if (this.state.hasError) {
             if (this.props.fallback) return this.props.fallback;
-            return (
-                <div style={{ padding: 32, textAlign: "center" }}>
-                    <h2 style={{ marginBottom: 8 }}>Algo salió mal</h2>
-                    <p style={{ color: "var(--c-gray-400)", marginBottom: 16 }}>
-                        {this.state.error?.message ?? "Error inesperado"}
-                    </p>
-                    <button
-                        className="btn-primary"
-                        onClick={() => this.setState({ hasError: false, error: null })}
-                    >
-                        Reintentar
-                    </button>
-                </div>
-            );
+            return <ErrorFallback message={this.state.error?.message} onRetry={() => this.setState({ hasError: false, error: null })} />;
         }
         return this.props.children;
     }

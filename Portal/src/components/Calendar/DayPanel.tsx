@@ -3,7 +3,7 @@ import { fmtDate, fmtTime } from "@/src/utils/TimeUtils";
 import { DayPanelProps } from "./types";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useBackDismiss } from "@/src/hooks/useFocusTrap";
-import { HOLD_LABEL } from "./PendingHold";
+import { useTranslations } from "next-intl";
 
 export function DayPanel({
   selectedDay,
@@ -18,6 +18,7 @@ export function DayPanel({
   holds = [],
   onSelectHold,
 }: DayPanelProps) {
+  const t = useTranslations("Calendar");
   const timezone = useDisplayTimezone();
   useBackDismiss(true, onClose);
   return (
@@ -30,7 +31,7 @@ export function DayPanel({
           </button>
         </div>
         {appts.length === 0 && blockedTimes.length === 0 && holds.length === 0 ? (
-          <p className="cal-day-panel__empty">No hay citas ni horarios bloqueados para este día.</p>
+          <p className="cal-day-panel__empty">{t("nothingThisDay")}</p>
         ) : (
           <>
             {appts.length > 0 && (
@@ -56,7 +57,7 @@ export function DayPanel({
             )}
             {onSelectHold && holds.length > 0 && (
               <>
-                <h3 className="cal-day-panel__section-title">Solicitudes pendientes</h3>
+                <h3 className="cal-day-panel__section-title">{t("pendingRequests")}</h3>
                 <div className="cal-day-panel__blocked-list">
                   {holds.map((h) => (
                     <button
@@ -73,7 +74,7 @@ export function DayPanel({
                         {fmtTime(h.startAt, timezone)} - {fmtTime(h.endAt, timezone)}
                       </span>
                       <span className="cal-day-panel__blocked-desc">
-                        {HOLD_LABEL} · {h.name} {h.lastName}
+                        {t("holdLabel")} · {h.name} {h.lastName}
                       </span>
                     </button>
                   ))}
@@ -82,7 +83,7 @@ export function DayPanel({
             )}
             {blockedTimes.length > 0 && (
               <>
-                <h3 className="cal-day-panel__section-title">Horarios bloqueados</h3>
+                <h3 className="cal-day-panel__section-title">{t("blockedTimes")}</h3>
                 <div className="cal-day-panel__blocked-list">
                   {blockedTimes.map((bt) => (
                     <div
@@ -97,7 +98,7 @@ export function DayPanel({
                         {fmtTime(bt.startTimeUtc, timezone)} - {fmtTime(bt.endTimeUtc, timezone)}
                       </span>
                       <span className="cal-day-panel__blocked-desc">
-                        {bt.description || "Bloqueado"}
+                        {bt.description || t("blocked")}
                       </span>
                     </div>
                   ))}
@@ -115,7 +116,7 @@ export function DayPanel({
               onClose();
             }}
           >
-            Ver día
+            {t("seeDay")}
           </button>
           <button
             className="btn-secondary btn-secondary--sm"
@@ -125,7 +126,7 @@ export function DayPanel({
               onClose();
             }}
           >
-            Bloquear horario
+            {t("blockTime")}
           </button>
           <button
             className="btn-primary btn-hero"
@@ -135,7 +136,7 @@ export function DayPanel({
               onClose();
             }}
           >
-            Nueva cita
+            {t("newAppointment")}
           </button>
         </div>
       </div>

@@ -1,11 +1,11 @@
 "use client";
 
 import { memo } from "react";
-import { CHANNEL_CFG } from "@/src/types/Reminder";
 import { getPatientContact } from "@/src/types/Patient";
 import { getAvatarColor, getInitials } from "@/src/utils/AvatarHelper";
 import { ACTION_ICONS, CHANNEL_ICONS } from "@/src/config/icons";
 import { StepPatientsProps } from "./types";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 
 export const StepPatients = memo(function StepPatients({
   eligible,
@@ -15,6 +15,7 @@ export const StepPatients = memo(function StepPatients({
   onBack,
   onNext,
 }: StepPatientsProps) {
+  const labels = useEnumLabels();
   return (
     <div
       className="table-card"
@@ -91,7 +92,7 @@ export const StepPatients = memo(function StepPatients({
               <div
                 className="patient-preview__detail"
                 style={{ display: "flex", alignItems: "center", gap: 6 }}
-                title={CHANNEL_CFG[p.reminderChannel].label}
+                title={labels.channel(p.reminderChannel)}
               >
                 {(() => {
                   const Icon = CHANNEL_ICONS[p.reminderChannel];

@@ -3,6 +3,7 @@
 import React from "react";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import { type LucideIcon, STATUS_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 interface ConfirmDialogProps {
   icon: LucideIcon;
@@ -24,7 +25,7 @@ export function ConfirmDialog({
   icon: Icon,
   title,
   children,
-  cancelLabel = "Regresar",
+  cancelLabel,
   confirmLabel,
   confirmVariant = "danger",
   loadingLabel,
@@ -35,6 +36,7 @@ export function ConfirmDialog({
   onClose,
   onConfirm,
 }: ConfirmDialogProps) {
+  const t = useTranslations("Modals");
   const { ref: trapRef, handleKeyDown: trapKeyDown } =
     useFocusTrap<HTMLDivElement>(onClose);
   const WarnIcon = STATUS_ICONS.warning;
@@ -72,7 +74,7 @@ export function ConfirmDialog({
             disabled={loading}
             data-testid={testId ? `${testId}-cancel-button` : undefined}
           >
-            {cancelLabel}
+            {cancelLabel ?? t("back")}
           </button>
           <button
             onClick={onConfirm}

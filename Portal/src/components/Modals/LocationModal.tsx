@@ -9,15 +9,9 @@ import {
   AppointmentLocationForm,
 } from "@/src/types/Appointment";
 import { RequiredField } from "@/src/components/Info/Required";
-import {
-  LBL_CANCEL,
-  LBL_CREATE_LOCATION,
-  LBL_SAVE,
-  LBL_SAVING,
-  ERR_SAVE,
-} from "@/src/constants/ui";
 import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { BookableOnlineCheckbox } from "@/src/components/Form/BookableOnlineCheckbox";
+import { useTranslations } from "next-intl";
 
 export function LocationModal({
   onClose,
@@ -28,6 +22,8 @@ export function LocationModal({
   onSaved: () => void;
   location?: AppointmentLocation | null;
 }) {
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Modals");
   const isEdit = !!location;
   const { createLocation } = useCreateLocation();
   const { updateLocation } = useUpdateLocation();
@@ -70,7 +66,7 @@ export function LocationModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : ERR_SAVE);
+      setError(err instanceof Error ? err.message : tCommon("saveError"));
     } finally {
       setSaving(false);
     }
@@ -87,12 +83,12 @@ export function LocationModal({
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
-              {isEdit ? "Editar ubicación" : "Nueva ubicación"}
+              {isEdit ? t("location.edit") : t("location.new")}
             </h2>
             <p className="modal-subtitle">
               {isEdit
-                ? `Modificando: ${location!.name}`
-                : "Configura un nuevo lugar de atención"}
+                ? t("editing", { name: location!.name })
+                : t("location.subtitle")}
             </p>
           </div>
           <button onClick={onClose} className="btn-close" data-testid="location-modal-close-button">
@@ -108,7 +104,7 @@ export function LocationModal({
 
         <form className="form-stack" onSubmit={handleSubmit}>
           <label className="form-label">
-            <RequiredField label="Nombre" />
+            <RequiredField label={t("name")} />
             <input
               className="form-input"
               value={form.name}
@@ -126,7 +122,7 @@ export function LocationModal({
             }}
           >
             <label className="form-label" style={{ flex: "0 0 auto" }}>
-              Color en el calendario
+              {t("location.color")}
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input
                   className="form-input"
@@ -167,7 +163,7 @@ export function LocationModal({
                 data-testid="location-virtual-checkbox"
               />
               <span>
-                Es ubicación virtual
+                {t("location.virtual")}
                 <span
                   style={{
                     display: "block",
@@ -176,7 +172,7 @@ export function LocationModal({
                     lineHeight: 1.3,
                   }}
                 >
-                  Videollamada / remoto
+                  {t("location.virtualHint")}
                 </span>
               </span>
             </label>
@@ -184,7 +180,7 @@ export function LocationModal({
           {!form.isVirtual && (
             <>
               <label className="form-label">
-                <RequiredField label="Dirección" />
+                <RequiredField label={t("location.address")} />
                 <input
                   className="form-input"
                   value={form.address}
@@ -194,7 +190,7 @@ export function LocationModal({
                 />
               </label>
               <label className="form-label">
-                <RequiredField label="Instrucciones para los pacientes" />
+                <RequiredField label={t("location.instructions")} />
                 <input
                   className="form-input"
                   value={form.instructions}
@@ -210,8 +206,8 @@ export function LocationModal({
             checked={form.bookableOnline}
             onChange={(checked) => setForm((f) => ({ ...f, bookableOnline: checked }))}
             hint={form.isVirtual
-              ? "Los pacientes podrán reservar videollamadas. Si tu cuenta de Google está conectada, crearemos el enlace de Meet; si no, deberás agregarlo tú en la cita."
-              : "Los pacientes podrán elegir esta ubicación al reservar desde tu enlace."}
+              ? t("location.bookableVirtual")
+              : t("location.bookable")}
             testId="location-bookable-online-checkbox"
           />
 
@@ -223,7 +219,7 @@ export function LocationModal({
               disabled={saving}
               data-testid="location-modal-cancel-button"
             >
-              {LBL_CANCEL}
+              {tCommon("cancel")}
             </button>
             <button
               type="submit"
@@ -236,7 +232,7 @@ export function LocationModal({
               }
               data-testid="location-modal-submit-button"
             >
-              {saving ? LBL_SAVING : isEdit ? LBL_SAVE : LBL_CREATE_LOCATION}
+              {saving ? tCommon("saving") : isEdit ? tCommon("save") : tCommon("createLocation")}
             </button>
           </div>
         </form>

@@ -6,17 +6,12 @@ import { ACTION_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import { useCreateBlockedTime } from "@/src/api/blocked-time/useCreateBlockedTime";
 import { useUpdateBlockedTime } from "@/src/api/blocked-time/useUpdateBlockedTime";
 import { BlockedTime, BlockedTimeForm } from "@/src/types/BlockedTime";
-import {
-  LBL_CANCEL,
-  LBL_SAVING,
-  LBL_SAVE,
-  ERR_SAVE,
-} from "@/src/constants/ui";
 import { RequiredField } from "../Info/Required";
 import { DateTimeRangeField } from "../Pickers/DateTimeRangeField";
 import { fmtDateTime, localDateTimeToUtc, zonedDateTimeParts } from "@/src/utils/TimeUtils";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
 import { useDeleteBlockedTime } from "@/src/api/blocked-time/useDeleteBlockedTime";
+import { useTranslations } from "next-intl";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -57,6 +52,8 @@ export function BlockedTimeModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Modals");
   const timezone = useDisplayTimezone();
   const isEdit = !!blockedTime;
   const { ref: trapRef, handleKeyDown: trapKeyDown } =
@@ -98,7 +95,7 @@ export function BlockedTimeModal({
     setError(null);
 
     if (!form.startTimeUtc || !form.endTimeUtc) {
-      setError("Debe ingresar fecha y hora de inicio y fin");
+      setError(t("blockedTime.missing"));
       setSaving(false);
       return;
     }
@@ -107,7 +104,7 @@ export function BlockedTimeModal({
     const end = new Date(form.endTimeUtc);
 
     if (end <= start) {
-      setError("La fecha de fin debe ser posterior a la fecha de inicio");
+      setError(t("blockedTime.endAfterStart"));
       setSaving(false);
       return;
     }
@@ -126,7 +123,7 @@ export function BlockedTimeModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : ERR_SAVE);
+      setError(err instanceof Error ? err.message : tCommon("saveError"));
     } finally {
       setSaving(false);
     }
@@ -141,7 +138,7 @@ export function BlockedTimeModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(err instanceof Error ? err.message : t("error"));
     }
   }
 
@@ -153,7 +150,7 @@ export function BlockedTimeModal({
       onKeyDown={trapKeyDown}
       role="dialog"
       aria-modal="true"
-      aria-label={isEdit ? "Editar horario bloqueado" : "Bloquear horario"}
+      aria-label={isEdit ? t("blockedTime.edit") : t("blockedTime.block")}
       data-testid="blocked-time-modal-dialog"
     >
       <div
@@ -163,12 +160,12 @@ export function BlockedTimeModal({
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
-              {isEdit ? "Editar horario bloqueado" : "Bloquear horario"}
+              {isEdit ? t("blockedTime.edit") : t("blockedTime.block")}
             </h2>
             <p className="modal-subtitle">
               {isEdit
-                ? `Modificando: ${blockedTime.description || "Horario bloqueado"}`
-                : "Selecciona las fechas y horas que deseas bloquear"}
+                ? t("editing", { name: blockedTime.description || t("blockedTime.blockedTime") })
+                : t("blockedTime.subtitle")}
             </p>
           </div>
           <button onClick={onClose} className="btn-close" data-testid="blocked-time-modal-close-button">
@@ -185,15 +182,15 @@ export function BlockedTimeModal({
         <form className="form-stack" onSubmit={handleSubmit}>
           {spansDays ? (
             <div className="form-label" data-testid="blocked-time-spans-days">
-              Horario
+              {t("blockedTime.time")}
               <span style={{ fontWeight: 400 }}>{fmtDateTime(form.startTimeUtc, timezone)} – {fmtDateTime(form.endTimeUtc, timezone)}</span>
               <span className="form-input-hint">
-                Este bloqueo dura más de un día. Para cambiar sus horas, elimínalo y bloquea cada día por separado.
+                {t("blockedTime.multiDay")}
               </span>
             </div>
           ) : (
             <DateTimeRangeField
-              label={<RequiredField label="Horario" />}
+              label={<RequiredField label={t("blockedTime.time")} />}
               when="future"
               value={{ start: form.startTimeUtc, end: form.endTimeUtc }}
               onChange={({ start, end }) => setForm((f) => ({ ...f, startTimeUtc: start, endTimeUtc: end }))}
@@ -201,7 +198,7 @@ export function BlockedTimeModal({
             />
           )}
           <label className="form-label">
-            Descripción
+            {t("description")}
             <input
               ref={firstInputRef}
               className="form-input"
@@ -218,8 +215,8 @@ export function BlockedTimeModal({
               <button
                 onClick={handleDelete}
                 className="btn-action-delete"
-                title="Eliminar bloqueo"
-                aria-label="Eliminar bloqueo"
+                title={t("blockedTime.delete")}
+                aria-label={t("blockedTime.delete")}
                 disabled={saving}
                 data-testid="blocked-time-modal-delete-button"
               >
@@ -232,7 +229,7 @@ export function BlockedTimeModal({
               disabled={saving}
               data-testid="blocked-time-modal-cancel-button"
             >
-              {LBL_CANCEL}
+              {tCommon("cancel")}
             </button>
             <button
               onClick={handleSubmit}
@@ -240,7 +237,7 @@ export function BlockedTimeModal({
               disabled={saving || !validate()}
               data-testid="blocked-time-modal-submit-button"
             >
-              {saving ? LBL_SAVING : isEdit ? LBL_SAVE : "Bloquear"}
+              {saving ? tCommon("saving") : isEdit ? tCommon("save") : t("blockedTime.blockButton")}
             </button>
           </div>
         </form>

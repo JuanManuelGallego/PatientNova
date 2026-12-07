@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, type MouseEvent } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import Sidebar from "@/src/components/Sidebar";
 import { useMediaQuery } from "@/src/hooks/useMediaQuery";
 import { useBackDismiss, useBackScope } from "@/src/hooks/useFocusTrap";
@@ -19,6 +20,7 @@ export default function PageLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const t = useTranslations("Shell");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isDesktop = useMediaQuery(DESKTOP_NAV_QUERY);
   const MenuIcon = ACTION_ICONS.menu;
@@ -94,7 +96,7 @@ export default function PageLayout({
           <button
             className="navbar-hamburger"
             onClick={() => setSidebarOpen((o) => !o)}
-            aria-label="Abrir menú"
+            aria-label={t("openMenu")}
             aria-expanded={sidebarOpen}
             data-testid="hamburger-button"
           >

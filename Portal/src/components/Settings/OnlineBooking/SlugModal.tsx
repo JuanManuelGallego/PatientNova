@@ -11,9 +11,9 @@ import { BookingSettings } from "@/src/types/Booking";
 import { slugError } from "@/src/utils/bookingAvailability";
 import { FieldError, InlineError } from "@/src/components/Info/InlineError";
 import { ACTION_ICONS } from "@/src/config/icons";
-import { ERR_SAVE, LBL_SAVING } from "@/src/constants/ui";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import { WarningHint, type SaveFn } from "./shared";
+import { useTranslations } from "next-intl";
 
 export function SlugModal({ settings, suggestion, save, onSaved, onClose }: {
     settings: BookingSettings;
@@ -22,6 +22,9 @@ export function SlugModal({ settings, suggestion, save, onSaved, onClose }: {
     onSaved: (s: BookingSettings) => void;
     onClose: () => void;
 }) {
+    const tCommon = useTranslations("Common");
+    const tProblems = useTranslations("Booking.problems");
+    const t = useTranslations("Booking.slug");
     const [ typed, setSlug ] = useState<string | null>(null);
     const touched = typed !== null;
     const slug = typed ?? settings.bookingSlug ?? suggestion ?? "";
@@ -40,7 +43,8 @@ export function SlugModal({ settings, suggestion, save, onSaved, onClose }: {
 
     const creating = !settings.bookingSlug;
     const normalized = slug.trim().toLowerCase();
-    const validation = normalized ? slugError(normalized) : creating ? "Escribe un enlace." : null;
+    const problem = normalized ? slugError(normalized) : null;
+    const validation = problem ? tProblems(problem.key, problem.values) : creating && !normalized ? tProblems("slugEmpty") : null;
     const changed = normalized !== (settings.bookingSlug ?? "");
     const isRename = !creating && changed && !!normalized;
     const isClear = !creating && !normalized;
@@ -57,7 +61,7 @@ export function SlugModal({ settings, suggestion, save, onSaved, onClose }: {
         try {
             onSaved(await save({ bookingSlug: normalized || null }));
         } catch (err) {
-            setError(err instanceof Error ? err.message : ERR_SAVE);
+            setError(err instanceof Error ? err.message : tCommon("saveError"));
             setSaving(false);
         }
     }
@@ -75,15 +79,15 @@ export function SlugModal({ settings, suggestion, save, onSaved, onClose }: {
             >
                 <div className="modal-header">
                     <h2 id={titleId} className="modal-title modal-title--sm">
-                        {creating ? "Crear enlace de reserva" : "Cambiar enlace de reserva"}
+                        {creating ? t("create") : t("change")}
                     </h2>
-                    <button type="button" onClick={close} className="btn-close" aria-label="Cerrar" disabled={saving}>
+                    <button type="button" onClick={close} className="btn-close" aria-label={tCommon("close")} disabled={saving}>
                         <ACTION_ICONS.close size={16} />
                     </button>
                 </div>
                 <form className="form-stack" onSubmit={handleSubmit} noValidate>
                     <label className="form-label">
-                        Enlace
+                        {t("link")}
                         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                             <span style={{ fontSize: 13, color: "var(--c-gray-500)", wordBreak: "break-all" }}>{prefix}</span>
                             <input
@@ -102,22 +106,22 @@ export function SlugModal({ settings, suggestion, save, onSaved, onClose }: {
                         </div>
                         {touched && validation
                             ? <FieldError id={hintId} message={validation} />
-                            : <span id={hintId} className="form-input-hint">Letras minúsculas, números y guiones. Entre 3 y 40 caracteres.</span>}
+                            : <span id={hintId} className="form-input-hint">{t("hint")}</span>}
                     </label>
                     {isRename && (
                         <WarningHint testId="online-booking-slug-warning">
-                            Si cambias el enlace, los enlaces y códigos QR que ya compartiste dejarán de funcionar.
+                            {t("renameWarning")}
                         </WarningHint>
                     )}
                     {isClear && (
                         <WarningHint testId="online-booking-slug-clear-warning">
-                            Si quitas el enlace, la reserva en línea se desactivará y los enlaces y códigos QR que ya compartiste dejarán de funcionar.
+                            {t("clearWarning")}
                         </WarningHint>
                     )}
                     {error && <InlineError message={error} />}
                     <div className="modal-footer modal-footer--stretch">
                         <button type="button" className="btn-secondary btn-block" onClick={close} disabled={saving} data-testid="online-booking-slug-cancel">
-                            Cancelar
+                            {tCommon("cancel")}
                         </button>
                         <button
                             type="submit"
@@ -125,7 +129,7 @@ export function SlugModal({ settings, suggestion, save, onSaved, onClose }: {
                             disabled={saving || !changed || !!validation}
                             data-testid="online-booking-slug-save"
                         >
-                            {saving ? LBL_SAVING : creating ? "Crear enlace" : isClear ? "Quitar enlace" : "Guardar enlace"}
+                            {saving ? tCommon("saving") : creating ? t("createButton") : isClear ? t("clearButton") : t("saveButton")}
                         </button>
                     </div>
                 </form>

@@ -1,7 +1,8 @@
-import { AppointmentStatus, APPT_STATUS_CFG } from "@/src/types/Appointment";
-import { PatientStatus, PATIENT_STATUS_CONFIG } from "@/src/types/Patient";
-import { ReminderStatus, REMINDER_STATUS_CONFIG } from "@/src/types/Reminder";
+import { AppointmentStatus } from "@/src/types/Appointment";
+import { PatientStatus } from "@/src/types/Patient";
+import { ReminderStatus } from "@/src/types/Reminder";
 import { STATUS_ICONS, type LucideIcon } from "@/src/config/icons";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 
 const REMINDER_STATUS_ICON: Record<
     ReminderStatus,
@@ -34,35 +35,35 @@ const PATIENT_STATUS_ICON: Record<
 };
 
 export function PatientStatusPill({ status }: { status: PatientStatus }) {
-    const c = PATIENT_STATUS_CONFIG[ status ];
+    const labels = useEnumLabels();
     const { Icon, color } = PATIENT_STATUS_ICON[ status ];
     return (
         <span className="pill status-icon-pill">
             <Icon size={15} style={{ color }} aria-hidden="true" />
-            {c.label}
+            {labels.patientStatus(status)}
         </span>
     );
 }
 
 
 export function ReminderStatusPill({ status }: { status: ReminderStatus }) {
-    const c = REMINDER_STATUS_CONFIG[ status ];
+    const labels = useEnumLabels();
     const { Icon, color } = REMINDER_STATUS_ICON[ status ];
     return (
         <span className="pill status-icon-pill">
             <Icon size={15} style={{ color }} aria-hidden="true" />
-            {c.label}
+            {labels.reminderStatus(status)}
         </span>
     );
 }
 
 export function AppointmentStatusPill({ status }: { status: AppointmentStatus }) {
-    const c = APPT_STATUS_CFG[ status ];
+    const labels = useEnumLabels();
     const { Icon, color } = APPOINTMENT_STATUS_ICON[ status ];
     return (
         <span className="pill status-icon-pill">
             <Icon size={15} style={{ color }} aria-hidden="true" />
-            {c.label}
+            {labels.appointmentStatus(status)}
         </span>
     );
 }

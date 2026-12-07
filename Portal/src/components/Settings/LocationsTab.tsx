@@ -9,8 +9,10 @@ import { useState } from "react";
 import { useSavedFlash } from "@/src/hooks/useSavedFlash";
 import { SettingsList } from "./SettingsList";
 import { useSettingsAttention } from "@/src/providers/SettingsAttentionContext";
+import { useTranslations } from "next-intl";
 
 export function LocationsTab({ onReady }: { onReady?: () => void } = {}) {
+  const t = useTranslations("Settings.locations");
   const { data, loading, error, fetchLocations } = useFetchLocations();
   const saved = useSavedFlash();
   const { refresh: refreshAttention } = useSettingsAttention();
@@ -28,16 +30,16 @@ export function LocationsTab({ onReady }: { onReady?: () => void } = {}) {
     <div className="settings-stack">
       <SettingsList<AppointmentLocation>
         id="locations"
-        title="Ubicaciones de citas"
-        description="Configura los lugares donde atiendes pacientes"
-        newLabel="Nueva ubicación"
+        title={t("title")}
+        description={t("description")}
+        newLabel={t("new")}
         newTestId="settings-new-location-button"
         onNew={() => setModalLocation(null)}
         items={data ?? undefined}
         loading={loading}
         error={error}
         onRetry={() => fetchLocations()}
-        empty={{ icon: MapPin, title: "Sin ubicaciones configuradas", sub: "Agrega los lugares o salas donde atiendes a tus pacientes." }}
+        empty={{ icon: MapPin, title: t("emptyTitle"), sub: t("emptySub") }}
         onReady={onReady}
         status={<SaveStatusIndicator saving={false} status={saved.active ? "saved" : "idle"} testId="locations-save-state" />}
         renderItem={(loc) => (

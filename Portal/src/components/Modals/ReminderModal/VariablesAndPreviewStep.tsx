@@ -2,6 +2,7 @@ import { ReminderForm } from "@/src/types/Reminder";
 import { TwilioTemplate } from "@/src/utils/twilioConfig";
 import { RequiredField } from "@/src/components/Info/Required";
 import { STATUS_ICONS } from "@/src/config/icons";
+import { useTranslations } from "next-intl";
 
 export function VariablesAndPreviewStep({
   form,
@@ -19,6 +20,7 @@ export function VariablesAndPreviewStep({
   /** The server fills the variables from the patient and the provider's profile: shown, not editable. */
   sentByServer?: boolean;
 }) {
+  const t = useTranslations("ReminderModal");
   const userEditableVariables = selectedTemplate.variables.filter(
     (v) => v.autoFill !== "consentDocumentId",
   );
@@ -29,12 +31,12 @@ export function VariablesAndPreviewStep({
         <div className="info-banner" style={{ fontSize: 13 }} data-testid="reminder-consent-missing">
           <STATUS_ICONS.info size={14} style={{ marginTop: 2, flexShrink: 0 }} />
           <span style={{ flex: 1 }}>
-            {`El tipo «${missingConsentType}» no tiene formulario de consentimiento. Súbelo en Configuración › Tipos de paciente para poder enviar esta plantilla.`}
+            {t("noConsent", { type: missingConsentType })}
           </span>
         </div>
       )}
       <label className="form-label">
-        <RequiredField label="Vista previa del mensaje" />
+        <RequiredField label={t("preview")} />
         <textarea
           disabled
           className="form-input form-input--textarea"
@@ -43,17 +45,17 @@ export function VariablesAndPreviewStep({
           readOnly
         />
         <span className="form-input-hint">
-          {preview.length} / 1600 caracteres
+          {t("characters", { count: preview.length })}
         </span>
       </label>
       {userEditableVariables.length > 0 && (
         <div>
           <div className="channel-section-label">
-            Variables de la plantilla
+            {t("variables")}
           </div>
           {sentByServer && (
             <p className="form-input-hint" style={{ marginBottom: 8 }} data-testid="reminder-welcome-hint">
-              Se completan con los datos del paciente y de tu perfil. Para cambiarlos, edítalos en Configuración.
+              {t("variablesHint")}
             </p>
           )}
           <div className="form-grid-2">

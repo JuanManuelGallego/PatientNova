@@ -3,6 +3,7 @@ import { ImageFormat } from "@/src/utils/AvatarHelper";
 import { readAndResizeImage } from "@/src/utils/imageUpload";
 import Image from "next/image";
 import { useRef } from "react";
+import { useTranslations } from "next-intl";
 import { Camera, Upload } from "lucide-react";
 
 interface ImageFieldProps {
@@ -31,9 +32,10 @@ export function ImageField({
   maxSide = 256,
   format,
   sizeErrorMessage,
-  selectLabel = "Subir",
-  removeLabel = "Eliminar",
+  selectLabel,
+  removeLabel,
 }: ImageFieldProps) {
+  const t = useTranslations();
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -52,7 +54,7 @@ export function ImageField({
       );
       onError?.( "");
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : "Error al procesar la imagen");
+      onError?.(err instanceof Error ? err.message : t("Widgets.imageError"));
     }
   }
 
@@ -62,7 +64,7 @@ export function ImageField({
         {value ? (
           <Image
             src={value}
-            alt="Avatar"
+            alt={t("Widgets.avatar")}
             width={100}
             height={100}
             style={{
@@ -86,7 +88,7 @@ export function ImageField({
             onClick={() => inputRef.current?.click()}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", justifyContent: "center" }}>
-              <Camera size={14} /> {selectLabel}
+              <Camera size={14} /> {selectLabel ?? t("Common.upload")}
             </div>
           </button>
           {value && (
@@ -97,7 +99,7 @@ export function ImageField({
               onClick={() => onChange(null)}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", justifyContent: "center" }}>
-                <ACTION_ICONS.delete size={14} /> {removeLabel}
+                <ACTION_ICONS.delete size={14} /> {removeLabel ?? t("Common.delete")}
               </div>
             </button>
           )}
@@ -109,7 +111,7 @@ export function ImageField({
             onChange={handleChange}
           />
           <p style={{ fontSize: 12, color: "var(--c-gray-400)", textAlign: "center", margin: 0 }}>
-            JPG, PNG o WebP · Máx. 5 MB
+            {t("Widgets.imageFormats")}
           </p>
         </div>
       </div>
@@ -146,14 +148,14 @@ export function ImageField({
         {value ? (
           <Image
             src={value}
-            alt={label ?? "Logo"}
+            alt={label ?? t("Widgets.logo")}
             width={200}
             height={88}
             style={{ objectFit: "contain", maxHeight: 88 }}
           />
         ) : (
           <span style={{ fontSize: 12, color: "var(--c-gray-400)" }}>
-            Sin logo
+            {t("Widgets.noLogo")}
           </span>
         )}
       </div>
@@ -165,7 +167,7 @@ export function ImageField({
           onClick={() => inputRef.current?.click()}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", justifyContent: "center" }}>
-            <Upload size={14} /> {selectLabel}
+            <Upload size={14} /> {selectLabel ?? t("Common.upload")}
           </div>
         </button>
         {value && (
@@ -176,7 +178,7 @@ export function ImageField({
             onClick={() => onChange(null)}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", justifyContent: "center" }}>
-              <ACTION_ICONS.delete size={14} /> {removeLabel}
+              <ACTION_ICONS.delete size={14} /> {removeLabel ?? t("Common.delete")}
             </div>
           </button>
         )}

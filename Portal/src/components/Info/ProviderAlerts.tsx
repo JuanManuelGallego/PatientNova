@@ -2,6 +2,8 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useFormatLocale } from "@/src/i18n/LanguageProvider";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { isAdminRole } from "@/src/types/User";
 import { useFetchGoogleConnection } from "@/src/api/google/useFetchGoogleConnection";
@@ -30,22 +32,20 @@ export function ProviderAlerts() {
 }
 
 function PendingRequestsAlert() {
+  const t = useTranslations("Alerts");
   const { pending } = usePendingRequests();
   if (pending === 0) return null;
-  const text = pending === 1
-    ? "1 solicitud de cita en línea espera tu respuesta."
-    : `${pending} solicitudes de cita en línea esperan tu respuesta.`;
   return (
-    <section className="warning-banner" aria-label="Solicitudes pendientes" data-testid="pending-requests-banner">
+    <section className="warning-banner" aria-label={t("pendingRequestsLabel")} data-testid="pending-requests-banner">
       <STATUS_ICONS.pending size={18} aria-hidden="true" className="warning-banner__icon" />
       <div className="warning-banner__body">
         <p className="warning-banner__text">
-          {text} Cada una guarda su horario hasta que la apruebes, la rechaces o venza.
+          {t("pendingRequests", { count: pending })}
         </p>
       </div>
       <div className="warning-banner__actions">
         <Link href="/requests" className="warning-banner__link" data-testid="pending-requests-link">
-          Revisar solicitudes
+          {t("reviewRequests")}
         </Link>
       </div>
     </section>
@@ -53,27 +53,26 @@ function PendingRequestsAlert() {
 }
 
 function NeedsMeetingLinkAlert() {
+  const t = useTranslations("Alerts");
+  const locale = useFormatLocale();
   const timezone = useDisplayTimezone();
   const { data } = useFetchNeedsMeetingLink();
   if (!data || data.count === 0) return null;
 
   const next = data.appointments[ 0 ];
-  const text = data.count === 1
-    ? "1 cita reservada en línea necesita un enlace de videollamada."
-    : `${data.count} citas reservadas en línea necesitan un enlace de videollamada.`;
 
   return (
-    <section className="warning-banner" aria-label="Citas sin enlace de videollamada" data-testid="needs-meeting-link-banner">
+    <section className="warning-banner" aria-label={t("needsMeetingLinkLabel")} data-testid="needs-meeting-link-banner">
       <STATUS_ICONS.warning size={18} aria-hidden="true" className="warning-banner__icon" />
       <div className="warning-banner__body">
         <p className="warning-banner__text">
-          {text}
-          {next && <> La próxima es a las {fmtTime(next.startAt, timezone)}, el {fmtDate(next.startAt, timezone)}.</>}
+          {t("needsMeetingLink", { count: data.count })}
+          {next && t("needsMeetingLinkNext", { time: fmtTime(next.startAt, timezone, locale), date: fmtDate(next.startAt, timezone, locale) })}
         </p>
       </div>
       <div className="warning-banner__actions">
         <Link href="/appointments" className="warning-banner__link" data-testid="needs-meeting-link-appointments">
-          Ver citas
+          {t("seeAppointments")}
         </Link>
       </div>
     </section>
@@ -83,6 +82,7 @@ function NeedsMeetingLinkAlert() {
 const INTEGRATIONS_HREF = settingsHref("integrations");
 
 function GoogleExpiredAlert() {
+  const t = useTranslations("Alerts");
   const { data: connection, fetchConnection } = useFetchGoogleConnection();
   const { startOAuth, loading: startingOAuth, error: startError } = useStartGoogleOAuth();
   const [ resultError, setResultError ] = useState<string | null>(null);
@@ -91,13 +91,13 @@ function GoogleExpiredAlert() {
   const { openOAuth, waiting, error: popupError } = useGoogleOAuthPopup(
     useCallback(async (result) => {
       if (!result.success) {
-        setResultError(result.error ?? "No se pudo reconectar con Google.");
+        setResultError(result.error ?? t("googleReconnectFailed"));
         return;
       }
       setResultError(null);
       await fetchConnection();
       refreshAttention();
-    }, [ fetchConnection, refreshAttention ]),
+    }, [ fetchConnection, refreshAttention, t ]),
   );
 
   if (connection?.status !== "expired") return null;
@@ -110,13 +110,13 @@ function GoogleExpiredAlert() {
       <STATUS_ICONS.warning size={18} aria-hidden="true" className="warning-banner__icon" />
       <div className="warning-banner__body">
         <p id="google-expired-banner-text" className="warning-banner__text">
-          Tu conexión con Google expiró. Reconéctala para generar enlaces de Meet.
+          {t("googleExpired")}
         </p>
         {error && <p className="warning-banner__error" role="alert">{error}</p>}
       </div>
       <div className="warning-banner__actions">
         <Link href={INTEGRATIONS_HREF} className="warning-banner__link" data-testid="google-expired-settings-link">
-          No uso Google Meet
+          {t("noGoogleMeet")}
         </Link>
         <button
           type="button"
@@ -128,7 +128,7 @@ function GoogleExpiredAlert() {
           }}
           data-testid="google-expired-reconnect"
         >
-          {busy ? "Reconectando…" : "Reconectar Google"}
+          {busy ? t("reconnecting") : t("reconnectGoogle")}
         </button>
       </div>
     </section>

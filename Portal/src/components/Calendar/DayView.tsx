@@ -6,6 +6,7 @@ import { HOUR_HEIGHT, layoutDayAppointments, layoutBlockedTimes } from "./consta
 import { fmtHourLabel, localDateTimeToUtc, todayFormattedString, zonedDateTimeParts } from "@/src/utils/TimeUtils";
 import { calendarStyles } from "./styles";
 import { DayViewProps } from "./types";
+import { useTranslations } from "next-intl";
 
 export function DayView({
   timezone,
@@ -19,6 +20,7 @@ export function DayView({
   onCreateAt,
   onSelectBlockedTime,
 }: DayViewProps) {
+  const t = useTranslations("Calendar");
   const dayAppts = apptByDate[ dayDate ] ?? [];
   const holiday = holidayMap[ dayDate ];
   const isToday = dayDate === todayFormattedString(timezone);
@@ -41,7 +43,7 @@ export function DayView({
           <Image
             className="phone-input-flag"
             src={flagUrl("co")}
-            alt="Colombia"
+            alt={t("colombia")}
             width={20}
             height={15}
           />{" "}
@@ -97,7 +99,7 @@ export function DayView({
               const hour = firstHour + Math.floor(y / HOUR_HEIGHT);
               onCreateAt(localDateTimeToUtc(dayDate, `${String(hour).padStart(2, "0")}:00:00`, timezone));
             }}
-            title="Nueva cita"
+            title={t("newAppointment")}
           />
           {positioned.map((p) => (
             <ApptChip
@@ -145,7 +147,7 @@ export function DayView({
       </div>
       {loading && <div className="cal-loading-overlay">Cargando citas…</div>}
       {dayAppts.length === 0 && !loading && (
-        <p style={calendarStyles.dayEmpty}>No hay citas para este día.</p>
+        <p style={calendarStyles.dayEmpty}>{t("noAppointmentsForDay")}</p>
       )}
     </div>
   );

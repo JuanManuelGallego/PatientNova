@@ -4,7 +4,12 @@ import { AuditDrawer } from "@/src/components/Drawers/AuditDrawer";
 import { EntityTypePill } from "@/src/components/Info/EntityTypePill";
 import { ActionLabel, EntityTypeLabel } from "@/src/components/Info/AuditLabels";
 import { FocusTrapProvider } from "@/src/hooks/useFocusTrap";
-import { ActionSource, ActionType, EntityType, actionTypeLabel, entityTypeLabel, type AuditLog } from "@/src/types/AuditLog";
+import { createTranslator } from "next-intl";
+import messages from "@/messages/es.json";
+import { enumLabels } from "@/src/i18n/enumLabels";
+import { ActionSource, ActionType, EntityType, type AuditLog } from "@/src/types/AuditLog";
+
+const { actionType: actionTypeLabel, entityType: entityTypeLabel } = enumLabels(createTranslator({ locale: "es", messages, namespace: "Enums" }));
 import { buildAuditLogQueryString } from "@/src/utils/ApiUtils";
 import { fmtCalendarDay, fmtDateTime } from "@/src/utils/TimeUtils";
 

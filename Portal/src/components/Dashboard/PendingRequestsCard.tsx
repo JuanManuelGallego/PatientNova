@@ -57,7 +57,7 @@ export function PendingRequestsCard() {
                 </div>
                 <div className="dash-list-item__right">
                   <span className="dash-list-item__meta" title={fmtDateTime(r.holdExpiresAt, timezone)}>
-                    Vence en {fmtRelative(r.holdExpiresAt)}
+                    Vence {fmtRelative(r.holdExpiresAt)}
                   </span>
                 </div>
               </Link>

@@ -1,3 +1,4 @@
+import { apiFallback } from "@/src/api/base/errorMessages";
 import { useApiQuery } from "@/src/api/base/useApiQuery";
 import { API_BASE } from "@/src/config/api";
 
@@ -5,7 +6,7 @@ import { API_BASE } from "@/src/config/api";
 export const useFetchPendingRequestsCount = (enabled: boolean) => {
     const { data, loading, error, refetch } = useApiQuery<{ pending: number }>(
         enabled ? `${API_BASE}/booking-requests/count` : null,
-        "No pudimos cargar las solicitudes pendientes",
+        apiFallback("loadPendingRequests"),
     );
     return { pending: data?.pending ?? 0, loading, error, refetch };
 };

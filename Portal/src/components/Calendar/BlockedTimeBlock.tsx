@@ -1,6 +1,8 @@
 import { BlockedTimeBlockProps } from "./types";
+import { useTranslations } from "next-intl";
 
 export function BlockedTimeBlock({ bt, onSelectBlockedTime, style }: BlockedTimeBlockProps) {
+  const t = useTranslations("Calendar");
   return (
     <div
       data-testid={`calendar-blocked-${bt.id}`}
@@ -16,10 +18,10 @@ export function BlockedTimeBlock({ bt, onSelectBlockedTime, style }: BlockedTime
         alignItems: "center",
         ...style,
       }}
-      title={bt.description || "Horario bloqueado"}
+      title={bt.description || t("blockedTime")}
     >
       <span style={{ fontSize: 12, color: "var(--c-gray-600)", padding: "2px 4px", fontWeight: 500 }}>
-        {bt.description ? ` ${bt.description}` : " Bloqueado"}
+        {` ${bt.description || t("blocked")}`}
       </span>
     </div>
   );

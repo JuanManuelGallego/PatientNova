@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { SkeletonRow } from "./Info/Skeleton";
 import { PAGINATION_ICONS, ACTION_ICONS } from "@/src/config/icons";
 import { ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
@@ -69,6 +70,7 @@ export function TableFooter({
   onPageChange,
   testIdPrefix,
 }: TableFooterProps) {
+  const t = useTranslations("Table");
   const prevTestId = testIdPrefix ? `${testIdPrefix}-previous` : undefined;
   const nextTestId = testIdPrefix ? `${testIdPrefix}-next` : undefined;
   const countTestId = testIdPrefix ? `${testIdPrefix}-count` : undefined;
@@ -89,12 +91,13 @@ export function TableFooter({
   return (
     <>
       <span style={{ fontSize: 13, color: "var(--c-gray-400)" }} data-testid={countTestId}>
-        Mostrando{" "}
-        <strong style={{ color: "var(--c-gray-700)" }}>
-          {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)}
-        </strong>{" "}
-        de <strong style={{ color: "var(--c-gray-700)" }}>{total}</strong>{" "}
-        {label}
+        {t.rich("showing", {
+          from: (page - 1) * pageSize + 1,
+          to: Math.min(page * pageSize, total),
+          total,
+          label,
+          b: (chunks) => <strong style={{ color: "var(--c-gray-700)" }}>{chunks}</strong>,
+        })}
       </span>
       <div className={`pagination${compact ? " pagination--compact" : ""}`}>
         <button
@@ -104,7 +107,7 @@ export function TableFooter({
           data-testid={prevTestId}
         >
           <PAGINATION_ICONS.prev size={14} aria-hidden="true" />
-          <span className={compact ? "sr-only" : undefined}>Anterior</span>
+          <span className={compact ? "sr-only" : undefined}>{t("previous")}</span>
         </button>
         {pages.map((item, idx) =>
           item === "..." ? (
@@ -128,7 +131,7 @@ export function TableFooter({
           className="pagination-btn"
           data-testid={nextTestId}
         >
-          <span className={compact ? "sr-only" : undefined}>Siguiente</span>
+          <span className={compact ? "sr-only" : undefined}>{t("next")}</span>
           <PAGINATION_ICONS.next size={14} aria-hidden="true" />
         </button>
       </div>
@@ -169,6 +172,7 @@ export function HeaderFilterPopover({
   getAnchor: () => HTMLElement | null;
   onClose: () => void;
 }) {
+  const t = useTranslations("Table");
   const popoverRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
@@ -229,7 +233,7 @@ export function HeaderFilterPopover({
       className="th-filter-popover"
       style={{ top: pos.top, left: pos.left }}
       role="dialog"
-      aria-label="Filtro"
+      aria-label={t("filter")}
     >
       <FilterBody
         config={config}
@@ -257,6 +261,7 @@ export function DataTable<T>({
   total,
   renderCard,
 }: DataTableProps<T>) {
+  const t = useTranslations("Table");
   const containerRef = useRef<HTMLDivElement>(null);
   const cardMode = useContainerNarrow(containerRef, CARD_LAYOUT_MAX_WIDTH, Boolean(renderCard));
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -336,7 +341,7 @@ export function DataTable<T>({
         <div
           className="table-compact-controls"
           role="group"
-          aria-label="Filtros y orden de columnas ocultas"
+          aria-label={t("hiddenColumns")}
         >
           {compactColumns.map(({ col, i }) => {
             const filter = col.filter;
@@ -351,7 +356,7 @@ export function DataTable<T>({
                     }}
                     className={`table-compact-control${isFilterActive(filter) ? " table-compact-control--active" : ""}`}
                     aria-expanded={openColumnIndex === i && openFrom === "compact"}
-                    aria-label={`Filtrar por ${col.label}`}
+                    aria-label={t("filterBy", { column: col.label })}
                     data-testid={filter.triggerTestId ? `${filter.triggerTestId}-compact` : undefined}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -366,7 +371,7 @@ export function DataTable<T>({
                   <button
                     type="button"
                     className={`table-compact-control${isSorted ? " table-compact-control--active" : ""}`}
-                    aria-label={`Ordenar por ${col.label}`}
+                    aria-label={t("sortBy", { column: col.label })}
                     aria-pressed={isSorted}
                     onClick={() => onSort(col.sortKey!)}
                   >
@@ -424,7 +429,7 @@ export function DataTable<T>({
                           type="button"
                           className={`th-sort-btn${isSorted ? " th-sort-btn--active" : ""}`}
                           onClick={() => onSort!(col.sortKey!)}
-                          aria-label={`Ordenar por ${col.label}`}
+                          aria-label={t("sortBy", { column: col.label })}
                         >
                           <span>{col.label}</span>
                           {isSorted ? (
@@ -448,7 +453,7 @@ export function DataTable<T>({
                           type="button"
                           className={`th-filter-btn${filterActive ? " th-filter-btn--active" : ""}`}
                           aria-expanded={openColumnIndex === i && openFrom === "header"}
-                          aria-label={`Filtrar por ${col.label}`}
+                          aria-label={t("filterBy", { column: col.label })}
                           data-testid={filter.triggerTestId}
                           onClick={(e) => {
                             e.stopPropagation();

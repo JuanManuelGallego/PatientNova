@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ChevronUp, Moon, Sun, UserRound } from "lucide-react";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { useTheme } from "@/src/providers/ThemeContext";
@@ -19,6 +20,7 @@ export function UserMenu({ onNavigate, replace = false, drawerOpen = false }: {
     replace?: boolean;
     drawerOpen?: boolean;
 }) {
+    const t = useTranslations("Shell");
     const { user, logout } = useAuthContext();
     const { isDark, toggleTheme } = useTheme();
     const router = useRouter();
@@ -113,7 +115,7 @@ export function UserMenu({ onNavigate, replace = false, drawerOpen = false }: {
                         onClick={(e) => { setOpen(false); onNavigate(e); }}
                         data-testid="sidebar-account-link"
                     >
-                        <UserRound size={16} aria-hidden="true" /> Mi cuenta
+                        <UserRound size={16} aria-hidden="true" /> {t("myAccount")}
                     </Link>
                     <button
                         type="button"
@@ -122,7 +124,7 @@ export function UserMenu({ onNavigate, replace = false, drawerOpen = false }: {
                         data-testid="sidebar-theme-toggle"
                     >
                         {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-                        {isDark ? "Tema claro" : "Tema oscuro"}
+                        {isDark ? t("lightTheme") : t("darkTheme")}
                     </button>
                     <button
                         type="button"
@@ -130,7 +132,7 @@ export function UserMenu({ onNavigate, replace = false, drawerOpen = false }: {
                         onClick={handleLogout}
                         data-testid="sidebar-logout"
                     >
-                        <LogoutIcon size={16} aria-hidden="true" /> Cerrar sesión
+                        <LogoutIcon size={16} aria-hidden="true" /> {t("logout")}
                     </button>
                 </div>
             )}

@@ -7,6 +7,7 @@ import { User } from "@/src/types/User";
 import { useState } from "react";
 import { useAuthContext } from "@/src/providers/AuthContext";
 import { SettingsSection } from "./SettingsSection";
+import { useTranslations } from "next-intl";
 
 type BankingFields = {
   bankName: string;
@@ -18,6 +19,8 @@ type BankingFields = {
 type PracticeSection = "logos" | "banking";
 
 export function PracticeProfile() {
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("Settings.practice");
   const { user } = useAuthContext();
 
   const [ fields, setFields ] = useState<BankingFields>(() => ({
@@ -71,11 +74,11 @@ export function PracticeProfile() {
 
   return (
     <div className="settings-stack">
-      <SettingsSection title="Logos" description="PNG, SVG o WebP · Máx. 5 MB." status={saveIndicator("logos")}>
+      <SettingsSection title={t("logos")} description={t("logosHint")} status={saveIndicator("logos")}>
         <div className="form-grid-2">
           <ImageField
-            label="Logo principal"
-            hint="Úsalo sobre fondos claros. Recomendado: fondo transparente."
+            label={t("mainLogo")}
+            hint={t("mainLogoHint")}
             value={logo}
             onChange={(value) => {
               setLogo(value);
@@ -83,13 +86,13 @@ export function PracticeProfile() {
             }}
             onError={imageErrorFor("logos")}
             maxSide={800}
-            sizeErrorMessage="El logo debe ser menor a 5 MB"
-            selectLabel="Subir"
-            removeLabel="Eliminar"
+            sizeErrorMessage={t("logoTooLarge")}
+            selectLabel={tCommon("upload")}
+            removeLabel={tCommon("delete")}
           />
           <ImageField
-            label="Logo alternativo (icono)"
-            hint="Úsalo sobre fondos oscuros o de color."
+            label={t("altLogo")}
+            hint={t("altLogoHint")}
             value={altLogo}
             onChange={(value) => {
               setAltLogo(value);
@@ -97,38 +100,38 @@ export function PracticeProfile() {
             }}
             onError={imageErrorFor("logos")}
             maxSide={800}
-            sizeErrorMessage="El logo debe ser menor a 5 MB"
-            selectLabel="Subir"
-            removeLabel="Eliminar"
+            sizeErrorMessage={t("logoTooLarge")}
+            selectLabel={tCommon("upload")}
+            removeLabel={tCommon("delete")}
           />
         </div>
         {sectionError("logos")}
       </SettingsSection>
 
       <SettingsSection
-        title="Información bancaria"
-        description="Se envía a tus pacientes para que paguen sus consultas."
+        title={t("banking")}
+        description={t("bankingHint")}
         status={saveIndicator("banking")}
       >
         <div className="form-grid-2">
           <TextField
             testId="profile-bank-name-input"
-            label="Nombre del banco"
+            label={t("bankName")}
             value={fields.bankName}
             onChange={(v) => setField("bankName", v)}
           />
           <TextField
-            label="Número de cuenta"
+            label={t("accountNumber")}
             value={fields.accountNumber}
             onChange={(v) => setField("accountNumber", v)}
           />
           <TextField
-            label="Cédula"
+            label={t("nationalId")}
             value={fields.nationalId}
             onChange={(v) => setField("nationalId", v)}
           />
           <TextField
-            label="Llave"
+            label={t("bankingKey")}
             value={fields.bankingKey}
             onChange={(v) => setField("bankingKey", v)}
           />

@@ -128,8 +128,10 @@ describe("fmtRelative", () => {
         expect(fmtRelative(undefined)).toBe("Invalid Date");
     });
 
-    it("returns 'Ahora mismo' for now", () => {
-        expect(fmtRelative(new Date().toISOString())).toBe("Ahora mismo");
+    it("words how far an instant is, in the page's language", () => {
+        expect(fmtRelative(new Date().toISOString())).toBe("ahora");
+        expect(fmtRelative(new Date(Date.now() + 3 * 3_600_000 + 60_000).toISOString())).toBe("dentro de 3 h");
+        expect(fmtRelative(new Date(Date.now() - 5 * 60_000).toISOString(), "en-US")).toBe("5 min. ago");
     });
 });
 
@@ -218,7 +220,7 @@ describe("display timezone (provider's, not the browser's)", () => {
     });
 
     it("labels the timezone with its offset", () => {
-        expect(fmtTimezoneLabel("America/Bogota")).toBe("Bogotá (GMT-5)");
+        expect(fmtTimezoneLabel("America/Bogota")).toBe("Bogota (GMT-5)");
     });
 });
 

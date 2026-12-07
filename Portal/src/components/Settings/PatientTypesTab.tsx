@@ -29,6 +29,8 @@ import { OnlineBadge } from "@/src/components/OnlineBadge";
 import { activeFields, toDraft, visibleSections } from "@/src/utils/templateDraft";
 import { settingsHref } from "@/src/config/navigation";
 import { SettingsList } from "./SettingsList";
+import { useTranslations } from "next-intl";
+import { apiFallback } from "@/src/api/base/errorMessages";
 
 const ACTION_HEIGHT = 32;
 const iconAction = { height: ACTION_HEIGHT, width: ACTION_HEIGHT, padding: 0, justifyContent: "center" } as const;
@@ -40,9 +42,10 @@ function fmtSize(bytes: number) {
 }
 
 function VersionList({ patientType, timezone }: { patientType: PatientType; timezone: string }) {
+  const t = useTranslations("Settings.patientTypes");
   const { data, loading, error } = useApiQuery<ConsentVersion[]>(
     `${API_BASE}/patient-types/${patientType.id}/consent-versions`,
-    "No pudimos cargar las versiones.",
+    t("loadVersionsFailed"),
   );
   const [ downloadError, setDownloadError ] = useState<string | null>(null);
 
@@ -51,11 +54,11 @@ function VersionList({ patientType, timezone }: { patientType: PatientType; time
     try {
       downloadBlob(await downloadConsentVersion(patientType.id, version.id), version.name);
     } catch (err) {
-      setDownloadError(err instanceof Error ? err.message : "No pudimos descargar el archivo.");
+      setDownloadError(err instanceof Error ? err.message : t("downloadFailed"));
     }
   }
 
-  if (loading && !data) return <p className="form-input-hint">Cargando versiones…</p>;
+  if (loading && !data) return <p className="form-input-hint">{t("loadingVersions")}</p>;
   if (error) return <InlineError message={error} />;
   return (
     <div className="form-stack" style={{ gap: 6 }} data-testid={`patient-type-versions-${patientType.id}`}>
@@ -75,13 +78,11 @@ function VersionList({ patientType, timezone }: { patientType: PatientType; time
   );
 }
 
-function templateSummary(patientType: PatientType): string {
+function templateSummary(patientType: PatientType, t: ReturnType<typeof useTranslations<"Settings.patientTypes">>): string {
   const sections = visibleSections(toDraft(patientType.template));
-  if (sections.length === 0) return "Sin campos: la historia muestra solo los datos de identificación.";
+  if (sections.length === 0) return t("noFields");
   const fields = sections.reduce((n, s) => n + activeFields(s).length, 0);
-  const sectionText = sections.length === 1 ? "1 sección" : `${sections.length} secciones`;
-  const fieldText = fields === 1 ? "1 campo" : `${fields} campos`;
-  return `${sectionText} y ${fieldText}`;
+  return t("summary", { sections: sections.length, fields });
 }
 
 function PatientTypeCard({
@@ -101,6 +102,7 @@ function PatientTypeCard({
   onMakeDefault: () => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations("Settings.patientTypes");
   const fileRef = useRef<HTMLInputElement>(null);
   const { uploadConsentVersion, loading: uploading } = useUploadConsentVersion();
   const [ uploadError, setUploadError ] = useState<string | null>(null);
@@ -121,11 +123,11 @@ function PatientTypeCard({
       await uploadConsentVersion(patientType.id, file);
       onChanged();
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "No pudimos subir el formulario de consentimiento.");
+      setUploadError(err instanceof Error ? err.message : apiFallback("uploadConsent"));
     }
   }
 
-  const patients = patientType.patientCount === 1 ? "1 paciente" : `${patientType.patientCount} pacientes`;
+  const patients = t("patients", { count: patientType.patientCount });
 
   return (
     <div className="location-card" style={{ height: "auto", justifyContent: "flex-start", padding: 0, overflow: "hidden" }} data-testid={`patient-type-card-${patientType.id}`}>
@@ -135,7 +137,7 @@ function PatientTypeCard({
           <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, fontWeight: 600, fontSize: 14, overflowWrap: "anywhere" }}>
             {patientType.name}
             {patientType.isDefault && (
-              <OnlineBadge testId={`patient-type-default-badge-${patientType.id}`} label="Predeterminado" />
+              <OnlineBadge testId={`patient-type-default-badge-${patientType.id}`} label={t("default")} />
             )}
           </div>
           <div style={{ fontSize: 12, color: "var(--c-gray-500)", marginTop: 2 }}>{patients}</div>
@@ -144,7 +146,7 @@ function PatientTypeCard({
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {!patientType.isDefault && (
               <button type="button" className="btn-secondary" style={{ fontSize: 12, height: ACTION_HEIGHT, padding: "0 14px" }} onClick={onMakeDefault} data-testid={`patient-type-default-button-${patientType.id}`}>
-                Hacer predeterminado
+                {t("makeDefault")}
               </button>
             )}
             <button
@@ -152,7 +154,7 @@ function PatientTypeCard({
               className="btn-action-edit"
               style={iconAction}
               onClick={onRename}
-              aria-label={`Renombrar tipo de paciente ${patientType.name}`}
+              aria-label={t("rename", { name: patientType.name })}
               data-testid={`patient-type-rename-button-${patientType.id}`}
             >
               <ACTION_ICONS.edit size={14} aria-hidden="true" />
@@ -163,7 +165,7 @@ function PatientTypeCard({
                 className="btn-action-delete"
                 style={iconAction}
                 onClick={onDelete}
-                aria-label={`Eliminar tipo de paciente ${patientType.name}`}
+                aria-label={t("delete", { name: patientType.name })}
                 data-testid={`patient-type-delete-button-${patientType.id}`}
               >
                 <ACTION_ICONS.delete size={14} aria-hidden="true" />
@@ -176,9 +178,9 @@ function PatientTypeCard({
       <div style={{ padding: "12px 16px", borderTop: "1px solid var(--c-gray-200)", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <ClipboardList size={18} aria-hidden="true" style={{ flexShrink: 0, color: "var(--c-gray-500)" }} />
         <div style={{ flex: "1 1 200px", minWidth: 0, fontSize: 13 }}>
-          <div style={{ fontWeight: 600 }}>Historia clínica</div>
+          <div style={{ fontWeight: 600 }}>{t("record")}</div>
           <div style={{ fontSize: 12, color: "var(--c-gray-500)" }} data-testid={`patient-type-template-summary-${patientType.id}`}>
-            {templateSummary(patientType)}
+            {templateSummary(patientType, t)}
           </div>
         </div>
         <Link
@@ -187,7 +189,7 @@ function PatientTypeCard({
           style={{ fontSize: 12, textDecoration: "none" }}
           data-testid={`patient-type-template-link-${patientType.id}`}
         >
-          {canEdit ? "Editar plantilla" : "Ver plantilla"}
+          {canEdit ? t("editTemplate") : t("viewTemplate")}
         </Link>
       </div>
 
@@ -199,18 +201,18 @@ function PatientTypeCard({
               <>
                 <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{current.name}</div>
                 <div style={{ fontSize: 12, color: "var(--c-gray-500)" }}>
-                  Versión {current.version} · {fmtSize(current.sizeBytes)} · {fmtDateTime(current.createdAt, timezone)}
+                  {t("version", { version: current.version, size: fmtSize(current.sizeBytes), date: fmtDateTime(current.createdAt, timezone) })}
                 </div>
               </>
             ) : (
               <span style={{ color: "var(--c-gray-500)" }}>
-                Sin formulario de consentimiento: el mensaje de bienvenida no se puede enviar a estos pacientes.
+                {t("noConsent")}
               </span>
             )}
           </div>
           {current && (
             <button type="button" className="btn-secondary" style={{ fontSize: 12 }} onClick={() => setShowVersions((v) => !v)} aria-expanded={showVersions}>
-              {showVersions ? "Ocultar versiones" : "Versiones"}
+              {showVersions ? t("hideVersions") : t("versions")}
             </button>
           )}
           {canEdit && (
@@ -223,7 +225,7 @@ function PatientTypeCard({
               data-testid={`patient-type-upload-button-${patientType.id}`}
             >
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <Upload size={14} aria-hidden="true" /> {uploading ? "Subiendo…" : current ? "Subir nueva versión" : "Subir PDF"}
+                <Upload size={14} aria-hidden="true" /> {uploading ? t("uploading") : current ? t("uploadNew") : t("uploadPdf")}
               </span>
             </button>
           )}
@@ -244,6 +246,7 @@ function PatientTypeCard({
 }
 
 export function PatientTypesTab({ onReady }: { onReady?: () => void } = {}) {
+  const t = useTranslations("Settings.patientTypes");
   const { user } = useAuthContext();
   const canEdit = isAdminRole(user?.role);
   const timezone = useDisplayTimezone();
@@ -268,7 +271,7 @@ export function PatientTypesTab({ onReady }: { onReady?: () => void } = {}) {
       await setDefaultPatientType(type.id);
       changed();
     } catch (err) {
-      setListError(err instanceof Error ? err.message : "No pudimos cambiar el tipo predeterminado.");
+      setListError(err instanceof Error ? err.message : apiFallback("setDefaultPatientType"));
     }
   }
 
@@ -280,7 +283,7 @@ export function PatientTypesTab({ onReady }: { onReady?: () => void } = {}) {
       setDeleteTarget(null);
       changed();
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "No pudimos eliminar el tipo de paciente.");
+      setDeleteError(err instanceof Error ? err.message : apiFallback("deletePatientType"));
     }
   }
 
@@ -288,16 +291,16 @@ export function PatientTypesTab({ onReady }: { onReady?: () => void } = {}) {
     <div className="settings-stack">
       <SettingsList<PatientType>
         id="patient-types"
-        title="Tipos de paciente"
-        description="Cada tipo tiene su propio formulario de consentimiento (PDF, máx. 10 MB). El mensaje de bienvenida envía el del tipo del paciente."
-        newLabel={canEdit ? "Nuevo tipo" : undefined}
+        title={t("title")}
+        description={t("description")}
+        newLabel={canEdit ? t("new") : undefined}
         newTestId="settings-new-patient-type-button"
         onNew={canEdit ? () => setNameTarget(null) : undefined}
         items={data ?? undefined}
         loading={loading}
         error={error}
         onRetry={() => refetch()}
-        empty={{ icon: Users, title: "Sin tipos de paciente", sub: "Crea un tipo para asignarlo a tus pacientes." }}
+        empty={{ icon: Users, title: t("emptyTitle"), sub: t("emptySub") }}
         onReady={onReady}
         status={<SaveStatusIndicator saving={false} status={saved.active ? "saved" : "idle"} testId="patient-types-save-state" />}
         renderItem={(t) => (
@@ -320,9 +323,9 @@ export function PatientTypesTab({ onReady }: { onReady?: () => void } = {}) {
       {deleteTarget && (
         <ConfirmDialog
           icon={ACTION_ICONS.delete}
-          title="Eliminar tipo de paciente"
-          confirmLabel="Sí, eliminar"
-          loadingLabel="Eliminando…"
+          title={t("deleteTitle")}
+          confirmLabel={t("deleteConfirm")}
+          loadingLabel={t("deleting")}
           loading={deleting}
           error={deleteError}
           testId="delete-patient-type-dialog"
@@ -330,8 +333,7 @@ export function PatientTypesTab({ onReady }: { onReady?: () => void } = {}) {
           onConfirm={confirmDelete}
         >
           <p className="modal-confirm__text">
-            ¿Deseas eliminar <strong>{deleteTarget.name}</strong>? Se eliminan también sus formularios de consentimiento.
-            Solo se puede eliminar si ningún paciente lo usa.
+            {t.rich("deleteBody", { name: deleteTarget.name, b: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </ConfirmDialog>
       )}

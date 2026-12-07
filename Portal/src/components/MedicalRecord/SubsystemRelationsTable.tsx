@@ -4,12 +4,11 @@ import {
     SubsystemRelation,
     SubsystemType,
     RelationshipStatus,
-    SUBSYSTEM_CFG,
-    STATUS_CFG,
     toSubsystemMap,
     toggleSubsystemRelation,
 } from "@/src/types/MedicalRecord";
 import styles from "./subsystem-relations-table.module.css";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 
 type SubsystemRelationsTableProps = {
     relations: SubsystemRelation[];
@@ -26,6 +25,7 @@ export function SubsystemRelationsTable({
     relations,
     onChange,
 }: SubsystemRelationsTableProps) {
+    const labels = useEnumLabels();
     const subsystemMap = toSubsystemMap(relations);
 
     const handleCellClick = (subsystem: SubsystemType, status: RelationshipStatus) => {
@@ -43,13 +43,13 @@ export function SubsystemRelationsTable({
                                 Subsistema
                             </th>
                             <th className={`${styles.headerCell} ${styles.funcHead}`}>
-                                {STATUS_CFG[ RelationshipStatus.FUNCIONAL ].label}
+                                {labels.relationshipStatus(RelationshipStatus.FUNCIONAL)}
                             </th>
                             <th
                                 className={`${styles.headerCell} ${styles.funcHead}`}
                                 colSpan={DISFUNCTIONAL_SUBCATEGORIES.length}
                             >
-                                {STATUS_CFG[ RelationshipStatus.DISFUNCIONAL ].label}
+                                {labels.relationshipStatus(RelationshipStatus.DISFUNCIONAL)}
                             </th>
                         </tr>
                         <tr>
@@ -66,7 +66,7 @@ export function SubsystemRelationsTable({
                         {Object.values(SubsystemType).map((subsystem) => (
                             <tr key={subsystem} className={styles.row}>
                                 <td className={styles.rowHeader}>
-                                    {SUBSYSTEM_CFG[ subsystem ].label}
+                                    {labels.subsystem(subsystem)}
                                 </td>
                                 <td
                                     className={`${styles.cell} ${styles.cellFunc}`}

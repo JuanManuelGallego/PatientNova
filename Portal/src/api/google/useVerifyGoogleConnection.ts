@@ -1,3 +1,4 @@
+import { apiFallback } from "@/src/api/base/errorMessages";
 import { useApiMutation } from "@/src/api/base/useApiMutation";
 import { API_BASE } from "@/src/config/api";
 import { GoogleConnectionStatus } from "@/src/types/Google";
@@ -5,7 +6,7 @@ import { GoogleConnectionStatus } from "@/src/types/Google";
 export const useVerifyGoogleConnection = () => {
   const { mutate, loading, error } = useApiMutation<GoogleConnectionStatus>(
     "POST",
-    "No se pudo verificar la conexión con Google."
+    apiFallback("verifyGoogle")
   );
 
   const verifyConnection = () => mutate(`${API_BASE}/google/connection/verify`);

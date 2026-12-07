@@ -1,5 +1,6 @@
 import { sectionGridStyle } from "@/src/config/layout";
-import { createEmptyMember, FamilyMember, RELATIONSHIP_CFG, SEX_CFG } from "@/src/types/MedicalRecord";
+import { createEmptyMember, FamilyMember, Relationship, Sex } from "@/src/types/MedicalRecord";
+import { useEnumLabels } from "@/src/i18n/enumLabels";
 import { CustomSelect } from "./CustomSelect";
 
 type FamilyTableProps = {
@@ -11,6 +12,7 @@ export function FamilyTable({
   familyMembers,
   onChange,
 }: FamilyTableProps) {
+  const labels = useEnumLabels();
   function updateMember(i: number, field: keyof FamilyMember, val: string) {
     onChange(familyMembers.map((m, idx) => (idx === i ? { ...m, [ field ]: val } : m)));
   }
@@ -39,7 +41,7 @@ export function FamilyTable({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
-              <div style={{ fontWeight: 600, color: "var(--c-gray-900)" }}>{member.relationship ? RELATIONSHIP_CFG[ member.relationship ].label : `Miembro ${index + 1}`}</div>
+              <div style={{ fontWeight: 600, color: "var(--c-gray-900)" }}>{member.relationship ? labels.relationship(member.relationship) : `Miembro ${index + 1}`}</div>
                 <button
                   type="button"
                   className="btn-secondary btn-sm"
@@ -65,7 +67,7 @@ export function FamilyTable({
                 <CustomSelect
                   value={member.sex}
                   placeholder="Seleccionar sexo…"
-                  options={Object.entries(SEX_CFG).map(([ value, { label } ]) => ({ value, label }))}
+                  options={Object.values(Sex).map((value) => ({ value, label: labels.sex(value) }))}
                   onChange={(v) => updateMember(index, "sex", v)}
                   data-testid={`family-member-sex-${index}`}
                 />
@@ -85,7 +87,7 @@ export function FamilyTable({
                 <CustomSelect
                   value={member.relationship}
                   placeholder="Seleccionar parentesco…"
-                  options={Object.entries(RELATIONSHIP_CFG).map(([ value, { label } ]) => ({ value, label }))}
+                  options={Object.values(Relationship).map((value) => ({ value, label: labels.relationship(value) }))}
                   onChange={(v) => updateMember(index, "relationship", v)}
                   data-testid={`family-member-relationship-${index}`}
                 />

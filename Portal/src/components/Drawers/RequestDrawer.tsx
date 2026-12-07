@@ -15,6 +15,7 @@ import { DETAIL_ICONS, STATUS_ICONS } from "@/src/config/icons";
 import type { BookingRequestDetail, RequestCandidate } from "@/src/types/BookingRequest";
 import { CustomSelect } from "@/src/components/CustomSelect";
 import { useFetchPatientTypes } from "@/src/api/patient-types/useFetchPatientTypes";
+import { useTranslations } from "next-intl";
 
 /** `null` = no explicit choice: reuse the contact's single match or create a new patient. */
 type PatientChoice = string | null;
@@ -32,18 +33,21 @@ function defaultMatch(request: BookingRequestDetail): RequestCandidate | undefin
   return trusted.length === 1 ? trusted[ 0 ] : undefined;
 }
 
-function reusedOutcome(c: RequestCandidate): string {
-  if (c.status === "INACTIVE") return `La cita se creará para ${candidateName(c)}, que se reactivará.`;
-  if (c.unverifiedMatch) return `La cita se creará para ${candidateName(c)} y su número quedará verificado.`;
-  return `La cita se creará para ${candidateName(c)}, sin cambiar sus datos.`;
+type RequestTranslator = ReturnType<typeof useTranslations<"Drawers.request">>;
+
+function reusedOutcome(t: RequestTranslator, c: RequestCandidate): string {
+  const name = candidateName(c);
+  if (c.status === "INACTIVE") return t("reactivates", { name });
+  if (c.unverifiedMatch) return t("verifies", { name });
+  return t("reuses", { name });
 }
 
 /** What approving will do with the patient record, in the provider's words. */
-function approvalOutcome(request: BookingRequestDetail, choice: PatientChoice): string {
+function approvalOutcome(t: RequestTranslator, request: BookingRequestDetail, choice: PatientChoice): string {
   const chosen = request.candidates.find((c) => c.id === choice);
-  if (chosen?.isDeleted) return `Se restaurará a ${candidateName(chosen)} y la cita se creará para ese paciente.`;
+  if (chosen?.isDeleted) return t("restores", { name: candidateName(chosen) });
   const reused = chosen ?? defaultMatch(request);
-  return reused ? reusedOutcome(reused) : "Se creará un paciente nuevo con los datos de la solicitud.";
+  return reused ? reusedOutcome(t, reused) : t("createsNew");
 }
 
 function createsPatient(request: BookingRequestDetail, choice: PatientChoice): boolean {
@@ -57,16 +61,17 @@ function approveBody(request: BookingRequestDetail, choice: PatientChoice, patie
 }
 
 function CandidateCard({ c, timezone }: { c: RequestCandidate; timezone: string }) {
+  const t = useTranslations("Drawers.request");
   const state = c.isDeleted
-    ? `Eliminado${c.deletedAt ? ` el ${fmtDate(c.deletedAt, timezone)}` : ""}`
-    : c.status === "INACTIVE" ? "Inactivo" : "Activo";
+    ? (c.deletedAt ? t("deletedOn", { date: fmtDate(c.deletedAt, timezone) }) : t("deleted"))
+    : c.status === "INACTIVE" ? t("inactive") : t("active");
   const facts = [
     state,
-    c.lastVisitAt ? `Última cita el ${fmtDate(c.lastVisitAt, timezone)}` : "Sin citas anteriores",
+    c.lastVisitAt ? t("lastVisit", { date: fmtDate(c.lastVisitAt, timezone) }) : t("noVisits"),
     c.whatsappNumber,
     c.smsNumber,
-    c.whatsappUnverified ? "Número sin verificar" : null,
-    c.portalAccessEnabled ? null : "Acceso al portal desactivado",
+    c.whatsappUnverified ? t("unverified") : null,
+    c.portalAccessEnabled ? null : t("portalOff"),
   ].filter(Boolean);
   return (
     <span style={{ display: "block" }} data-testid={`request-candidate-${c.id}`}>
@@ -84,6 +89,7 @@ function CandidatesSection({ request, choice, onChoose, timezone }: {
   onChoose: (c: PatientChoice) => void;
   timezone: string;
 }) {
+  const t = useTranslations("Drawers.request");
   const { candidates } = request;
   if (candidates.length === 0) return null;
   const onPhone = isPhoneRequest(request);
@@ -96,11 +102,11 @@ function CandidatesSection({ request, choice, onChoose, timezone }: {
   const canChoose = request.status === "PENDING" && (onPhone ? pickable.length + deleted.length > 0 : active.length === 0 && deleted.length > 0);
 
   return (
-    <Section title={onPhone ? "Pacientes con este número" : "Pacientes con este correo"} testId="request-candidates">
+    <Section title={onPhone ? t("candidatesPhone") : t("candidatesEmail")} testId="request-candidates">
       {(!onPhone || !canChoose) && active.map((c) => <CandidateCard key={c.id} c={c} timezone={timezone} />)}
       {canChoose ? (
         <fieldset className="form-stack form-fieldset-plain" style={{ marginTop: 8 }}>
-          <legend className="form-label form-fieldset-legend">¿Con qué paciente quieres crear la cita?</legend>
+          <legend className="form-label form-fieldset-legend">{t("whichPatient")}</legend>
           <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
             <input
               type="radio"
@@ -115,7 +121,7 @@ function CandidatesSection({ request, choice, onChoose, timezone }: {
                 Usar a <CandidateCard c={match} timezone={timezone} />
               </span>
             ) : (
-              <span>Crear un paciente nuevo con los datos de la solicitud</span>
+              <span>{t("newPatient")}</span>
             )}
           </label>
           {pickable.map((c) => (
@@ -162,6 +168,8 @@ export function RequestDrawer({ requestId, onClose, onResolved }: {
   /** After approve/reject (or a stale request), so the list and badge refresh. */
   onResolved: () => void;
 }) {
+  const tDrawers = useTranslations("Drawers");
+  const t = useTranslations("Drawers.request");
   const timezone = useDisplayTimezone();
   const { request, loading, error, fetchRequest } = useFetchBookingRequest(requestId);
   const { approve, reject, loading: resolving, error: resolveError } = useResolveBookingRequest();
@@ -196,7 +204,7 @@ export function RequestDrawer({ requestId, onClose, onResolved }: {
         onClick={() => setConfirmReject(true)}
         data-testid="request-reject"
       >
-        Rechazar
+        {t("reject")}
       </button>
       <button
         type="button"
@@ -204,11 +212,11 @@ export function RequestDrawer({ requestId, onClose, onResolved }: {
         disabled={resolving}
         onClick={() => run(
           () => approve(requestId, request ? approveBody(request, choice, patientTypeId) : {}),
-          "Solicitud aprobada. La cita quedó en tu agenda y le avisamos al paciente.",
+          t("approved"),
         )}
         data-testid="request-approve"
       >
-        {resolving ? "Guardando…" : "Aprobar y crear la cita"}
+        {resolving ? t("saving") : t("approve")}
       </button>
     </>
   ) : undefined;
@@ -216,8 +224,8 @@ export function RequestDrawer({ requestId, onClose, onResolved }: {
   return (
     <>
       <DrawerShell
-        title={request ? `${request.name} ${request.lastName}` : "Solicitud"}
-        eyebrow={request?.kind === "REVIEW" ? "Solicitud para revisar" : "Solicitud de cita"}
+        title={request ? `${request.name} ${request.lastName}` : t("title")}
+        eyebrow={request?.kind === "REVIEW" ? t("eyebrowReview") : t("eyebrow")}
         icon={Inbox}
         status={request ? <RequestStatusPill status={request.status} /> : undefined}
         footer={footer}
@@ -225,7 +233,7 @@ export function RequestDrawer({ requestId, onClose, onResolved }: {
         panelTestId="request-drawer"
         closeTestId="request-drawer-close"
       >
-        {!request && (loading || !error) && <DrawerState message="Cargando solicitud…" />}
+        {!request && (loading || !error) && <DrawerState message={t("loading")} />}
         {!request && error && <DrawerState message={error} error />}
         {request && (
           <>
@@ -238,53 +246,53 @@ export function RequestDrawer({ requestId, onClose, onResolved }: {
             {request.kind === "REVIEW" && pending && (
               <p className="form-input-hint" data-testid="request-review-reason">
                 {isPhoneRequest(request)
-                  ? "Este número coincide con varios pacientes, con un número sin verificar o con un paciente inactivo o eliminado, así que la reserva quedó pendiente de tu revisión."
-                  : "Este correo pertenece a un paciente inactivo o eliminado, así que la reserva quedó pendiente de tu revisión."}
+                  ? t("reviewPhone")
+                  : t("reviewEmail")}
               </p>
             )}
-            <Section title="Cita solicitada">
-              <Row icon={STATUS_ICONS.calendar} label="Fecha" value={fmtDate(request.startAt, timezone)} />
-              <Row icon={STATUS_ICONS.pending} label="Hora" value={`${fmtTime(request.startAt, timezone)} – ${fmtTime(request.endAt, timezone)}`} />
-              <Row icon={null} label="Tipo" value={request.type.name} />
-              <Row icon={null} label="Lugar" value={`${request.location.name}${request.location.isVirtual ? " (virtual)" : ""}`} />
+            <Section title={t("requested")}>
+              <Row icon={STATUS_ICONS.calendar} label={tDrawers("date")} value={fmtDate(request.startAt, timezone)} />
+              <Row icon={STATUS_ICONS.pending} label={tDrawers("time")} value={`${fmtTime(request.startAt, timezone)} – ${fmtTime(request.endAt, timezone)}`} />
+              <Row icon={null} label={t("type")} value={request.type.name} />
+              <Row icon={null} label={t("place")} value={request.location.isVirtual ? t("virtual", { place: request.location.name }) : request.location.name} />
               {pending && (
-                <Row icon={STATUS_ICONS.warning} label="Vence" value={fmtDateTime(request.holdExpiresAt, timezone)} testId="request-hold-expires" />
+                <Row icon={STATUS_ICONS.warning} label={t("expires")} value={fmtDateTime(request.holdExpiresAt, timezone)} testId="request-hold-expires" />
               )}
-              {request.resolvedAt && <Row icon={null} label="Resuelta" value={fmtDateTime(request.resolvedAt, timezone)} />}
+              {request.resolvedAt && <Row icon={null} label={t("resolved")} value={fmtDateTime(request.resolvedAt, timezone)} />}
             </Section>
-            <Section title="Datos del paciente">
+            <Section title={t("patientData")}>
               {request.verifiedPhone
-                ? <Row icon={null} label={`${request.contactChannel === "SMS" ? "SMS" : "WhatsApp"} (verificado)`} value={request.verifiedPhone} testId="request-verified-phone" />
-                : <Row icon={null} label="Correo (verificado)" value={request.email} />}
-              <Row icon={null} label="Nombre (sin verificar)" value={`${request.name} ${request.lastName}`} />
+                ? <Row icon={null} label={t("verified", { channel: request.contactChannel === "SMS" ? "SMS" : "WhatsApp" })} value={request.verifiedPhone} testId="request-verified-phone" />
+                : <Row icon={null} label={t("emailVerified")} value={request.email} />}
+              <Row icon={null} label={t("nameUnverified")} value={`${request.name} ${request.lastName}`} />
               <Row
                 icon={null}
-                label="Consentimiento"
-                value={`Política ${request.consent.policyVersion}, aceptada el ${fmtDateTime(request.consent.acceptedAt, timezone)}`}
+                label={t("consent")}
+                value={t("consentValue", { version: request.consent.policyVersion, date: fmtDateTime(request.consent.acceptedAt, timezone) })}
               />
             </Section>
             <CandidatesSection request={request} choice={choice} onChoose={setChoice} timezone={timezone} />
             {pending && (
-              <p className="form-input-hint" data-testid="request-outcome">{approvalOutcome(request, choice)}</p>
+              <p className="form-input-hint" data-testid="request-outcome">{approvalOutcome(t, request, choice)}</p>
             )}
             {pending && createsPatient(request, choice) && patientTypes.length > 0 && (
               <label className="form-label" style={{ marginBottom: 16 }}>
-                Tipo de paciente
+                {t("patientType")}
                 <CustomSelect
                   value={patientTypeId}
-                  options={patientTypes.map((t) => ({ value: t.id, label: t.name }))}
+                  options={patientTypes.map((type) => ({ value: type.id, label: type.name }))}
                   onChange={(v) => setChosenTypeId(v)}
                   data-testid="request-patient-type-select"
                 />
               </label>
             )}
-            <Section title="Información del sistema" quiet>
+            <Section title={tDrawers("systemInfo")} quiet>
               <OverlayLink
                 href={activityHref({ entityId: request.id })}
                 className="drawer-link"
                 data-testid="request-drawer-audit-link"
               >
-                <DETAIL_ICONS.history size={15} aria-hidden="true" /> Ver registros de actividad
+                <DETAIL_ICONS.history size={15} aria-hidden="true" /> {tDrawers("activityLink")}
               </OverlayLink>
             </Section>
           </>
@@ -293,17 +301,17 @@ export function RequestDrawer({ requestId, onClose, onResolved }: {
       {confirmReject && (
         <ConfirmDialog
           icon={STATUS_ICONS.cancelled}
-          title="¿Rechazar esta solicitud?"
-          confirmLabel="Rechazar"
-          loadingLabel="Rechazando…"
+          title={t("rejectTitle")}
+          confirmLabel={t("reject")}
+          loadingLabel={t("rejecting")}
           loading={resolving}
           error={resolveError}
           nested
           testId="request-reject-confirm"
           onClose={() => setConfirmReject(false)}
-          onConfirm={() => run(() => reject(requestId), "Solicitud rechazada. El horario quedó libre.")}
+          onConfirm={() => run(() => reject(requestId), t("rejected"))}
         >
-          El horario quedará libre y le avisaremos al paciente, sin indicar un motivo.
+          {t("rejectBody")}
         </ConfirmDialog>
       )}
     </>

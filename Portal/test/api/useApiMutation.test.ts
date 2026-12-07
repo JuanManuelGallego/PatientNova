@@ -15,8 +15,8 @@ function makeOkResponse<T>(data: T) {
     return new Response(JSON.stringify({ success: true, data }), { status: 200 });
 }
 
-function makeErrorResponse(status = 500, errorMsg = "Server Error") {
-    return new Response(JSON.stringify({ success: false, error: errorMsg }), { status });
+function makeErrorResponse(status = 500, errorMsg = "Server Error", code?: string) {
+    return new Response(JSON.stringify({ success: false, error: errorMsg, ...(code && { code }) }), { status });
 }
 
 describe("useApiMutation", () => {
@@ -84,8 +84,8 @@ describe("useApiMutation", () => {
         expect(result.current.error).toBe("No pudimos completar la acción. Inténtalo de nuevo.");
     });
 
-    it("maps known server messages to Spanish and keeps the raw text in details", async () => {
-        mockFetch.mockResolvedValueOnce(makeErrorResponse(409, 'An appointment type named "Terapia" already exists'));
+    it("words the message from the code and keeps the raw text in details", async () => {
+        mockFetch.mockResolvedValueOnce(makeErrorResponse(409, 'An appointment type named "Terapia" already exists', "APPOINTMENT_TYPE_NAME_CONFLICT"));
 
         const { result } = renderHook(() => useApiMutation<{ id: number }>("POST"));
 

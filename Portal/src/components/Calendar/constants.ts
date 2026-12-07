@@ -1,7 +1,6 @@
-import { addDays, addCalendarDays, todayFormattedString, localDateTimeToUtc, zonedDateTimeParts, getDisplayTimezone, nextCalendarDay, DAY_NAMES_ES } from "@/src/utils/TimeUtils";
+import { addDays, addCalendarDays, todayFormattedString, localDateTimeToUtc, zonedDateTimeParts, getDisplayTimezone, nextCalendarDay } from "@/src/utils/TimeUtils";
 import { BlockedTime } from "@/src/types/BlockedTime";
 
-export { DAY_NAMES_ES };
 
 export const HOURS = Array.from({ length: 14 }, (_, i) => i + 7);
 

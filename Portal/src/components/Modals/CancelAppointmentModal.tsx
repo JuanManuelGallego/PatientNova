@@ -7,6 +7,7 @@ import { ReminderStatus } from "@/src/types/Reminder";
 import { fmtDate } from "@/src/utils/TimeUtils";
 import { useState } from "react";
 import { useDisplayTimezone } from "@/src/hooks/useDisplayTimezone";
+import { useTranslations } from "next-intl";
 
 export function CancelAppointmentModal({
   appt,
@@ -17,6 +18,7 @@ export function CancelAppointmentModal({
   onClose: () => void;
   onCanceled: () => void;
 }) {
+  const t = useTranslations("Modals");
   const timezone = useDisplayTimezone();
   const { updateAppointment, loading: cancelingAppt } = useUpdateAppointment();
   const { updateReminder, loading: cancelingReminder } = useUpdateReminder();
@@ -34,16 +36,16 @@ export function CancelAppointmentModal({
       onCanceled();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(err instanceof Error ? err.message : t("error"));
     }
   }
 
   return (
     <ConfirmDialog
       icon={STATUS_ICONS.ban}
-      title="Cancelar cita"
-      confirmLabel="Sí, cancelar"
-      loadingLabel="Cancelando…"
+      title={t("cancelAppointment.title")}
+      confirmLabel={t("yesCancel")}
+      loadingLabel={t("cancelling")}
       loading={loading}
       error={error}
       nested
@@ -52,11 +54,12 @@ export function CancelAppointmentModal({
       onConfirm={handleCancel}
     >
       <p className="modal-confirm__text">
-        ¿Estás seguro que deseas cancelar la cita de <br />
-        <strong>
-          {appt.patient.name} {appt.patient.lastName}
-        </strong>{" "}
-        del <strong>{fmtDate(appt.startAt, timezone)}</strong>?
+        {t.rich("cancelAppointment.body", {
+          name: `${appt.patient.name} ${appt.patient.lastName}`,
+          date: fmtDate(appt.startAt, timezone),
+          br: () => <br />,
+          b: (chunks) => <strong>{chunks}</strong>,
+        })}
       </p>
     </ConfirmDialog>
   );

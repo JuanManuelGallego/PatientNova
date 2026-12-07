@@ -12,6 +12,7 @@ import { useCoarsePointer } from "@/src/hooks/useCoarsePointer";
 import { useDateInput } from "@/src/i18n/LanguageProvider";
 import { MonthGrid } from "./MonthGrid";
 import styles from "./Pickers.module.css";
+import { useTranslations } from "next-intl";
 
 dayjs.extend(utc);
 dayjs.extend(customParseFormat);
@@ -43,6 +44,7 @@ const dayValue = (day: string) => dayjs.utc(`${day}T00:00:00`);
 const lenientFormats = (format: string) => [ format, format.replace("DD", "D").replace("MM", "M") ];
 
 export function PickerField(props: PickerFieldProps) {
+    const t = useTranslations("Pickers");
     const {
         value, onChange, today, format: formatProp, placeholder, title, disabledDate, minMonth, maxMonth, initialMonth, years,
         allowClear = false, disabled, invalid, ariaLabel, popupContainer, testId, className, style,
@@ -133,7 +135,9 @@ export function PickerField(props: PickerFieldProps) {
 
     if (!coarse) {
         const shown = typed ?? (value ? value.format(format) : "");
-        const hint = formatProp ? formatProp.replace("DD", "dd").replace("MM", "mm").replace("YYYY", "aaaa") : dateInput.hint;
+        const hint = formatProp
+            ? formatProp.replace("DD", t("dateLetters.day")).replace("MM", t("dateLetters.month")).replace("YYYY", t("dateLetters.year"))
+            : dateInput.hint;
         return (
             <div className={`${styles.field}${className ? ` ${className}` : ""}`} style={style}>
                 <input
@@ -167,7 +171,7 @@ export function PickerField(props: PickerFieldProps) {
                     </button>
                 )}
                 <button type="button" className={styles.openButton} disabled={disabled}
-                    aria-haspopup="dialog" aria-expanded={open} aria-label="Abrir calendario"
+                    aria-haspopup="dialog" aria-expanded={open} aria-label={t("openCalendar")}
                     data-testid={testId ? `${testId}-open` : undefined}
                     onClick={openSheet}>
                     <CalendarDays size={16} aria-hidden="true" />

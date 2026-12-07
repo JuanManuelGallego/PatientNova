@@ -8,8 +8,11 @@ import { fmtDateTime } from "@/src/utils/TimeUtils";
 import { useState } from "react";
 import { SettingsSection } from "./SettingsSection";
 import { PasswordRules, meetsPasswordRules } from "./PasswordRules";
+import { useTranslations } from "next-intl";
+import { apiFallback } from "@/src/api/base/errorMessages";
 
 export function SecurityTab() {
+  const t = useTranslations("Settings.security");
   const { user, refreshUser } = useAuthContext();
   const timezone = useDisplayTimezone();
   const [current, setCurrent] = useState("");
@@ -37,25 +40,25 @@ export function SecurityTab() {
       setTimeout(() => setSuccess(false), 5000);
       void refreshUser();
     } catch (err) {
-      setError(mutationErrorMessage(err, "Error al cambiar contraseña"));
+      setError(mutationErrorMessage(err, apiFallback("changePassword")));
     }
   }
 
   return (
     <div className="settings-stack">
       <SettingsSection
-        title="Contraseña"
+        title={t("password")}
         description={
           user?.lastPasswordChange ? (
             <span data-testid="security-last-password-change">
-              {`Último cambio de contraseña: ${fmtDateTime(user.lastPasswordChange, timezone)}`}
+              {t("lastChange", { date: fmtDateTime(user.lastPasswordChange, timezone) })}
             </span>
           ) : undefined
         }
       >
         <form className="form-stack" onSubmit={handleSubmit}>
           <label className="form-label">
-            Contraseña actual
+            {t("current")}
             <input
               className="form-input"
               type="password"
@@ -67,7 +70,7 @@ export function SecurityTab() {
             />
           </label>
           <label className="form-label">
-            Nueva contraseña
+            {t("new")}
             <input
               className="form-input"
               type="password"
@@ -80,7 +83,7 @@ export function SecurityTab() {
             />
           </label>
           <label className="form-label">
-            Confirmar nueva contraseña
+            {t("confirm")}
             <input
               className="form-input"
               type="password"
@@ -93,12 +96,12 @@ export function SecurityTab() {
               data-testid="security-confirm-password-input"
               required
             />
-            {mismatch && <FieldError id="security-confirm-error" message="Las contraseñas no coinciden" />}
+            {mismatch && <FieldError id="security-confirm-error" message={t("mismatch")} />}
           </label>
           {next.length > 0 && <PasswordRules password={next} id="security-password-rules" />}
           {error && <InlineError message={error} />}
           {success && (
-            <SuccessBanner message="Contraseña actualizada. Las otras sesiones activas serán cerradas." />
+            <SuccessBanner message={t("updated")} />
           )}
           <div
             style={{
@@ -112,7 +115,7 @@ export function SecurityTab() {
               className="btn-primary"
               disabled={!canSubmit}
             >
-              {saving ? "Actualizando…" : "Cambiar contraseña"}
+              {saving ? t("updating") : t("change")}
             </button>
           </div>
         </form>

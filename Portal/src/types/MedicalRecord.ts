@@ -18,20 +18,6 @@ export enum RelationshipStatus {
     DISFUNCIONAL_LIMITES = "DISFUNCIONAL_LIMITES",
 }
 
-export const SUBSYSTEM_CFG: Record<SubsystemType, { label: string }> = {
-    [ SubsystemType.CONJUGAL ]: { label: "Conyugal" },
-    [ SubsystemType.PARENTAL ]: { label: "Parental" },
-    [ SubsystemType.FILIAL ]: { label: "Filial" },
-    [ SubsystemType.FRATERNAL ]: { label: "Fraterno" },
-};
-
-export const STATUS_CFG = {
-    [ RelationshipStatus.FUNCIONAL ]: { label: "Funcional" },
-    [ RelationshipStatus.DISFUNCIONAL ]: { label: "Disfuncional" },
-    [ RelationshipStatus.DISFUNCIONAL_COMUNICACION ]: { label: "Disfuncional" },
-    [ RelationshipStatus.DISFUNCIONAL_JERARQUIA ]: { label: "Disfuncional" },
-    [ RelationshipStatus.DISFUNCIONAL_LIMITES ]: { label: "Disfuncional" },
-};
 
 export type SubsystemRelation = {
     id?: string;
@@ -139,11 +125,6 @@ export enum Sex {
     OTHER = "OTHER",
 }
 
-export const SEX_CFG: Record<Sex, { label: string }> = {
-    [ Sex.MALE ]: { label: "Masculino" },
-    [ Sex.FEMALE ]: { label: "Femenino" },
-    [ Sex.OTHER ]: { label: "Otro" },
-};
 
 // ─── Relationship ─────────────────────────────────────────────────────────────
 
@@ -159,17 +140,6 @@ export enum Relationship {
     OTHER = "OTHER",
 }
 
-export const RELATIONSHIP_CFG: Record<Relationship, { label: string }> = {
-    [ Relationship.FATHER ]: { label: "Padre" },
-    [ Relationship.MOTHER ]: { label: "Madre" },
-    [ Relationship.DAUGHTER ]: { label: "Hija" },
-    [ Relationship.SON ]: { label: "Hijo" },
-    [ Relationship.SPOUSE ]: { label: "Esposo/a" },
-    [ Relationship.SIBLING ]: { label: "Hermano/a" },
-    [ Relationship.GRANDFATHER ]: { label: "Abuelo" },
-    [ Relationship.GRANDMOTHER ]: { label: "Abuela" },
-    [ Relationship.OTHER ]: { label: "Otro" },
-};
 
 // ─── Medical document ─────────────────────────────────────────────────────────
 
