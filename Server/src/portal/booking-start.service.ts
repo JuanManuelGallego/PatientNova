@@ -163,6 +163,7 @@ export const bookingStartService = {
             consentAcceptedAt: now,
             consentIp: meta.ipAddress ?? null,
             consentUserAgent: meta.userAgent ?? null,
+            consentLanguage: body.language ?? provider.language,
             confirmTokenHash: confirm.hash,
             releaseTokenHash: release.hash,
           }, now);

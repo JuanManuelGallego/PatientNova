@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useAcceptConsent } from "@/src/api/portal/usePortalAuth";
 import type { PublicProvider } from "@/src/types/PublicBooking";
@@ -14,6 +15,7 @@ interface PortalConsentProps {
 }
 
 export function PortalConsent({ provider, onAccepted, onSessionLost }: PortalConsentProps) {
+    const t = useTranslations("PublicBooking.portal");
     const ids = useId();
     const [ checked, setChecked ] = useState(false);
     const { acceptConsent, loading, error } = useAcceptConsent();
@@ -31,7 +33,7 @@ export function PortalConsent({ provider, onAccepted, onSessionLost }: PortalCon
 
     return (
         <section className={`dash-card ${styles.card}`} aria-labelledby={`${ids}-title`}>
-            <h1 id={`${ids}-title`} className={styles.title}>Antes de continuar</h1>
+            <h1 id={`${ids}-title`} className={styles.title}>{t("consentTitle")}</h1>
             <form className={styles.form} onSubmit={onSubmit}>
                 <div>
                     <label className={styles.checkbox}>
@@ -43,7 +45,7 @@ export function PortalConsent({ provider, onAccepted, onSessionLost }: PortalCon
                 </div>
                 {error && <p className={`error-inline ${styles.error}`} role="alert">{error}</p>}
                 <button type="submit" className={`btn-primary ${styles.submit}`} disabled={!checked || loading}>
-                    {loading ? "Guardando…" : "Continuar"}
+                    {t(loading ? "saving" : "continue")}
                 </button>
             </form>
         </section>

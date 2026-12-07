@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { e164Regex } from '../utils/validation/middleware.js';
 import { isValidIANATimezone } from '../utils/time/time-utils.js';
 import { PATIENT_NAME_MAX } from '../patients/patient.schemas.js';
+import { LANGUAGES } from '../i18n/languages.js';
 
 export const createPortalBookingSchema = z.strictObject({
   typeId: z.uuid('Invalid typeId'),
@@ -31,6 +32,8 @@ export const startBookingSchema = z.strictObject({
   startUtc: createPortalBookingSchema.shape.startUtc,
   patientTimezone: createPortalBookingSchema.shape.patientTimezone,
   consentAccepted: z.literal(true),
+  /** The language the page showed the consent in; older pages leave it out and get the provider's. */
+  language: z.enum(LANGUAGES).optional(),
   captchaToken: z.string().max(2048),
   patient: z.strictObject({
     name: z.string().trim().min(1, 'name is required').max(PATIENT_NAME_MAX),

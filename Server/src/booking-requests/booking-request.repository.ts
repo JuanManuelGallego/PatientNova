@@ -1,4 +1,4 @@
-import { AdminStatus, BookingRequestStatus, type BookingRequestKind, type Channel, type Prisma } from '../../generated/prisma/client.ts';
+import { AdminStatus, BookingRequestStatus, type BookingRequestKind, type Channel, type Language, type Prisma } from '../../generated/prisma/client.ts';
 import type { BookingRequestTab } from './booking-request.schemas.js';
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
 import type { Interval } from '../public-booking/slot-engine.js';
@@ -27,6 +27,8 @@ export interface CreateBookingRequestData {
   consentAcceptedAt: Date;
   consentIp?: string | null;
   consentUserAgent?: string | null;
+  /** Spanish when left out, as every request made before pages had other languages. */
+  consentLanguage?: Language;
 }
 
 export const requestForDtoSelect = {
@@ -69,6 +71,7 @@ export const providerRequestDetailSelect = {
   consentAcceptedAt: true,
   consentIp: true,
   consentUserAgent: true,
+  consentLanguage: true,
 } as const;
 
 export const confirmationViewSelect = {
@@ -96,7 +99,7 @@ export const confirmationViewSelect = {
   user: {
     select: {
       bookingSlug: true, displayName: true, firstName: true, lastName: true, publicPhone: true, publicWhatsapp: true,
-      bookingApprovalMode: true,
+      bookingApprovalMode: true, language: true,
     },
   },
 } as const;
@@ -267,6 +270,7 @@ export const bookingRequestRepository = {
         consentAcceptedAt: data.consentAcceptedAt,
         consentIp: data.consentIp?.slice(0, 64) ?? null,
         consentUserAgent: data.consentUserAgent?.slice(0, 512) ?? null,
+        ...(data.consentLanguage && { consentLanguage: data.consentLanguage }),
         confirmTokenHash: data.confirmTokenHash,
         releaseTokenHash: data.releaseTokenHash,
       },

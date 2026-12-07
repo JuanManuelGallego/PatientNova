@@ -29,7 +29,7 @@ async function seedPatient(versions: string[] = [ POLICY ]) {
   const user = await createTestUser();
   const patient = await createTestPatient(user.id);
   for (const version of versions) {
-    await prisma.$transaction((tx) => ensureCurrentConsent(tx, { patientId: patient.id, userId: user.id }, version));
+    await prisma.$transaction((tx) => ensureCurrentConsent(tx, { patientId: patient.id, userId: user.id }, version, { language: 'es' }));
   }
   return { user, patient };
 }
@@ -107,7 +107,7 @@ describe('revokePatientConsents', () => {
     await revokePatientConsents(patient.id);
     expect(await hasCurrentConsent(patient.id, POLICY)).toBe(false);
 
-    await prisma.$transaction((tx) => ensureCurrentConsent(tx, { patientId: patient.id, userId: user.id }, POLICY));
+    await prisma.$transaction((tx) => ensureCurrentConsent(tx, { patientId: patient.id, userId: user.id }, POLICY, { language: 'es' }));
     expect(await hasCurrentConsent(patient.id, POLICY)).toBe(true);
   });
 

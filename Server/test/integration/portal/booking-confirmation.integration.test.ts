@@ -11,6 +11,7 @@ import { config } from '../../../src/utils/config/config.js';
 import { logger } from '../../../src/utils/api/logger.js';
 import { TURNSTILE_SITEVERIFY_URL } from '../../../src/captcha/turnstile.js';
 import { PRIVACY_POLICY_VERSION } from '../../../src/portal/privacy-policy.js';
+import type { Language } from '../../../src/i18n/languages.js';
 import { MAX_PENDING_REQUESTS_PER_PROVIDER } from '../../../src/booking-requests/booking-request.constants.js';
 import {
   ActionSource,
@@ -59,8 +60,9 @@ const newEmail = () => `confirma${++seq}-${Date.now()}@test.local`;
 
 type Contact = { channel: 'EMAIL'; email: string } | { channel: 'WHATSAPP'; phone: string };
 
-function startBody(p: LiveProvider, startUtc: string, contact: Contact) {
+function startBody(p: LiveProvider, startUtc: string, contact: Contact, language?: Language) {
   return {
+    ...(language && { language }),
     typeId: p.typeId,
     locationId: p.locationId,
     startUtc,
@@ -72,9 +74,9 @@ function startBody(p: LiveProvider, startUtc: string, contact: Contact) {
   };
 }
 
-async function book(p: LiveProvider, startUtc: string, contact: Contact = { channel: 'EMAIL', email: newEmail() }) {
+async function book(p: LiveProvider, startUtc: string, contact: Contact = { channel: 'EMAIL', email: newEmail() }, language?: Language) {
   const before = mocks.dispatch.mock.calls.length;
-  const res = await request(app).post(`/v1/public/providers/${p.slug}/bookings`).send(startBody(p, startUtc, contact));
+  const res = await request(app).post(`/v1/public/providers/${p.slug}/bookings`).send(startBody(p, startUtc, contact, language));
   expect(res.status).toBe(202);
   const [ , opts ] = mocks.dispatch.mock.calls[before]!;
   const token = contact.channel === 'EMAIL'
@@ -121,7 +123,7 @@ describe('POST /v1/public/booking-confirmations/view', () => {
 
     const data = res.body.data;
     expect(Object.keys(data).sort()).toEqual([
-      'approvalRequired', 'durationMinutes', 'holdExpiresAt', 'location', 'patientTimezone', 'providerContact', 'providerName',
+      'approvalRequired', 'durationMinutes', 'holdExpiresAt', 'language', 'location', 'patientTimezone', 'providerContact', 'providerName',
       'providerSlug', 'startUtc', 'state', 'typeName',
     ]);
     expect(data).toMatchObject({
@@ -133,9 +135,26 @@ describe('POST /v1/public/booking-confirmations/view', () => {
       patientTimezone: 'America/New_York',
       approvalRequired: false,
       providerContact: { phone: '+573001234567', whatsapp: null },
+      language: 'es',
     });
     expect(Object.keys(data.location).sort()).toEqual([ 'address', 'isVirtual', 'name' ]);
     expect(JSON.stringify(res.body)).not.toMatch(/Lucia|Rojas|@test\.local/);
+  });
+
+  it("is shown in the provider's language, and the consent keeps the language the booking page showed", async () => {
+    const provider = await createLiveProvider();
+    await prisma.user.update({ where: { id: provider.id }, data: { language: 'en' } });
+    const [ first, second ] = await slotStarts(provider);
+    const shown = await book(provider, first!, { channel: 'EMAIL', email: newEmail() }, 'fr');
+    const older = await book(provider, second!);
+
+    expect((await view(shown)).body.data.language).toBe('en');
+    expect((await rowsOf(provider.id)).map((r) => r.consentLanguage)).toEqual([ 'fr', 'en' ]);
+
+    expect((await confirm(shown)).body.data.state).toBe('confirmed');
+    expect((await confirm(older)).body.data.state).toBe('confirmed');
+    const consents = await prisma.patientConsent.findMany({ where: { userId: provider.id }, orderBy: { acceptedAt: 'asc' } });
+    expect(consents.map((c) => c.language)).toEqual([ 'fr', 'en' ]);
   });
 
   it('an unknown token is 404 and the token never appears in logs', async () => {

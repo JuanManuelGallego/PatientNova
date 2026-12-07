@@ -2,17 +2,12 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { PublicAppointmentType, PublicLocation, PublicSlot } from "@/src/types/PublicBooking";
 import { fmtCop, fmtShortDayTime } from "@/src/utils/publicBooking";
 import { BookingProgress } from "./PublicChrome";
 import type { BookingStep } from "./useBookingFlow";
 import styles from "./BookingFlow.module.css";
-
-const STEP_LABELS: Record<BookingStep, string> = {
-    need: "Tu cita",
-    time: "Horario",
-    details: "Tus datos",
-};
 
 interface StepScreenProps {
     steps: BookingStep[];
@@ -28,6 +23,7 @@ interface StepScreenProps {
 
 /** One decision per screen. Mount it with `key={step}`: each step starts at the top with focus on its title. */
 export function StepScreen({ steps, step, title, moved, dock, onBack, children }: StepScreenProps) {
+    const t = useTranslations("PublicBooking");
     const id = useId();
     const main = useRef<HTMLElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
@@ -43,10 +39,10 @@ export function StepScreen({ steps, step, title, moved, dock, onBack, children }
         <div className={styles.stepCard}>
             <section ref={main} className={styles.main} aria-labelledby={id}>
                 <div className={styles.stepBar}>
-                    <BookingProgress steps={steps.map((s) => STEP_LABELS[ s ])} current={steps.indexOf(step) + 1} />
+                    <BookingProgress steps={steps.map((s) => t(`steps.${s}`))} current={steps.indexOf(step) + 1} />
                     {onBack && (
                         <button type="button" className={styles.back} onClick={onBack}>
-                            <ChevronLeft size={18} aria-hidden="true" />Atrás
+                            <ChevronLeft size={18} aria-hidden="true" />{t("back")}
                         </button>
                     )}
                 </div>

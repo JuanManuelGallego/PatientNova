@@ -103,7 +103,8 @@ describe("BookingConfirmationPage", () => {
         expect(calls("/booking-confirmations/confirm")).toHaveLength(1);
         expect(JSON.parse(String(calls("/booking-confirmations/confirm")[ 0 ][ 1 ].body))).toEqual({ token: TOKEN });
         await user.click(screen.getByRole("button", { name: "Agregar al calendario" }));
-        expect(downloadMock).toHaveBeenCalledWith(expect.objectContaining({ startUtc: "2099-03-10T15:00:00.000Z" }), "Dra. Ana Pública", "America/Bogota");
+        expect(downloadMock).toHaveBeenCalledWith(expect.objectContaining({ startUtc: "2099-03-10T15:00:00.000Z" }),
+            expect.objectContaining({ summary: "Cita con Dra. Ana Pública" }), "America/Bogota");
         expect(screen.getByTestId("provider-contact")).toBeInTheDocument();
     });
 

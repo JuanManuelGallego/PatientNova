@@ -1,5 +1,5 @@
 import type { PortalAppointment } from "@/src/types/PortalBooking";
-import { localDayOf, PENDING_MEETING_LINK_NOTE } from "@/src/utils/publicBooking";
+import { localDayOf } from "@/src/utils/publicBooking";
 import { saveFile } from "@/src/utils/saveFile";
 
 const CRLF = "\r\n";
@@ -36,18 +36,24 @@ function placeOf(appointment: PortalAppointment): string | null {
     return location.address ? `${location.name}, ${location.address}` : location.name;
 }
 
-function descriptionOf(appointment: PortalAppointment): string | null {
+/** The page's words for the event: its title and the note while the video call link is pending. */
+export interface IcsText {
+    summary: string;
+    pendingLink: string;
+}
+
+function descriptionOf(appointment: PortalAppointment, text: IcsText): string | null {
     const notes = [
         appointment.type?.name,
-        appointment.meeting?.status === "pending" ? PENDING_MEETING_LINK_NOTE : null,
+        appointment.meeting?.status === "pending" ? text.pendingLink : null,
         appointment.location?.instructions,
     ];
     return notes.filter(Boolean).join("\n") || null;
 }
 
-export function buildAppointmentIcs(appointment: PortalAppointment, providerName: string, now = new Date()): string {
+export function buildAppointmentIcs(appointment: PortalAppointment, text: IcsText, now = new Date()): string {
     const place = placeOf(appointment);
-    const description = descriptionOf(appointment);
+    const description = descriptionOf(appointment, text);
     const lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -59,7 +65,7 @@ export function buildAppointmentIcs(appointment: PortalAppointment, providerName
         `DTSTAMP:${icsDate(now.toISOString())}`,
         `DTSTART:${icsDate(appointment.startUtc)}`,
         `DTEND:${icsDate(appointment.endUtc)}`,
-        `SUMMARY:${escapeText(`Cita con ${providerName}`)}`,
+        `SUMMARY:${escapeText(text.summary)}`,
         ...(place ? [ `LOCATION:${escapeText(place)}` ] : []),
         ...(description ? [ `DESCRIPTION:${escapeText(description)}` ] : []),
         "END:VEVENT",
@@ -68,7 +74,8 @@ export function buildAppointmentIcs(appointment: PortalAppointment, providerName
     return lines.map(foldLine).join(CRLF) + CRLF;
 }
 
-export function downloadAppointmentIcs(appointment: PortalAppointment, providerName: string, timezone: string): void {
-    const blob = new Blob([ buildAppointmentIcs(appointment, providerName) ], { type: "text/calendar;charset=utf-8" });
-    void saveFile(blob, `cita-${localDayOf(appointment.startUtc, timezone)}.ics`);
+/** `fileName` turns the appointment's day (`YYYY-MM-DD` in `timezone`) into the file's name. */
+export function downloadAppointmentIcs(appointment: PortalAppointment, text: IcsText & { fileName: (day: string) => string }, timezone: string): void {
+    const blob = new Blob([ buildAppointmentIcs(appointment, text) ], { type: "text/calendar;charset=utf-8" });
+    void saveFile(blob, text.fileName(localDayOf(appointment.startUtc, timezone)));
 }

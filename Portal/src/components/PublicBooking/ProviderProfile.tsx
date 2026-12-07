@@ -5,6 +5,7 @@ import { providerRole } from "@/src/utils/providerRole";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MapPin, MessageCircle, Phone, Video } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { PublicProvider } from "@/src/types/PublicBooking";
 import { fmtPhone, locationDetail, mapUrl, whatsappUrl } from "@/src/utils/publicBooking";
 import { ProviderAvatar, providerImageUrl } from "./ProviderAvatar";
@@ -22,6 +23,8 @@ interface ProviderProfileProps {
 
 /** The provider's public story: only what they chose to publish, and empty parts simply disappear. */
 export function ProviderProfile({ slug, provider, headingLevel = 2 }: ProviderProfileProps) {
+    const t = useTranslations("PublicBooking");
+    const videoCall = t("videoCall");
     return (
         <div className={styles.profile}>
             <ProviderIdentity slug={slug} provider={provider} headingLevel={headingLevel} />
@@ -29,14 +32,14 @@ export function ProviderProfile({ slug, provider, headingLevel = 2 }: ProviderPr
                 <div className={styles.details}>
                     {provider.bio && (
                         <section>
-                            <h3 className={styles.sectionTitle}>Acerca de</h3>
+                            <h3 className={styles.sectionTitle}>{t("profile.about")}</h3>
                             <p className={styles.bio}>{provider.bio}</p>
                         </section>
                     )}
                     {provider.locations.length > 0 && (
                         <section>
-                            <h3 className={styles.sectionTitle}>Dónde atiende</h3>
-                            <ul className={styles.places} aria-label="Dónde atiende">
+                            <h3 className={styles.sectionTitle}>{t("profile.where")}</h3>
+                            <ul className={styles.places} aria-label={t("profile.where")}>
                                 {provider.locations.map((l) => (
                                     <li key={l.id} className={styles.place}>
                                         {l.isVirtual
@@ -44,9 +47,9 @@ export function ProviderProfile({ slug, provider, headingLevel = 2 }: ProviderPr
                                             : <MapPin size={18} aria-hidden="true" className={styles.placeIcon} />}
                                         <span>
                                             <span className={styles.placeName}>{l.name}</span>
-                                            {locationDetail(l) && <span className={styles.placeDetail}>{locationDetail(l)}</span>}
+                                            {locationDetail(l, videoCall) && <span className={styles.placeDetail}>{locationDetail(l, videoCall)}</span>}
                                             {!l.isVirtual && l.address && (
-                                                <a href={mapUrl(l.address)} {...EXTERNAL_LINK} className={styles.mapLink}>Ver en el mapa</a>
+                                                <a href={mapUrl(l.address)} {...EXTERNAL_LINK} className={styles.mapLink}>{t("profile.map")}</a>
                                             )}
                                         </span>
                                     </li>
@@ -68,22 +71,24 @@ interface ProviderPanelProps {
 
 /** The desktop left pane: always open. It leaves out the places, which are a choice in the first step right beside it. */
 export function ProviderPanel({ slug, provider, appointmentsHref }: ProviderPanelProps) {
+    const t = useTranslations("PublicBooking");
     return (
         <div className={styles.panel}>
             <ProviderIdentity slug={slug} provider={provider} headingLevel={1} />
             {provider.bio && (
                 <section>
-                    <h2 className={styles.sectionTitle}>Acerca de</h2>
+                    <h2 className={styles.sectionTitle}>{t("profile.about")}</h2>
                     <ClampedBio bio={provider.bio} />
                 </section>
             )}
-            {appointmentsHref && <Link href={appointmentsHref} className={`${styles.headerAction} ${styles.panelLink}`}>Mis citas</Link>}
+            {appointmentsHref && <Link href={appointmentsHref} className={`${styles.headerAction} ${styles.panelLink}`}>{t("myAppointments")}</Link>}
         </div>
     );
 }
 
 /** The cut is the browser's, so only the text can say whether it was cut: it depends on the width and the font. */
 function ClampedBio({ bio }: { bio: string }) {
+    const t = useTranslations("PublicBooking.profile");
     const text = useRef<HTMLParagraphElement>(null);
     const [ cut, setCut ] = useState(false);
     const [ open, setOpen ] = useState(false);
@@ -103,7 +108,7 @@ function ClampedBio({ bio }: { bio: string }) {
             <p ref={text} className={styles.bio} data-clamped={open ? undefined : ""}>{bio}</p>
             {cut && (
                 <button type="button" className={styles.profileLink} aria-expanded={open} onClick={() => setOpen(!open)}>
-                    {open ? "Leer menos" : "Leer más"}
+                    {t(open ? "readLess" : "readMore")}
                 </button>
             )}
         </>
@@ -134,9 +139,10 @@ function ProviderIdentity({ slug, provider, headingLevel }: ProviderIdentityProp
 }
 
 function ProviderContact({ provider: { phone, whatsapp } }: { provider: PublicProvider }) {
+    const t = useTranslations("PublicBooking");
     if (!phone && !whatsapp) return null;
     return (
-        <ul className={styles.contact} aria-label="Contacto">
+        <ul className={styles.contact} aria-label={t("profile.contact")}>
             {whatsapp && (
                 <li>
                     <a href={whatsappUrl(whatsapp)} {...EXTERNAL_LINK} className={styles.contactLink}>
@@ -146,9 +152,9 @@ function ProviderContact({ provider: { phone, whatsapp } }: { provider: PublicPr
             )}
             {phone && (
                 <li>
-                    <a href={`tel:${phone}`} className={styles.contactLink} aria-label={`Llamar al ${fmtPhone(phone)}`}>
+                    <a href={`tel:${phone}`} className={styles.contactLink} aria-label={t("providerContact.call", { phone: fmtPhone(phone) })}>
                         <Phone size={16} aria-hidden="true" />
-                        <span className={styles.callWord}>Llamar</span>
+                        <span className={styles.callWord}>{t("profile.call")}</span>
                         <span className={styles.callNumber}>{fmtPhone(phone)}</span>
                     </a>
                 </li>
@@ -166,6 +172,7 @@ interface ProviderProfileSheetProps {
 
 /** Opens over the booking, so nobody loses their place. The name stays pinned once it scrolls away. */
 export function ProviderProfileSheet({ slug, provider, closeLabel, onClose }: ProviderProfileSheetProps) {
+    const t = useTranslations("PublicBooking.profile");
     const top = useRef<HTMLDivElement>(null);
     const [ scrolled, setScrolled ] = useState(false);
 
@@ -178,7 +185,7 @@ export function ProviderProfileSheet({ slug, provider, closeLabel, onClose }: Pr
     }, []);
 
     return (
-        <PublicSheet title={`Perfil de ${provider.displayName}`} onClose={onClose}>
+        <PublicSheet title={t("sheetTitle", { name: provider.displayName })} onClose={onClose}>
             <div className={styles.pinned} data-visible={scrolled || undefined} aria-hidden="true">
                 <span className={styles.pinnedName}>{provider.displayName}</span>
             </div>

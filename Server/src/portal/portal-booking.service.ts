@@ -23,7 +23,7 @@ import { createWithin } from '../appointments/appointment.service.js';
 import { AppointmentBlockedTimeConflictError, AppointmentConflictError, AppointmentHoldConflictError } from '../appointments/appointment.errors.js';
 import { createPatientWithin } from '../patients/patient.service.js';
 import { PatientEmailConflictError, PatientLimitReachedError } from '../patients/patient.errors.js';
-import { ensureCurrentConsent, type ConsentRequestMeta } from '../patient-consents/patient-consent.service.js';
+import { ensureCurrentConsent, type ConsentEvidence } from '../patient-consents/patient-consent.service.js';
 import { patientConsentRepository } from '../patient-consents/patient-consent.repository.js';
 import { resolvePortalPatient, type PortalIdentity } from './patient-resolution.js';
 import { isConsentRequired } from './portal-session.service.js';
@@ -146,7 +146,7 @@ export interface IdentityBookingInput {
   end: Date;
   patientTimezone: string;
   reminderTiming: PortalReminderTiming;
-  consent: { policyVersion: string; acceptedAt: Date; meta: ConsentRequestMeta };
+  consent: { policyVersion: string; acceptedAt: Date; evidence: ConsentEvidence };
   excludeRequestId?: string;
 }
 
@@ -184,7 +184,7 @@ export async function bookForIdentityWithin(
     throw new PortalBookingLimitError();
   }
   if (await patientConsentRepository.findRevokedSince(patientId, input.consent.acceptedAt, tx)) throw new PortalBookingUnavailableError();
-  await ensureCurrentConsent(tx, { patientId, userId }, input.consent.policyVersion, input.consent.meta, input.consent.acceptedAt);
+  await ensureCurrentConsent(tx, { patientId, userId }, input.consent.policyVersion, input.consent.evidence, input.consent.acceptedAt);
 
   const { appointment, linkPending } = await createPortalAppointmentWithin(tx, {
     userId,

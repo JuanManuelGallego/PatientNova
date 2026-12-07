@@ -148,6 +148,7 @@ describe('GET /v1/public/providers/:slug', () => {
       hasAvatar: false,
       hasLogo: false,
       timezone: TZ,
+      language: 'es',
       bookingOpen: true,
       indexable: false,
       approvalRequired: false,

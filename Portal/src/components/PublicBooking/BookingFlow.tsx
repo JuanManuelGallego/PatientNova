@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useHistoryOverlay } from "@/src/hooks/useHistoryOverlay";
 import { useMediaQuery } from "@/src/hooks/useMediaQuery";
 import type { BookingPending } from "@/src/types/PortalBooking";
@@ -8,7 +9,7 @@ import type { PublicProvider } from "@/src/types/PublicBooking";
 import { browserTimezone } from "@/src/utils/TimeUtils";
 import { appointmentsPath } from "@/src/utils/publicBooking";
 import { BookingResult } from "./BookingResult";
-import { NeedStep, needTitle } from "./NeedStep";
+import { NeedStep, needTitleKey } from "./NeedStep";
 import { EMPTY_DETAILS, PatientDetailsStep, type DetailsForm } from "./PatientDetailsStep";
 import { ProviderHeader } from "./ProviderHeader";
 import { ProviderPanel, ProviderProfileSheet } from "./ProviderProfile";
@@ -22,6 +23,7 @@ import styles from "./BookingFlow.module.css";
 const DESKTOP = "(min-width: 960px)";
 
 export function BookingFlow({ slug, provider }: { slug: string; provider: PublicProvider }) {
+    const t = useTranslations("PublicBooking");
     const timezone = browserTimezone();
     const [ typeId, setTypeId ] = useState<string | null>(null);
     const [ locationId, setLocationId ] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export function BookingFlow({ slug, provider }: { slug: string; provider: Public
     );
     const profileSheet = profile.open && (
         <ProviderProfileSheet slug={slug} provider={provider}
-            closeLabel={typeId || locationId || slot ? "Volver a la reserva" : "Reservar una cita"} onClose={profile.hide} />
+            closeLabel={t(typeId || locationId || slot ? "flow.backToBooking" : "flow.bookOne")} onClose={profile.hide} />
     );
 
     if (pending) {
@@ -88,10 +90,10 @@ export function BookingFlow({ slug, provider }: { slug: string; provider: Public
         <div className={styles.layout}>
             {header}
             {flow.step === "need" && (
-                <StepScreen key="need" {...screen} title={needTitle(provider)} dock={(
+                <StepScreen key="need" {...screen} title={t(needTitleKey(provider))} dock={(
                     <>
                         {summary}
-                        <button type="button" className={`btn-primary ${styles.dockAction}`} disabled={!needDone} onClick={() => flow.go("time")}>Ver horarios</button>
+                        <button type="button" className={`btn-primary ${styles.dockAction}`} disabled={!needDone} onClick={() => flow.go("time")}>{t("flow.seeTimes")}</button>
                     </>
                 )}>
                     <ApprovalNotice provider={provider} first={flow.isFirst} />
@@ -99,10 +101,10 @@ export function BookingFlow({ slug, provider }: { slug: string; provider: Public
                 </StepScreen>
             )}
             {flow.step === "time" && (
-                <StepScreen key="time" {...screen} title="¿Cuándo te queda bien?" dock={(
+                <StepScreen key="time" {...screen} title={t("flow.whenTitle")} dock={(
                     <>
                         {summary}
-                        <button type="button" className={`btn-primary ${styles.dockAction}`} disabled={!slot} onClick={leaveTimes}>Continuar</button>
+                        <button type="button" className={`btn-primary ${styles.dockAction}`} disabled={!slot} onClick={leaveTimes}>{t("flow.continue")}</button>
                     </>
                 )}>
                     <ApprovalNotice provider={provider} first={flow.isFirst} />
@@ -131,10 +133,11 @@ export function BookingFlow({ slug, provider }: { slug: string; provider: Public
 }
 
 function ApprovalNotice({ provider, first }: { provider: PublicProvider; first: boolean }) {
+    const t = useTranslations("PublicBooking.flow");
     if (!provider.approvalRequired || !first) return null;
     return (
         <p className={styles.quiet} data-testid="approval-notice">
-            {provider.displayName} confirma cada cita antes de reservarla. Eliges un horario, lo guardamos para ti y te avisamos cuando la confirme.
+            {t("approvalNotice", { name: provider.displayName })}
         </p>
     );
 }

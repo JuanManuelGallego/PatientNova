@@ -354,6 +354,7 @@ model PatientConsent {
   acceptedAt    DateTime
   ipAddress     String?     @db.VarChar(64)
   userAgent     String?     @db.VarChar(512)
+  language      Language    @default(es)
   revokedAt     DateTime?
 
   patientId String  @db.Uuid
@@ -411,6 +412,7 @@ model BookingRequest {
   consentAcceptedAt  DateTime
   consentIp          String?  @db.VarChar(64)
   consentUserAgent   String?  @db.VarChar(512)
+  consentLanguage    Language @default(es)
 
   resolvedAt DateTime?
   resolvedBy String?

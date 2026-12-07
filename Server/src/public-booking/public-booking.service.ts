@@ -60,6 +60,7 @@ export const publicBookingService = {
       hasAvatar: IMAGE_DATA_URL.test(images?.avatar ?? ''),
       hasLogo: IMAGE_DATA_URL.test(images?.logo ?? ''),
       timezone: provider.timezone,
+      language: provider.language,
       bookingOpen,
       indexable: bookingOpen && provider.searchIndexable,
       approvalRequired: bookingOpen && provider.bookingApprovalMode === BookingApprovalMode.REQUIRE_APPROVAL,

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CalendarOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useFetchPublicProvider } from "@/src/api/public-booking/useFetchPublicProvider";
 import type { PublicProvider } from "@/src/types/PublicBooking";
 import { appointmentsPath } from "@/src/utils/publicBooking";
@@ -9,11 +10,13 @@ import { BookingFlow } from "./BookingFlow";
 import styles from "./PublicBooking.module.css";
 import { ProviderContactNotice } from "./ProviderContactNotice";
 import { ProviderProfile } from "./ProviderProfile";
+import { useProviderLanguage } from "./ProviderLanguage";
 import { ErrorState, PublicPageShell, Unavailable } from "./PublicStates";
 import { StateIcon } from "./PublicChrome";
 
 export function PublicBookingPage({ slug }: { slug: string }) {
     const { provider, loading, error, retry } = useFetchPublicProvider(slug);
+    useProviderLanguage(provider?.language);
 
     let body: React.ReactNode;
     if (error?.status === 404) body = <Unavailable />;
@@ -26,6 +29,7 @@ export function PublicBookingPage({ slug }: { slug: string }) {
 }
 
 function BookingPaused({ slug, provider }: { slug: string; provider: PublicProvider }) {
+    const t = useTranslations("PublicBooking");
     return (
         <>
             <section className={`dash-card ${styles.pausedProfile}`}>
@@ -33,14 +37,10 @@ function BookingPaused({ slug, provider }: { slug: string; provider: PublicProvi
             </section>
             <section className={`dash-card ${styles.state}`} data-testid="booking-paused">
                 <StateIcon icon={CalendarOff} />
-                <h2 className={styles.stateTitle}>Las reservas en línea están en pausa</h2>
-                <p className={styles.muted}>
-                    {provider.selfServe
-                        ? "Por ahora no es posible reservar nuevas citas en línea. Si ya tienes una cita, puedes verla o cancelarla."
-                        : "Por ahora no es posible reservar nuevas citas en línea."}
-                </p>
+                <h2 className={styles.stateTitle}>{t("paused.title")}</h2>
+                <p className={styles.muted}>{t(provider.selfServe ? "paused.bodySelfServe" : "paused.body")}</p>
                 {provider.selfServe
-                    ? <Link href={appointmentsPath(slug)} className="btn-primary">Ver mis citas</Link>
+                    ? <Link href={appointmentsPath(slug)} className="btn-primary">{t("viewAppointments")}</Link>
                     : <ProviderContactNotice provider={provider} />}
             </section>
         </>
@@ -48,8 +48,9 @@ function BookingPaused({ slug, provider }: { slug: string; provider: PublicProvi
 }
 
 function ProfileSkeleton() {
+    const t = useTranslations("PublicBooking");
     return (
-        <section className={styles.hero} aria-busy="true" aria-label="Cargando">
+        <section className={styles.hero} aria-busy="true" aria-label={t("loading")}>
             <div className={styles.card}>
                 <div className={`skeleton-bar ${styles.portraitSkeleton}`} />
                 <div className={`${styles.intro} ${styles.skeletonLines}`}>

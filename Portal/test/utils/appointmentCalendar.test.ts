@@ -21,9 +21,11 @@ const appointment = (overrides: Partial<PortalAppointment> = {}): PortalAppointm
 
 const unfold = (ics: string) => ics.replace(/\r\n /g, "");
 
+const TEXT = { summary: "Cita con Dra. Ana", pendingLink: "Te enviaremos el enlace de la videollamada." };
+
 describe("buildAppointmentIcs", () => {
     it("writes one UTC event with CRLF line ends", () => {
-        const ics = buildAppointmentIcs(appointment(), "Dra. Ana", NOW);
+        const ics = buildAppointmentIcs(appointment(), TEXT, NOW);
         expect(ics.split("\r\n").slice(0, 2)).toEqual([ "BEGIN:VCALENDAR", "VERSION:2.0" ]);
         expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
         expect(ics.replace(/\r\n/g, "")).not.toContain("\n");
@@ -37,7 +39,7 @@ describe("buildAppointmentIcs", () => {
     it("escapes text and keeps the place, the type and the instructions", () => {
         const ics = buildAppointmentIcs(appointment({
             location: { name: "Sede; Norte", address: "Calle 10, Piso 2", instructions: "Timbre 2\nPreguntar en recepción", isVirtual: false },
-        }), "Dra. Ana", NOW);
+        }), TEXT, NOW);
         const text = unfold(ics);
         expect(text).toContain("LOCATION:Sede\\; Norte\\, Calle 10\\, Piso 2\r\n");
         expect(text).toContain("DESCRIPTION:Primera consulta\\nTimbre 2\\nPreguntar en recepción\r\n");
@@ -47,7 +49,7 @@ describe("buildAppointmentIcs", () => {
         const ics = buildAppointmentIcs(appointment({
             location: { name: "Virtual", address: null, instructions: null, isVirtual: true },
             meeting: { status: "ready", url: "https://meet.google.com/abc-defg-hij" },
-        }), "Dra. Ana", NOW);
+        }), TEXT, NOW);
         expect(unfold(ics)).toContain("LOCATION:https://meet.google.com/abc-defg-hij\r\n");
     });
 
@@ -55,13 +57,13 @@ describe("buildAppointmentIcs", () => {
         const ics = unfold(buildAppointmentIcs(appointment({
             location: { name: "Virtual", address: null, instructions: null, isVirtual: true },
             meeting: { status: "pending" },
-        }), "Dra. Ana", NOW));
+        }), TEXT, NOW));
         expect(ics).toContain("LOCATION:Virtual\r\n");
         expect(ics).toContain("Te enviaremos el enlace de la videollamada.");
     });
 
     it("omits the optional lines when there is nothing to say", () => {
-        const ics = buildAppointmentIcs(appointment({ location: null, type: null }), "Dra. Ana", NOW);
+        const ics = buildAppointmentIcs(appointment({ location: null, type: null }), TEXT, NOW);
         expect(ics).not.toContain("LOCATION:");
         expect(ics).not.toContain("DESCRIPTION:");
     });
@@ -70,7 +72,7 @@ describe("buildAppointmentIcs", () => {
         const name = "Consultorio de Psicología Clínica".repeat(5);
         const ics = buildAppointmentIcs(appointment({
             location: { name, address: null, instructions: null, isVirtual: false },
-        }), "Dra. Ana", NOW);
+        }), TEXT, NOW);
         const encoder = new TextEncoder();
         for (const line of ics.split("\r\n")) expect(encoder.encode(line).length).toBeLessThanOrEqual(75);
         expect(ics).not.toContain("�");
@@ -90,7 +92,8 @@ describe("downloadAppointmentIcs", () => {
             download = this.download;
         });
 
-        downloadAppointmentIcs(appointment({ startUtc: "2026-11-11T01:00:00.000Z", endUtc: "2026-11-11T02:00:00.000Z" }), "Dra. Ana", "America/Bogota");
+        downloadAppointmentIcs(appointment({ startUtc: "2026-11-11T01:00:00.000Z", endUtc: "2026-11-11T02:00:00.000Z" }),
+            { ...TEXT, fileName: (day) => `cita-${day}.ics` }, "America/Bogota");
 
         expect(download).toBe("cita-2026-11-10.ics");
         expect(created[ 0 ]!.type).toBe("text/calendar;charset=utf-8");

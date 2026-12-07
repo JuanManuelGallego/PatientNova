@@ -9,6 +9,7 @@ import { bookingSettingsService } from '../booking-settings/booking-settings.ser
 import { ensureCurrentConsent, hasCurrentConsent, type ConsentRequestMeta } from '../patient-consents/patient-consent.service.js';
 import { resolvePortalPatient, type PortalPatientResolution } from './patient-resolution.js';
 import { PRIVACY_POLICY_VERSION } from './privacy-policy.js';
+import { loadUserLanguage } from '../users/user-language.js';
 import { sessionContactView } from './portal-contact.js';
 import type { PortalSessionContext } from './portal-session.middleware.js';
 
@@ -54,7 +55,8 @@ export const portalSessionService = {
     await runInAuditContext(auditContext, () => prisma.$transaction(async (tx) => {
       const resolution = await resolvePortalPatient(session, tx);
       if (resolution.kind !== 'patient') return;
-      await ensureCurrentConsent(tx, { patientId: resolution.patientId, userId: session.userId }, PRIVACY_POLICY_VERSION, meta);
+      const language = await loadUserLanguage(session.userId, tx);
+      await ensureCurrentConsent(tx, { patientId: resolution.patientId, userId: session.userId }, PRIVACY_POLICY_VERSION, { ...meta, language });
     }));
   },
 };

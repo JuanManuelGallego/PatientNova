@@ -26,7 +26,8 @@ docs {
   the URL, and changes nothing: email scanners open links, so only Confirm Booking confirms.
 
   200 `{ state, providerSlug, providerName, startUtc, durationMinutes, patientTimezone, typeName,
-  location, holdExpiresAt, approvalRequired, providerContact }`. `state` is `unconfirmed`, `confirmed`,
+  location, holdExpiresAt, approvalRequired, providerContact, language }`. `language` is the provider's:
+  the page switches to it. `state` is `unconfirmed`, `confirmed`,
   `requested` (sent to the provider for review), `expired` or `unavailable` (refused click, rejected or
   expired request, or an appointment cancelled since). Never the patient's name or
   contact. 404 "Este enlace no es válido." for an unknown token. Shares a 20-per-15-minutes limit per IP

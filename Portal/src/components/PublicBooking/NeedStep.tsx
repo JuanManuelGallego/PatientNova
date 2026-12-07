@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { PublicProvider } from "@/src/types/PublicBooking";
 import { fmtCop, locationDetail } from "@/src/utils/publicBooking";
 import styles from "./BookingFlow.module.css";
@@ -13,8 +14,8 @@ interface NeedStepProps {
 
 const GAP = 16;
 
-export function needTitle(provider: PublicProvider) {
-    return provider.types.length > 1 ? "¿Qué necesitas?" : "Tu cita";
+export function needTitleKey(provider: PublicProvider) {
+    return provider.types.length > 1 ? "need.titleChoice" as const : "need.titleSingle" as const;
 }
 
 function revealPlaces(heading: HTMLElement, group: HTMLElement) {
@@ -29,6 +30,8 @@ function revealPlaces(heading: HTMLElement, group: HTMLElement) {
 }
 
 export function NeedStep({ provider, typeId, locationId, onType, onLocation }: NeedStepProps) {
+    const t = useTranslations("PublicBooking");
+    const videoCall = t("videoCall");
     const typeChoice = provider.types.length > 1;
     const placeChoice = provider.locations.length > 1;
     const placeHeading = useRef<HTMLHeadingElement>(null);
@@ -46,25 +49,25 @@ export function NeedStep({ provider, typeId, locationId, onType, onLocation }: N
 
     return (
         <>
-            {!typeChoice && <h3 className={styles.subtitle}>Tipo de cita</h3>}
-            <div className={styles.options} role="group" aria-label="Tipo de cita">
-                {provider.types.map((t) => (
-                    <button key={t.id} type="button" className={styles.option} aria-pressed={t.id === typeId} onClick={() => chooseType(t.id)}>
+            {!typeChoice && <h3 className={styles.subtitle}>{t("need.type")}</h3>}
+            <div className={styles.options} role="group" aria-label={t("need.type")}>
+                {provider.types.map((type) => (
+                    <button key={type.id} type="button" className={styles.option} aria-pressed={type.id === typeId} onClick={() => chooseType(type.id)}>
                         <span className={styles.optionHead}>
-                            <span className={styles.optionName}>{t.name}</span>
-                            {t.price !== null && <span className={styles.optionPrice}>{fmtCop(t.price)}</span>}
+                            <span className={styles.optionName}>{type.name}</span>
+                            {type.price !== null && <span className={styles.optionPrice}>{fmtCop(type.price)}</span>}
                         </span>
-                        <span className={styles.optionMeta}>{t.durationMinutes} minutos</span>
-                        {t.description && <span className={styles.optionMeta}>{t.description}</span>}
+                        <span className={styles.optionMeta}>{t("minutes", { count: type.durationMinutes })}</span>
+                        {type.description && <span className={styles.optionMeta}>{type.description}</span>}
                     </button>
                 ))}
             </div>
-            <h3 ref={placeHeading} className={styles.subtitle}>{placeChoice ? "¿Dónde prefieres atenderte?" : "Lugar de atención"}</h3>
-            <div ref={places} className={styles.places} role="group" aria-label="Lugar" data-stacked={provider.locations.length !== 2 || undefined}>
+            <h3 ref={placeHeading} className={styles.subtitle}>{t(placeChoice ? "need.placeChoice" : "need.place")}</h3>
+            <div ref={places} className={styles.places} role="group" aria-label={t("need.placeGroup")} data-stacked={provider.locations.length !== 2 || undefined}>
                 {provider.locations.map((l) => (
                     <button key={l.id} type="button" className={styles.option} aria-pressed={l.id === locationId} onClick={() => onLocation(l.id)}>
                         <span className={styles.optionName}>{l.name}</span>
-                        {locationDetail(l) && <span className={styles.optionMeta}>{locationDetail(l)}</span>}
+                        {locationDetail(l, videoCall) && <span className={styles.optionMeta}>{locationDetail(l, videoCall)}</span>}
                     </button>
                 ))}
             </div>
