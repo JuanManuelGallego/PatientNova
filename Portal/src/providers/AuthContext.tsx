@@ -30,8 +30,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [ user, setUserState ] = useState<User | null>(null);
-    // Provider-side times render in the user's timezone; set it before the state update so the
-    // re-render already formats with it (components subscribe via `useDisplayTimezone`).
     const setUser = useCallback((next: User | null) => {
         setDisplayTimezone(next?.timezone, (invalid) =>
             reportClientError(new Error(`Invalid user timezone "${invalid}", using the browser's`)));
