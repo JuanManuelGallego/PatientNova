@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Env } from '../../utils/env';
 import { LoginPage } from '../../pages/LoginPage';
+import { createApiClient } from '../../utils/api';
 
 // Runs once per browser language (projects i18n-en and i18n-fr): marketing pages, login and the provider's own language.
 const WORDS = {
@@ -43,25 +44,28 @@ test('the login page speaks the browser language', async ({ page }) => {
   await expect(page.getByTestId('login-submit-button')).toHaveText(w.login);
 });
 
-test("the provider's saved language wins once signed in, and changing it re-renders the app", async ({ page }) => {
-  const w = words(page);
-  await new LoginPage(page).login(Env.testUserEmail, Env.testUserPassword);
-  await page.waitForURL(/\/dashboard/);
-  // The seeded account speaks Spanish, whatever the browser says.
-  await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO');
+test.describe("the provider's saved language", () => {
+  // Every other project signs in as this account and expects Spanish, so it goes back even after a timeout.
+  test.afterEach(async ({ page }) => {
+    await createApiClient(page).updateProfile({ language: 'es' });
+  });
 
-  const pickLanguage = async (name: string) => {
+  test('wins once signed in, and changing it re-renders the app', async ({ page }) => {
+    const w = words(page);
+    await new LoginPage(page).login(Env.testUserEmail, Env.testUserPassword);
+    await page.waitForURL(/\/dashboard/);
+    // The seeded account speaks Spanish, whatever the browser says.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO');
+
     await page.goto('/settings/account');
-    await page.getByTestId('profile-language-select').getByRole('combobox').click();
-    await page.getByRole('option', { name }).click();
-  };
-  try {
-    await pickLanguage(w.name);
+    const option = page.getByRole('option', { name: w.name });
+    // The list closes on any page scroll, which the settling page can cause right after the click.
+    await expect(async () => {
+      if (!(await option.isVisible())) await page.getByTestId('profile-language-select').getByRole('combobox').click();
+      await option.click({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await expect(page.locator('html')).toHaveAttribute('lang', w.lang);
     await page.goto('/calendar');
     await expect(page.getByTestId('calendar-new-appointment-button')).toHaveText(w.newAppointment);
-  } finally {
-    await pickLanguage('Español');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO');
-  }
+  });
 });
