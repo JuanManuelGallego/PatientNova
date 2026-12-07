@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarX, ChevronLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useFetchPublicProvider } from "@/src/api/public-booking/useFetchPublicProvider";
 import { usePortalSession } from "@/src/api/portal/usePortalSession";
@@ -17,6 +18,8 @@ import { fmtContact, fmtLongDayTime } from "@/src/utils/publicBooking";
 import { ConfirmDialog } from "@/src/components/Modals/ConfirmDialog";
 import { FocusTrapProvider } from "@/src/hooks/useFocusTrap";
 import { ErrorState, PublicPageShell, Unavailable } from "./PublicStates";
+import { useCalendarFileText } from "./calendarFile";
+import { useProviderLanguage } from "./ProviderLanguage";
 import { PortalAppointmentCard } from "./PortalAppointmentCard";
 import { PortalRequestCard } from "./PortalRequestCard";
 import { PortalConsent } from "./PortalConsent";
@@ -25,7 +28,9 @@ import { RescheduleFlow } from "./RescheduleFlow";
 import styles from "./Portal.module.css";
 
 export function PortalAppointmentsPage({ slug }: { slug: string }) {
+    const t = useTranslations("PublicBooking.portal");
     const { provider, loading, error, retry } = useFetchPublicProvider(slug);
+    useProviderLanguage(provider?.language);
 
     let body: React.ReactNode;
     if (error?.status === 404 || provider?.selfServe === false) body = <Unavailable />;
@@ -37,7 +42,7 @@ export function PortalAppointmentsPage({ slug }: { slug: string }) {
                 <header className={styles.header}>
                     <Link href={`/book/${encodeURIComponent(slug)}`} className={styles.back}>
                         <ChevronLeft size={18} aria-hidden="true" />
-                        Horarios disponibles
+                        {t("availableTimes")}
                     </Link>
                     <div className={styles.identity}>
                         <ProviderAvatar slug={slug} provider={provider} className={styles.avatar} />
@@ -93,6 +98,7 @@ interface SignedInProps {
 }
 
 function SignedIn({ slug, provider, session, onLoggedOut, onSessionLost }: SignedInProps) {
+    const t = useTranslations("PublicBooking");
     const { logout, loading, error } = useLogout();
 
     const onLogout = async () => {
@@ -106,20 +112,25 @@ function SignedIn({ slug, provider, session, onLoggedOut, onSessionLost }: Signe
 
     return (
         <section className={`dash-card ${styles.card}`} aria-labelledby="portal-signed-in">
-            <h1 id="portal-signed-in" className={styles.title}>Mis citas</h1>
+            <h1 id="portal-signed-in" className={styles.title}>{t("myAppointments")}</h1>
             <UpcomingAppointments slug={slug} provider={provider} onSessionLost={onSessionLost} />
             {provider.bookingOpen ? (
                 <Link href={`/book/${encodeURIComponent(slug)}`} className={`btn-primary ${styles.submit} ${styles.linkCta}`}>
-                    {provider.approvalRequired ? "Solicitar una cita" : "Reservar una cita"}
+                    {t(provider.approvalRequired ? "flow.requestOne" : "flow.bookOne")}
                 </Link>
             ) : (
-                <p className={styles.muted} data-testid="portal-booking-paused">Las reservas en línea están en pausa por ahora.</p>
+                <p className={styles.muted} data-testid="portal-booking-paused">{t("portal.paused")}</p>
             )}
-            {error && <p className={`error-inline ${styles.error}`} role="alert">No pudimos cerrar la sesión. {error}</p>}
+            {error && <p className={`error-inline ${styles.error}`} role="alert">{t("portal.logoutError", { error })}</p>}
             <div className={styles.account}>
-                <span className={styles.muted}>Sesión iniciada como <strong className={styles.email}>{fmtContact(session.contact, session.contactChannel)}</strong></span>
+                <span className={styles.muted}>
+                    {t.rich("portal.signedInAs", {
+                        contact: fmtContact(session.contact, session.contactChannel),
+                        b: (chunks) => <strong className={styles.email}>{chunks}</strong>,
+                    })}
+                </span>
                 <button type="button" className={styles.linkButton} disabled={loading} onClick={() => void onLogout()}>
-                    {loading ? "Cerrando…" : "Cerrar sesión"}
+                    {t(loading ? "portal.loggingOut" : "portal.logout")}
                 </button>
             </div>
         </section>
@@ -133,6 +144,8 @@ interface UpcomingAppointmentsProps {
 }
 
 function UpcomingAppointments({ slug, provider, onSessionLost }: UpcomingAppointmentsProps) {
+    const t = useTranslations("PublicBooking.portal");
+    const calendarText = useCalendarFileText(provider.displayName);
     const timezone = browserTimezone();
     const { appointments, requests, loading, error, retry } = usePortalAppointments();
     const [ rescheduling, setRescheduling ] = useState<PortalAppointment | null>(null);
@@ -161,7 +174,7 @@ function UpcomingAppointments({ slug, provider, onSessionLost }: UpcomingAppoint
                 provider={provider}
                 appointment={rescheduling}
                 timezone={timezone}
-                onDone={() => settle("Tu cita quedó reprogramada. Te enviamos la confirmación.")}
+                onDone={() => settle(t("rescheduled"))}
                 onBack={() => setRescheduling(null)}
                 onGone={settle}
                 onSessionLost={onSessionLost}
@@ -177,18 +190,18 @@ function UpcomingAppointments({ slug, provider, onSessionLost }: UpcomingAppoint
 
     let body: React.ReactNode;
     if (loading || sessionLost) {
-        body = <div className="skeleton-bar" style={{ width: "100%", height: 96 }} aria-busy="true" aria-label="Cargando citas" />;
+        body = <div className="skeleton-bar" style={{ width: "100%", height: 96 }} aria-busy="true" aria-label={t("loadingAppointments")} />;
     } else if (error) {
         body = <ErrorState error={error} onRetry={retry} inline />;
     } else if (!appointments?.length && !requests?.length) {
-        body = <p className={styles.lead}>No tienes citas próximas.</p>;
+        body = <p className={styles.lead}>{t("none")}</p>;
     } else {
         const both = !!requests?.length && !!appointments?.length;
         body = (
             <>
-                {both && <h2 className={styles.listHeading}>Próximas citas</h2>}
+                {both && <h2 className={styles.listHeading}>{t("upcoming")}</h2>}
                 {!!appointments?.length && (
-                <ul className={styles.appts} aria-label="Próximas citas">
+                <ul className={styles.appts} aria-label={t("upcoming")}>
                     {appointments.map((a, index) => (
                         <li key={a.id}>
                             <PortalAppointmentCard
@@ -199,18 +212,18 @@ function UpcomingAppointments({ slug, provider, onSessionLost }: UpcomingAppoint
                                     <>
                                         {a.canReschedule && (
                                             <button type="button" className="btn-secondary" onClick={() => { setStatus(null); setRescheduling(a); }}>
-                                                Reprogramar
+                                                {t("reschedule")}
                                             </button>
                                         )}
                                         {index === 0 && (
-                                            <button type="button" className="btn-secondary" onClick={() => downloadAppointmentIcs(a, provider.displayName, timezone)}>
-                                                Calendario
+                                            <button type="button" className="btn-secondary" onClick={() => downloadAppointmentIcs(a, calendarText, timezone)}>
+                                                {t("calendar")}
                                             </button>
                                         )}
                                         {a.canCancel && (
                                             <button type="button" className={`${styles.linkButton} ${styles.dangerLink}`}
                                                 onClick={() => { setStatus(null); setCancelling(a); }}>
-                                                Cancelar cita
+                                                {t("cancelAppointment")}
                                             </button>
                                         )}
                                     </>
@@ -222,7 +235,7 @@ function UpcomingAppointments({ slug, provider, onSessionLost }: UpcomingAppoint
                 )}
                 {!!requests?.length && (
                     <>
-                        {both && <h2 className={styles.listHeading}>Solicitudes pendientes</h2>}
+                        {both && <h2 className={styles.listHeading}>{t("pending")}</h2>}
                         <RequestList requests={requests} timezone={timezone} onCancel={(r) => { setStatus(null); setCancellingRequest(r); }} />
                     </>
                 )}
@@ -231,7 +244,7 @@ function UpcomingAppointments({ slug, provider, onSessionLost }: UpcomingAppoint
                         request={cancellingRequest}
                         timezone={timezone}
                         onClose={() => setCancellingRequest(null)}
-                        onCancelled={() => settle("Tu solicitud quedó cancelada y el horario se liberó.")}
+                        onCancelled={() => settle(t("requestCancelled"))}
                         onGone={settle}
                         onSessionLost={onSessionLost}
                     />
@@ -241,7 +254,7 @@ function UpcomingAppointments({ slug, provider, onSessionLost }: UpcomingAppoint
                         appointment={cancelling}
                         timezone={timezone}
                         onClose={() => setCancelling(null)}
-                        onCancelled={() => settle("Tu cita quedó cancelada. Te enviamos la confirmación.")}
+                        onCancelled={() => settle(t("appointmentCancelled"))}
                         onGone={settle}
                         onSessionLost={onSessionLost}
                     />
@@ -256,8 +269,9 @@ function UpcomingAppointments({ slug, provider, onSessionLost }: UpcomingAppoint
 function RequestList({ requests, timezone, onCancel }: {
     requests: PortalPendingRequest[]; timezone: string; onCancel: (request: PortalPendingRequest) => void;
 }) {
+    const t = useTranslations("PublicBooking.portal");
     return (
-        <ul className={styles.appts} aria-label="Solicitudes pendientes">
+        <ul className={styles.appts} aria-label={t("pending")}>
             {requests.map((r) => (
                 <li key={r.id}>
                     <PortalRequestCard
@@ -265,7 +279,7 @@ function RequestList({ requests, timezone, onCancel }: {
                         timezone={timezone}
                         actions={(
                             <button type="button" className={`${styles.linkButton} ${styles.dangerLink}`} onClick={() => onCancel(r)}>
-                                Cancelar solicitud
+                                {t("cancelRequest")}
                             </button>
                         )}
                     />
@@ -276,6 +290,7 @@ function RequestList({ requests, timezone, onCancel }: {
 }
 
 function PendingRequestsOnly({ onSessionLost }: { onSessionLost: () => void }) {
+    const t = useTranslations("PublicBooking.portal");
     const timezone = browserTimezone();
     const { requests, error, retry } = usePortalAppointments();
     const [ cancelling, setCancelling ] = useState<PortalPendingRequest | null>(null);
@@ -295,7 +310,7 @@ function PendingRequestsOnly({ onSessionLost }: { onSessionLost: () => void }) {
     if (!requests?.length && !status) return null;
     return (
         <section className={`dash-card ${styles.card}`} aria-labelledby="portal-pending-requests">
-            <h2 id="portal-pending-requests" className={styles.title}>Solicitudes pendientes</h2>
+            <h2 id="portal-pending-requests" className={styles.title}>{t("pending")}</h2>
             {status && <p ref={statusRef} tabIndex={-1} className={styles.notice} role="status">{status}</p>}
             {!!requests?.length && (
                 <>
@@ -307,7 +322,7 @@ function PendingRequestsOnly({ onSessionLost }: { onSessionLost: () => void }) {
                     request={cancelling}
                     timezone={timezone}
                     onClose={() => setCancelling(null)}
-                    onCancelled={() => settle("Tu solicitud quedó cancelada y el horario se liberó.")}
+                    onCancelled={() => settle(t("requestCancelled"))}
                     onGone={settle}
                     onSessionLost={onSessionLost}
                 />
@@ -327,6 +342,7 @@ interface CancelDialogProps {
 
 /** In-app confirmation (never `window.confirm`). A failure other than "gone" keeps the dialog open with the error. */
 function CancelDialog({ appointment, timezone, onClose, onCancelled, onGone, onSessionLost }: CancelDialogProps) {
+    const t = useTranslations("PublicBooking.portal");
     const { cancelAppointment, loading, error } = useCancelAppointment();
     const when = fmtLongDayTime(appointment.startUtc, timezone);
 
@@ -347,16 +363,16 @@ function CancelDialog({ appointment, timezone, onClose, onCancelled, onGone, onS
         <FocusTrapProvider>
             <ConfirmDialog
                 icon={CalendarX}
-                title="¿Cancelar esta cita?"
-                cancelLabel="Volver"
-                confirmLabel="Sí, cancelar cita"
-                loadingLabel="Cancelando…"
+                title={t("cancelTitle")}
+                cancelLabel={t("goBack")}
+                confirmLabel={t("confirmCancel")}
+                loadingLabel={t("cancelling")}
                 loading={loading}
                 error={error}
                 onClose={() => { if (!loading) onClose(); }}
                 onConfirm={() => void confirm()}
             >
-                <p className={styles.lead}>Tu cita del {when} quedará cancelada y el horario se liberará.</p>
+                <p className={styles.lead}>{t("cancelBody", { when })}</p>
             </ConfirmDialog>
         </FocusTrapProvider>
     );
@@ -372,6 +388,7 @@ interface CancelRequestDialogProps {
 }
 
 function CancelRequestDialog({ request, timezone, onClose, onCancelled, onGone, onSessionLost }: CancelRequestDialogProps) {
+    const t = useTranslations("PublicBooking.portal");
     const { cancelRequest, loading, error } = useCancelRequest();
     const when = fmtLongDayTime(request.startUtc, timezone);
 
@@ -391,24 +408,25 @@ function CancelRequestDialog({ request, timezone, onClose, onCancelled, onGone, 
         <FocusTrapProvider>
             <ConfirmDialog
                 icon={CalendarX}
-                title="¿Cancelar esta solicitud?"
-                cancelLabel="Volver"
-                confirmLabel="Sí, cancelar solicitud"
-                loadingLabel="Cancelando…"
+                title={t("cancelRequestTitle")}
+                cancelLabel={t("goBack")}
+                confirmLabel={t("confirmCancelRequest")}
+                loadingLabel={t("cancelling")}
                 loading={loading}
                 error={error}
                 onClose={() => { if (!loading) onClose(); }}
                 onConfirm={() => void confirm()}
             >
-                <p className={styles.lead}>Tu solicitud para el {when} quedará cancelada y el horario se liberará.</p>
+                <p className={styles.lead}>{t("cancelRequestBody", { when })}</p>
             </ConfirmDialog>
         </FocusTrapProvider>
     );
 }
 
 function CardSkeleton() {
+    const t = useTranslations("PublicBooking");
     return (
-        <section className={`dash-card ${styles.card}`} aria-busy="true" aria-label="Cargando">
+        <section className={`dash-card ${styles.card}`} aria-busy="true" aria-label={t("loading")}>
             <div className="skeleton-bar" style={{ width: "40%", height: 24 }} />
             <div className="skeleton-bar" style={{ width: "90%" }} />
             <div className="skeleton-bar" style={{ width: "100%", height: 44 }} />

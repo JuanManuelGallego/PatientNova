@@ -2260,5 +2260,210 @@
     "lastUpdated": "Última actualización: {date}",
     "login": "Iniciar sesión",
     "translationNotice": "Esta es una traducción de la versión en español, que es la que rige."
+  },
+  "PublicBooking": {
+    "metadata": {
+      "book": "Reservar cita | Patient Nova",
+      "providerTitle": "{name} | Reservar cita",
+      "providerRoleTitle": "{name} · {role} | Reservar cita",
+      "description": "Reserva en línea tu cita con {name}.",
+      "roleDescription": "Reserva en línea tu cita con {name}, {role}.",
+      "confirm": "Confirmar cita | Patient Nova",
+      "appointments": "Mis citas | Patient Nova"
+    },
+    "footer": {
+      "by": "Agenda en línea por <b>Patient Nova</b>",
+      "nav": "Legal y soporte",
+      "privacy": "Política de privacidad",
+      "patientTerms": "Condiciones del portal",
+      "terms": "Términos para profesionales",
+      "support": "Soporte",
+      "dataNote": "Tus datos personales se protegen y se tratan según la Ley 1581 de 2012."
+    },
+    "progress": {
+      "label": "Paso {current} de {total} · {step}",
+      "aria": "Progreso de la reserva"
+    },
+    "steps": {
+      "need": "Tu cita",
+      "time": "Horario",
+      "details": "Tus datos"
+    },
+    "back": "Atrás",
+    "loading": "Cargando",
+    "retry": "Reintentar",
+    "viewAppointments": "Ver mis citas",
+    "myAppointments": "Mis citas",
+    "videoCall": "Videollamada",
+    "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+    "meetingPending": "Te enviaremos el enlace de la videollamada.",
+    "approvalFollowUp": "Te avisaremos cuando tu cita quede confirmada.",
+    "unavailable": {
+      "title": "Esta página de reservas no está disponible",
+      "body": "Verifica el enlace o contacta directamente al profesional."
+    },
+    "paused": {
+      "title": "Las reservas en línea están en pausa",
+      "body": "Por ahora no es posible reservar nuevas citas en línea.",
+      "bodySelfServe": "Por ahora no es posible reservar nuevas citas en línea. Si ya tienes una cita, puedes verla o cancelarla."
+    },
+    "flow": {
+      "backToBooking": "Volver a la reserva",
+      "bookOne": "Reservar una cita",
+      "requestOne": "Solicitar una cita",
+      "seeTimes": "Ver horarios",
+      "whenTitle": "¿Cuándo te queda bien?",
+      "continue": "Continuar",
+      "approvalNotice": "{name} confirma cada cita antes de reservarla. Eliges un horario, lo guardamos para ti y te avisamos cuando la confirme."
+    },
+    "need": {
+      "titleChoice": "¿Qué necesitas?",
+      "titleSingle": "Tu cita",
+      "type": "Tipo de cita",
+      "placeChoice": "¿Dónde prefieres atenderte?",
+      "place": "Lugar de atención",
+      "placeGroup": "Lugar"
+    },
+    "slots": {
+      "none": "No hay horarios disponibles por ahora.",
+      "searchLater": "Buscar más adelante",
+      "pickDay": "Elige un día",
+      "seeCalendar": "Ver calendario",
+      "openDays": "Días disponibles",
+      "moreDates": "Ver más fechas",
+      "morning": "Mañana",
+      "afternoon": "Tarde",
+      "calendar": "Calendario de horarios",
+      "loadingTimes": "Cargando horarios",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "closedDay": "{day}, sin horarios"
+    },
+    "details": {
+      "title": "Último paso",
+      "sending": "Enviando…",
+      "booking": "Reservando…",
+      "sendRequest": "Enviar solicitud",
+      "book": "Reservar cita",
+      "approvalLead": "Te enviaremos un enlace para confirmar tu solicitud; después, {name} la revisará y te avisaremos.",
+      "lead": "Te enviaremos un enlace para confirmar tu cita.",
+      "name": "Nombre",
+      "nameError": "Escribe tu nombre.",
+      "lastName": "Apellidos",
+      "lastNameError": "Escribe tus apellidos.",
+      "consentError": "Acepta las condiciones para continuar, o contacta directamente a la clínica.",
+      "captcha": "Comprobando que eres una persona…"
+    },
+    "policy": {
+      "cancelOnly": "Puedes cancelarla desde Mis citas en cualquier momento antes de la cita.",
+      "noReschedule": "Puedes cancelarla desde Mis citas en cualquier momento antes de la cita. No se puede reprogramar en línea.",
+      "reschedule": "Puedes cancelarla desde Mis citas en cualquier momento antes de la cita y reprogramarla hasta {times, plural, one {# vez} other {# veces}}.",
+      "rescheduleNotice": "Puedes cancelarla desde Mis citas en cualquier momento antes de la cita y reprogramarla hasta {times, plural, one {# vez} other {# veces}}, con al menos {hours, plural, one {# hora} other {# horas}} de anticipación."
+    },
+    "contact": {
+      "channelLabel": "Recibir el enlace de confirmación por",
+      "email": "Correo",
+      "whatsapp": "WhatsApp",
+      "emailLabel": "Correo electrónico",
+      "emailError": "Escribe un correo válido.",
+      "whatsappLabel": "Número de WhatsApp",
+      "whatsappExample": "Por ejemplo: 300 123 4567.",
+      "phoneError": "Revisa el número, por ejemplo 300 123 4567."
+    },
+    "consent": {
+      "seeDetails": "Ver detalles"
+    },
+    "result": {
+      "checkEmail": "Revisa tu correo",
+      "checkWhatsapp": "Revisa tu WhatsApp",
+      "instructions": "Confirma tu {kind, select, request {solicitud} other {cita}} con el enlace que enviamos a <b>{contact}</b> en los próximos 15 minutos.",
+      "spam": "¿No lo ves? Revisa tu carpeta de spam.",
+      "correct": "¿Te equivocaste? Corregir"
+    },
+    "providerContact": {
+      "lead": "Para cancelar o cambiar tu cita, comunícate directamente con {name}",
+      "call": "Llamar al {phone}",
+      "writeWhatsapp": "Escribir por WhatsApp"
+    },
+    "profile": {
+      "about": "Acerca de",
+      "where": "Dónde atiende",
+      "map": "Ver en el mapa",
+      "readMore": "Leer más",
+      "readLess": "Leer menos",
+      "contact": "Contacto",
+      "call": "Llamar",
+      "seeProfile": "Ver perfil",
+      "sheetTitle": "Perfil de {name}"
+    },
+    "confirmation": {
+      "loadError": "No pudimos cargar tu cita. Inténtalo de nuevo.",
+      "confirmRequest": "Confirma tu solicitud",
+      "confirmAppointment": "Confirma tu cita",
+      "confirming": "Confirmando…",
+      "confirm": "Confirmar mi cita",
+      "confirmed": "Tu cita está confirmada",
+      "addToCalendar": "Agregar al calendario",
+      "requested": "Solicitud enviada",
+      "requestedLead": "{name} te avisará cuando la confirme.",
+      "expired": "El enlace venció",
+      "expiredLead": "Este enlace venció y el horario quedó libre.",
+      "bookAgain": "Reservar de nuevo",
+      "unavailable": "No pudimos confirmar tu cita",
+      "unavailableLead": "No pudimos confirmar tu cita en línea. Comunícate directamente con {name}."
+    },
+    "calendarFile": {
+      "summary": "Cita con {name}",
+      "name": "cita-{day}.ics"
+    },
+    "portal": {
+      "availableTimes": "Horarios disponibles",
+      "paused": "Las reservas en línea están en pausa por ahora.",
+      "logoutError": "No pudimos cerrar la sesión. {error}",
+      "signedInAs": "Sesión iniciada como <b>{contact}</b>",
+      "loggingOut": "Cerrando…",
+      "logout": "Cerrar sesión",
+      "rescheduled": "Tu cita quedó reprogramada. Te enviamos la confirmación.",
+      "loadingAppointments": "Cargando citas",
+      "none": "No tienes citas próximas.",
+      "upcoming": "Próximas citas",
+      "pending": "Solicitudes pendientes",
+      "reschedule": "Reprogramar",
+      "calendar": "Calendario",
+      "cancelAppointment": "Cancelar cita",
+      "cancelRequest": "Cancelar solicitud",
+      "requestCancelled": "Tu solicitud quedó cancelada y el horario se liberó.",
+      "appointmentCancelled": "Tu cita quedó cancelada. Te enviamos la confirmación.",
+      "goBack": "Volver",
+      "cancelling": "Cancelando…",
+      "cancelTitle": "¿Cancelar esta cita?",
+      "confirmCancel": "Sí, cancelar cita",
+      "cancelBody": "Tu cita del {when} quedará cancelada y el horario se liberará.",
+      "cancelRequestTitle": "¿Cancelar esta solicitud?",
+      "confirmCancelRequest": "Sí, cancelar solicitud",
+      "cancelRequestBody": "Tu solicitud para el {when} quedará cancelada y el horario se liberará.",
+      "next": "Tu próxima cita",
+      "status": {
+        "SCHEDULED": "Programada",
+        "CONFIRMED": "Confirmada",
+        "COMPLETED": "Completada",
+        "CANCELLED": "Cancelada",
+        "NO_SHOW": "No asistió",
+        "PENDING": "Pendiente"
+      },
+      "join": "Unirse a la videollamada",
+      "directions": "Cómo llegar",
+      "heldUntil": "Guardamos este horario para ti hasta el {when}.",
+      "consentTitle": "Antes de continuar",
+      "saving": "Guardando…",
+      "continue": "Continuar",
+      "rescheduleTitle": "Reprogramar cita",
+      "before": "Antes",
+      "now": "Ahora",
+      "chooseTime": "Elige un horario",
+      "rescheduling": "Reprogramando…",
+      "confirmReschedule": "Confirmar nuevo horario",
+      "backToAppointments": "Volver a mis citas"
+    }
   }
 }

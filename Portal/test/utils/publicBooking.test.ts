@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
+import es from "@/messages/es.json";
+import type { ReschedulePolicy } from "@/src/types/PublicBooking";
 import {
-    addCalendarDays, addMonths, calendarDaysBetween, fmtMonth, fmtShortDayTime, lastBookableDateIn, lastDayOfMonth, mergeSlots, monthGrid, monthOf, slotQueryRange, slotWindow, fmtBookingPolicy, fmtCop, fmtDayParts, fmtLongDay, fmtPhone, groupSlotsByDay,
+    addCalendarDays, addMonths, calendarDaysBetween, fmtMonth, fmtShortDayTime, lastBookableDateIn, lastDayOfMonth, mergeSlots, monthGrid, monthOf, slotQueryRange, slotWindow, fmtBookingPolicy as fmtPolicy, fmtCop, fmtDayParts, fmtLongDay, fmtPhone, groupSlotsByDay,
     isE164, localDayOf, mapUrl, normalizePhone, whatsappUrl,
 } from "@/src/utils/publicBooking";
 
@@ -9,6 +12,8 @@ const starts = (slots: { startUtc: string }[]) => slots.map((s) => s.startUtc);
 
 describe("fmtBookingPolicy", () => {
     const CANCEL = "Puedes cancelarla desde Mis citas en cualquier momento antes de la cita";
+    const t = createTranslator({ locale: "es", messages: es, namespace: "PublicBooking.policy" });
+    const fmtBookingPolicy = (policy: ReschedulePolicy | null) => fmtPolicy(policy, t);
 
     it("only mentions cancelling when rescheduling is not offered online", () => {
         expect(fmtBookingPolicy(null)).toBe(`${CANCEL}.`);

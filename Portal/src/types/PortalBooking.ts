@@ -1,3 +1,5 @@
+import type { Language } from "@/src/i18n/languages";
+
 export type BookingContactChoice = { channel: "EMAIL"; email: string } | { channel: "WHATSAPP"; phone: string };
 
 export interface StartBookingRequest {
@@ -6,6 +8,8 @@ export interface StartBookingRequest {
     startUtc: string;
     patientTimezone: string;
     consentAccepted: true;
+    /** The language the consent was shown in. */
+    language: Language;
     captchaToken: string;
     patient: { name: string; lastName: string };
     contact: BookingContactChoice;
@@ -34,6 +38,7 @@ export interface BookingConfirmationView {
     holdExpiresAt: string;
     approvalRequired: boolean;
     providerContact: { phone: string | null; whatsapp: string | null };
+    language: Language;
 }
 
 export interface PortalAppointment {

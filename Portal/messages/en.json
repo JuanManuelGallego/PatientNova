@@ -2260,5 +2260,210 @@
     "lastUpdated": "Last updated: {date}",
     "login": "Sign in",
     "translationNotice": "This is a translation of the Spanish version, which is the one that governs."
+  },
+  "PublicBooking": {
+    "metadata": {
+      "book": "Book an appointment | Patient Nova",
+      "providerTitle": "{name} | Book an appointment",
+      "providerRoleTitle": "{name} · {role} | Book an appointment",
+      "description": "Book your appointment with {name} online.",
+      "roleDescription": "Book your appointment with {name}, {role}, online.",
+      "confirm": "Confirm appointment | Patient Nova",
+      "appointments": "My appointments | Patient Nova"
+    },
+    "footer": {
+      "by": "Online booking by <b>Patient Nova</b>",
+      "nav": "Legal and support",
+      "privacy": "Privacy policy",
+      "patientTerms": "Portal terms",
+      "terms": "Terms for professionals",
+      "support": "Support",
+      "dataNote": "Your personal data is protected and processed under Colombian Law 1581 of 2012."
+    },
+    "progress": {
+      "label": "Step {current} of {total} · {step}",
+      "aria": "Booking progress"
+    },
+    "steps": {
+      "need": "Your appointment",
+      "time": "Time",
+      "details": "Your details"
+    },
+    "back": "Back",
+    "loading": "Loading",
+    "retry": "Try again",
+    "viewAppointments": "View my appointments",
+    "myAppointments": "My appointments",
+    "videoCall": "Video call",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "meetingPending": "We will send you the video call link.",
+    "approvalFollowUp": "We will let you know once your appointment is confirmed.",
+    "unavailable": {
+      "title": "This booking page is not available",
+      "body": "Check the link or contact the professional directly."
+    },
+    "paused": {
+      "title": "Online booking is paused",
+      "body": "New appointments cannot be booked online for now.",
+      "bodySelfServe": "New appointments cannot be booked online for now. If you already have an appointment, you can view or cancel it."
+    },
+    "flow": {
+      "backToBooking": "Back to booking",
+      "bookOne": "Book an appointment",
+      "requestOne": "Request an appointment",
+      "seeTimes": "See times",
+      "whenTitle": "When suits you?",
+      "continue": "Continue",
+      "approvalNotice": "{name} confirms each appointment before booking it. You choose a time, we hold it for you and let you know once it is confirmed."
+    },
+    "need": {
+      "titleChoice": "What do you need?",
+      "titleSingle": "Your appointment",
+      "type": "Appointment type",
+      "placeChoice": "Where would you like to be seen?",
+      "place": "Location",
+      "placeGroup": "Location"
+    },
+    "slots": {
+      "none": "No times are available for now.",
+      "searchLater": "Search further ahead",
+      "pickDay": "Choose a day",
+      "seeCalendar": "See calendar",
+      "openDays": "Available days",
+      "moreDates": "See more dates",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "calendar": "Calendar of times",
+      "loadingTimes": "Loading times",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "closedDay": "{day}, no times"
+    },
+    "details": {
+      "title": "Last step",
+      "sending": "Sending…",
+      "booking": "Booking…",
+      "sendRequest": "Send request",
+      "book": "Book appointment",
+      "approvalLead": "We will send you a link to confirm your request; then {name} will review it and we will let you know.",
+      "lead": "We will send you a link to confirm your appointment.",
+      "name": "First name",
+      "nameError": "Enter your first name.",
+      "lastName": "Last name",
+      "lastNameError": "Enter your last name.",
+      "consentError": "Accept the terms to continue, or contact the practice directly.",
+      "captcha": "Checking that you are a person…"
+    },
+    "policy": {
+      "cancelOnly": "You can cancel it from My appointments at any time before the appointment.",
+      "noReschedule": "You can cancel it from My appointments at any time before the appointment. It cannot be rescheduled online.",
+      "reschedule": "You can cancel it from My appointments at any time before the appointment and reschedule it up to {times, plural, one {# time} other {# times}}.",
+      "rescheduleNotice": "You can cancel it from My appointments at any time before the appointment and reschedule it up to {times, plural, one {# time} other {# times}}, at least {hours, plural, one {# hour} other {# hours}} in advance."
+    },
+    "contact": {
+      "channelLabel": "Receive the confirmation link by",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "emailLabel": "Email address",
+      "emailError": "Enter a valid email address.",
+      "whatsappLabel": "WhatsApp number",
+      "whatsappExample": "For example: 202 555 0123.",
+      "phoneError": "Check the number, for example 202 555 0123."
+    },
+    "consent": {
+      "seeDetails": "See details"
+    },
+    "result": {
+      "checkEmail": "Check your email",
+      "checkWhatsapp": "Check your WhatsApp",
+      "instructions": "Confirm your {kind, select, request {request} other {appointment}} with the link we sent to <b>{contact}</b> within the next 15 minutes.",
+      "spam": "Can't see it? Check your spam folder.",
+      "correct": "Made a mistake? Correct it"
+    },
+    "providerContact": {
+      "lead": "To cancel or change your appointment, contact {name} directly",
+      "call": "Call {phone}",
+      "writeWhatsapp": "Message on WhatsApp"
+    },
+    "profile": {
+      "about": "About",
+      "where": "Where they see patients",
+      "map": "See on the map",
+      "readMore": "Read more",
+      "readLess": "Read less",
+      "contact": "Contact",
+      "call": "Call",
+      "seeProfile": "See profile",
+      "sheetTitle": "Profile of {name}"
+    },
+    "confirmation": {
+      "loadError": "We could not load your appointment. Please try again.",
+      "confirmRequest": "Confirm your request",
+      "confirmAppointment": "Confirm your appointment",
+      "confirming": "Confirming…",
+      "confirm": "Confirm my appointment",
+      "confirmed": "Your appointment is confirmed",
+      "addToCalendar": "Add to calendar",
+      "requested": "Request sent",
+      "requestedLead": "{name} will let you know once it is confirmed.",
+      "expired": "The link has expired",
+      "expiredLead": "This link has expired and the time is free again.",
+      "bookAgain": "Book again",
+      "unavailable": "We could not confirm your appointment",
+      "unavailableLead": "We could not confirm your appointment online. Please contact {name} directly."
+    },
+    "calendarFile": {
+      "summary": "Appointment with {name}",
+      "name": "appointment-{day}.ics"
+    },
+    "portal": {
+      "availableTimes": "Available times",
+      "paused": "Online booking is paused for now.",
+      "logoutError": "We could not sign you out. {error}",
+      "signedInAs": "Signed in as <b>{contact}</b>",
+      "loggingOut": "Signing out…",
+      "logout": "Sign out",
+      "rescheduled": "Your appointment has been rescheduled. We sent you the confirmation.",
+      "loadingAppointments": "Loading appointments",
+      "none": "You have no upcoming appointments.",
+      "upcoming": "Upcoming appointments",
+      "pending": "Pending requests",
+      "reschedule": "Reschedule",
+      "calendar": "Calendar",
+      "cancelAppointment": "Cancel appointment",
+      "cancelRequest": "Cancel request",
+      "requestCancelled": "Your request has been cancelled and the time released.",
+      "appointmentCancelled": "Your appointment has been cancelled. We sent you the confirmation.",
+      "goBack": "Go back",
+      "cancelling": "Cancelling…",
+      "cancelTitle": "Cancel this appointment?",
+      "confirmCancel": "Yes, cancel appointment",
+      "cancelBody": "Your appointment on {when} will be cancelled and the time released.",
+      "cancelRequestTitle": "Cancel this request?",
+      "confirmCancelRequest": "Yes, cancel request",
+      "cancelRequestBody": "Your request for {when} will be cancelled and the time released.",
+      "next": "Your next appointment",
+      "status": {
+        "SCHEDULED": "Scheduled",
+        "CONFIRMED": "Confirmed",
+        "COMPLETED": "Completed",
+        "CANCELLED": "Cancelled",
+        "NO_SHOW": "No-show",
+        "PENDING": "Pending"
+      },
+      "join": "Join the video call",
+      "directions": "Get directions",
+      "heldUntil": "We are holding this time for you until {when}.",
+      "consentTitle": "Before you continue",
+      "saving": "Saving…",
+      "continue": "Continue",
+      "rescheduleTitle": "Reschedule appointment",
+      "before": "Before",
+      "now": "Now",
+      "chooseTime": "Choose a time",
+      "rescheduling": "Rescheduling…",
+      "confirmReschedule": "Confirm new time",
+      "backToAppointments": "Back to my appointments"
+    }
   }
 }

@@ -232,7 +232,7 @@ export const bookingRequestReviewService = {
         tx,
         { patientId, userId },
         request.policyVersion,
-        { ipAddress: request.consentIp ?? undefined, userAgent: request.consentUserAgent ?? undefined },
+        { ipAddress: request.consentIp ?? undefined, userAgent: request.consentUserAgent ?? undefined, language: request.consentLanguage },
         request.consentAcceptedAt,
       );
 

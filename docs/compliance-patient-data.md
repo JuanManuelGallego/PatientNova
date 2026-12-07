@@ -117,9 +117,11 @@ read everything; the keys must never be stored with the backups.
   "Revocation procedure" below).
 - Partial unique index `(patientId, kind, policyVersion) WHERE revokedAt IS NULL` makes
   `ensureCurrentConsent` idempotent.
-- `policyVersion` identifies the published package (`2026-11-30` for the current text), archived in
+- `policyVersion` identifies the published package (`2026-12-07` for the current text), archived in
   `docs/legal/versions/`. Changing the policy, the notice or the checkbox requires bumping it, archiving the
   text and re-asking consent at the patient's next booking.
+- `language` is the language the booking page showed the text in (the provider's), one of the texts of
+  that version's folder; rows before `2026-12-07` are `es`.
 - Approval-mode requests carry the same evidence on `BookingRequest` and copy it to `PatientConsent`
   on approval, preserving the original acceptance time.
 - **Existing patients** (0.21) have no record: they accept at first portal use, before any data

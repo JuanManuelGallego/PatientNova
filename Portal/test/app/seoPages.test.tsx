@@ -67,7 +67,7 @@ describe("marketing layout", () => {
 function provider(overrides: Partial<PublicProvider> = {}): PublicProvider {
   return {
     displayName: "Ana Pérez", jobTitle: "Psicóloga", specialty: "Psicología clínica", bio: null,
-    phone: null, whatsapp: null, legal: null, hasAvatar: false, hasLogo: false, timezone: "America/Bogota",
+    phone: null, whatsapp: null, legal: null, hasAvatar: false, hasLogo: false, timezone: "America/Bogota", language: "es",
     bookingOpen: true, indexable: true, approvalRequired: false, selfServe: false, whatsappConfirmation: true,
     reschedulePolicy: null, lastBookableDate: "2026-12-31", types: [], locations: [],
     ...overrides,
@@ -112,6 +112,14 @@ describe("booking page metadata", () => {
     expect(String((await meta("dra-ana")).description).length).toBeLessThanOrEqual(155);
     answer(provider({ bio: null, specialty: null }));
     expect((await meta("dra-ana")).description).toBe("Reserva en línea tu cita con Ana Pérez, Psicóloga.");
+  });
+
+  it("is written in the provider's language", async () => {
+    answer(provider({ language: "fr", bio: null }));
+    const m = await meta("dra-ana");
+    expect(m.title).toBe("Ana Pérez · Psicología clínica | Prendre rendez-vous");
+    expect(m.description).toBe("Prenez rendez-vous en ligne avec Ana Pérez, Psicología clínica.");
+    expect(m.openGraph).toMatchObject({ locale: "fr_CA" });
   });
 
   it("reads the profile through the cached server fetch", async () => {

@@ -28,6 +28,7 @@ import {
   PortalReminderTiming,
   RecordSource,
 } from '../../../generated/prisma/enums.js';
+import type { Language } from '../../../src/i18n/languages.js';
 import { bookingRequestService } from '../../../src/booking-requests/booking-request.service.js';
 import { deliverBookingRequestNotification } from '../../../src/booking-requests/booking-request-notifications.js';
 import { PRIVACY_POLICY_VERSION } from '../../../src/portal/privacy-policy.js';
@@ -65,7 +66,9 @@ async function provider(): Promise<Provider> {
 
 const bearer = (p: { id: string; email: string; role: string }) => ({ Authorization: `Bearer ${createTestToken(p)}` });
 
-async function seedRequest(p: LiveProvider, opts: { start?: string | undefined; email?: string | undefined; now?: Date | undefined; kind?: BookingRequestKind | undefined } = {}) {
+async function seedRequest(p: LiveProvider, opts: {
+  start?: string | undefined; email?: string | undefined; now?: Date | undefined; kind?: BookingRequestKind | undefined; consentLanguage?: Language;
+} = {}) {
   const start = new Date(opts.start ?? (await slotStarts(p))[ 0 ]!);
   const now = opts.now ?? new Date();
   return prisma.$transaction(async (tx) => (await createPendingRequestWithin(tx, p.id, {
@@ -82,6 +85,7 @@ async function seedRequest(p: LiveProvider, opts: { start?: string | undefined; 
     consentAcceptedAt: new Date(now.getTime() - 5 * 60_000),
     consentIp: '203.0.113.9',
     consentUserAgent: 'test-agent',
+    ...(opts.consentLanguage && { consentLanguage: opts.consentLanguage }),
   }, now)).request);
 }
 
@@ -195,7 +199,7 @@ describe('POST /v1/booking-requests/:id/approve', () => {
 
   it('creates patient, consent (original time) and appointment atomically, then confirms the patient', async () => {
     const p = await provider();
-    const req = await seedRequest(p);
+    const req = await seedRequest(p, { consentLanguage: 'fr' });
 
     const res = await approve(p, req.id);
 
@@ -208,7 +212,7 @@ describe('POST /v1/booking-requests/:id/approve', () => {
     const patient = await prisma.patient.findUniqueOrThrow({ where: { id: stored.patientId! } });
     expect(patient).toMatchObject({ email: req.email, name: 'Lucia', lastName: 'Rojas', whatsappNumber: null, source: RecordSource.PORTAL });
     const consent = await prisma.patientConsent.findFirstOrThrow({ where: { patientId: patient.id } });
-    expect(consent).toMatchObject({ kind: ConsentKind.DATA_PROCESSING, ipAddress: '203.0.113.9', userAgent: 'test-agent' });
+    expect(consent).toMatchObject({ kind: ConsentKind.DATA_PROCESSING, ipAddress: '203.0.113.9', userAgent: 'test-agent', language: 'fr' });
     expect(consent.acceptedAt.getTime()).toBe(req.consentAcceptedAt.getTime());
 
     const appt = await prisma.appointment.findUniqueOrThrow({ where: { id: stored.appointmentId! }, include: { reminder: true } });

@@ -1,3 +1,5 @@
+import type { Language } from "@/src/i18n/languages";
+
 export type LoginChannel = "EMAIL" | "WHATSAPP";
 
 export interface PublicProvider {
@@ -11,6 +13,8 @@ export interface PublicProvider {
     hasAvatar: boolean;
     hasLogo: boolean;
     timezone: string;
+    /** The provider's: booking pages are shown in it. */
+    language: Language;
     bookingOpen: boolean;
     indexable: boolean;
     approvalRequired: boolean;

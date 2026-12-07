@@ -3,6 +3,7 @@ import type { confirmationViewSelect } from '../booking-requests/booking-request
 import type { Prisma } from '../../generated/prisma/client.js';
 import { providerDisplayName } from '../public-booking/public-booking.service.js';
 import { ONE_MINUTE_MS } from '../utils/config/constants.js';
+import type { Language } from '../i18n/languages.js';
 import { providerContactOf, type ProviderContact } from './patient-notices.js';
 
 export interface BookingPendingDto {
@@ -44,6 +45,8 @@ export interface BookingConfirmationView {
   holdExpiresAt: string;
   approvalRequired: boolean;
   providerContact: ProviderContact;
+  /** The provider's: the page is shown in it. */
+  language: Language;
 }
 
 type ConfirmationRow = Prisma.BookingRequestGetPayload<{ select: typeof confirmationViewSelect }>;
@@ -99,5 +102,6 @@ export function toBookingConfirmationView(row: ConfirmationRow, now: Date): Book
     holdExpiresAt: row.holdExpiresAt.toISOString(),
     approvalRequired: state === 'requested' || (state !== 'confirmed' && user.bookingApprovalMode === BookingApprovalMode.REQUIRE_APPROVAL),
     providerContact: providerContactOf(user),
+    language: user.language,
   };
 }

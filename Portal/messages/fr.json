@@ -2260,5 +2260,210 @@
     "lastUpdated": "Dernière mise à jour : {date}",
     "login": "Se connecter",
     "translationNotice": "Ceci est une traduction de la version espagnole, qui est celle qui fait foi."
+  },
+  "PublicBooking": {
+    "metadata": {
+      "book": "Prendre rendez-vous | Patient Nova",
+      "providerTitle": "{name} | Prendre rendez-vous",
+      "providerRoleTitle": "{name} · {role} | Prendre rendez-vous",
+      "description": "Prenez rendez-vous en ligne avec {name}.",
+      "roleDescription": "Prenez rendez-vous en ligne avec {name}, {role}.",
+      "confirm": "Confirmer le rendez-vous | Patient Nova",
+      "appointments": "Mes rendez-vous | Patient Nova"
+    },
+    "footer": {
+      "by": "Prise de rendez-vous en ligne par <b>Patient Nova</b>",
+      "nav": "Mentions légales et soutien",
+      "privacy": "Politique de confidentialité",
+      "patientTerms": "Conditions du portail",
+      "terms": "Conditions pour les professionnels",
+      "support": "Soutien",
+      "dataNote": "Vos renseignements personnels sont protégés et traités selon la loi colombienne 1581 de 2012."
+    },
+    "progress": {
+      "label": "Étape {current} sur {total} · {step}",
+      "aria": "Progression de la réservation"
+    },
+    "steps": {
+      "need": "Votre rendez-vous",
+      "time": "Horaire",
+      "details": "Vos coordonnées"
+    },
+    "back": "Retour",
+    "loading": "Chargement",
+    "retry": "Réessayer",
+    "viewAppointments": "Voir mes rendez-vous",
+    "myAppointments": "Mes rendez-vous",
+    "videoCall": "Vidéoconférence",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "meetingPending": "Nous vous enverrons le lien de la vidéoconférence.",
+    "approvalFollowUp": "Nous vous aviserons dès que votre rendez-vous sera confirmé.",
+    "unavailable": {
+      "title": "Cette page de réservation n’est pas disponible",
+      "body": "Vérifiez le lien ou communiquez directement avec le professionnel."
+    },
+    "paused": {
+      "title": "La réservation en ligne est suspendue",
+      "body": "Il n’est pas possible de réserver de nouveaux rendez-vous en ligne pour le moment.",
+      "bodySelfServe": "Il n’est pas possible de réserver de nouveaux rendez-vous en ligne pour le moment. Si vous avez déjà un rendez-vous, vous pouvez le consulter ou l’annuler."
+    },
+    "flow": {
+      "backToBooking": "Retour à la réservation",
+      "bookOne": "Prendre rendez-vous",
+      "requestOne": "Demander un rendez-vous",
+      "seeTimes": "Voir les horaires",
+      "whenTitle": "Quel moment vous convient?",
+      "continue": "Continuer",
+      "approvalNotice": "{name} confirme chaque rendez-vous avant de le réserver. Vous choisissez un horaire, nous le gardons pour vous et vous avisons dès qu’il est confirmé."
+    },
+    "need": {
+      "titleChoice": "De quoi avez-vous besoin?",
+      "titleSingle": "Votre rendez-vous",
+      "type": "Type de rendez-vous",
+      "placeChoice": "Où préférez-vous être reçu?",
+      "place": "Lieu de consultation",
+      "placeGroup": "Lieu"
+    },
+    "slots": {
+      "none": "Aucun horaire n’est disponible pour le moment.",
+      "searchLater": "Chercher plus loin",
+      "pickDay": "Choisissez un jour",
+      "seeCalendar": "Voir le calendrier",
+      "openDays": "Jours disponibles",
+      "moreDates": "Voir plus de dates",
+      "morning": "Matin",
+      "afternoon": "Après-midi",
+      "calendar": "Calendrier des horaires",
+      "loadingTimes": "Chargement des horaires",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "closedDay": "{day}, aucun horaire"
+    },
+    "details": {
+      "title": "Dernière étape",
+      "sending": "Envoi…",
+      "booking": "Réservation…",
+      "sendRequest": "Envoyer la demande",
+      "book": "Réserver le rendez-vous",
+      "approvalLead": "Nous vous enverrons un lien pour confirmer votre demande; ensuite, {name} l’examinera et nous vous aviserons.",
+      "lead": "Nous vous enverrons un lien pour confirmer votre rendez-vous.",
+      "name": "Prénom",
+      "nameError": "Entrez votre prénom.",
+      "lastName": "Nom",
+      "lastNameError": "Entrez votre nom.",
+      "consentError": "Acceptez les conditions pour continuer, ou communiquez directement avec la clinique.",
+      "captcha": "Vérification que vous êtes une personne…"
+    },
+    "policy": {
+      "cancelOnly": "Vous pouvez l’annuler depuis Mes rendez-vous à tout moment avant le rendez-vous.",
+      "noReschedule": "Vous pouvez l’annuler depuis Mes rendez-vous à tout moment avant le rendez-vous. Il ne peut pas être déplacé en ligne.",
+      "reschedule": "Vous pouvez l’annuler depuis Mes rendez-vous à tout moment avant le rendez-vous et le déplacer jusqu’à {times, plural, one {# fois} other {# fois}}.",
+      "rescheduleNotice": "Vous pouvez l’annuler depuis Mes rendez-vous à tout moment avant le rendez-vous et le déplacer jusqu’à {times, plural, one {# fois} other {# fois}}, au moins {hours, plural, one {# heure} other {# heures}} à l’avance."
+    },
+    "contact": {
+      "channelLabel": "Recevoir le lien de confirmation par",
+      "email": "Courriel",
+      "whatsapp": "WhatsApp",
+      "emailLabel": "Adresse courriel",
+      "emailError": "Entrez une adresse courriel valide.",
+      "whatsappLabel": "Numéro WhatsApp",
+      "whatsappExample": "Par exemple : 514 555 0123.",
+      "phoneError": "Vérifiez le numéro, par exemple 514 555 0123."
+    },
+    "consent": {
+      "seeDetails": "Voir les détails"
+    },
+    "result": {
+      "checkEmail": "Consultez vos courriels",
+      "checkWhatsapp": "Consultez WhatsApp",
+      "instructions": "Confirmez votre {kind, select, request {demande} other {rendez-vous}} avec le lien envoyé à <b>{contact}</b> dans les 15 prochaines minutes.",
+      "spam": "Vous ne le voyez pas? Vérifiez votre dossier de courrier indésirable.",
+      "correct": "Une erreur? Corriger"
+    },
+    "providerContact": {
+      "lead": "Pour annuler ou modifier votre rendez-vous, communiquez directement avec {name}",
+      "call": "Appeler le {phone}",
+      "writeWhatsapp": "Écrire sur WhatsApp"
+    },
+    "profile": {
+      "about": "À propos",
+      "where": "Lieux de consultation",
+      "map": "Voir sur la carte",
+      "readMore": "Lire la suite",
+      "readLess": "Réduire",
+      "contact": "Contact",
+      "call": "Appeler",
+      "seeProfile": "Voir le profil",
+      "sheetTitle": "Profil de {name}"
+    },
+    "confirmation": {
+      "loadError": "Nous n’avons pas pu charger votre rendez-vous. Réessayez.",
+      "confirmRequest": "Confirmez votre demande",
+      "confirmAppointment": "Confirmez votre rendez-vous",
+      "confirming": "Confirmation…",
+      "confirm": "Confirmer mon rendez-vous",
+      "confirmed": "Votre rendez-vous est confirmé",
+      "addToCalendar": "Ajouter au calendrier",
+      "requested": "Demande envoyée",
+      "requestedLead": "{name} vous avisera dès qu’il sera confirmé.",
+      "expired": "Le lien a expiré",
+      "expiredLead": "Ce lien a expiré et l’horaire a été libéré.",
+      "bookAgain": "Réserver de nouveau",
+      "unavailable": "Nous n’avons pas pu confirmer votre rendez-vous",
+      "unavailableLead": "Nous n’avons pas pu confirmer votre rendez-vous en ligne. Communiquez directement avec {name}."
+    },
+    "calendarFile": {
+      "summary": "Rendez-vous avec {name}",
+      "name": "rendez-vous-{day}.ics"
+    },
+    "portal": {
+      "availableTimes": "Horaires disponibles",
+      "paused": "La réservation en ligne est suspendue pour le moment.",
+      "logoutError": "Nous n’avons pas pu fermer la session. {error}",
+      "signedInAs": "Connecté en tant que <b>{contact}</b>",
+      "loggingOut": "Déconnexion…",
+      "logout": "Se déconnecter",
+      "rescheduled": "Votre rendez-vous a été déplacé. Nous vous avons envoyé la confirmation.",
+      "loadingAppointments": "Chargement des rendez-vous",
+      "none": "Vous n’avez aucun rendez-vous à venir.",
+      "upcoming": "Rendez-vous à venir",
+      "pending": "Demandes en attente",
+      "reschedule": "Déplacer",
+      "calendar": "Calendrier",
+      "cancelAppointment": "Annuler le rendez-vous",
+      "cancelRequest": "Annuler la demande",
+      "requestCancelled": "Votre demande a été annulée et l’horaire libéré.",
+      "appointmentCancelled": "Votre rendez-vous a été annulé. Nous vous avons envoyé la confirmation.",
+      "goBack": "Retour",
+      "cancelling": "Annulation…",
+      "cancelTitle": "Annuler ce rendez-vous?",
+      "confirmCancel": "Oui, annuler le rendez-vous",
+      "cancelBody": "Votre rendez-vous du {when} sera annulé et l’horaire libéré.",
+      "cancelRequestTitle": "Annuler cette demande?",
+      "confirmCancelRequest": "Oui, annuler la demande",
+      "cancelRequestBody": "Votre demande pour le {when} sera annulée et l’horaire libéré.",
+      "next": "Votre prochain rendez-vous",
+      "status": {
+        "SCHEDULED": "Prévu",
+        "CONFIRMED": "Confirmé",
+        "COMPLETED": "Terminé",
+        "CANCELLED": "Annulé",
+        "NO_SHOW": "Absent",
+        "PENDING": "En attente"
+      },
+      "join": "Rejoindre la vidéoconférence",
+      "directions": "Itinéraire",
+      "heldUntil": "Nous gardons cet horaire pour vous jusqu’au {when}.",
+      "consentTitle": "Avant de continuer",
+      "saving": "Enregistrement…",
+      "continue": "Continuer",
+      "rescheduleTitle": "Déplacer le rendez-vous",
+      "before": "Avant",
+      "now": "Maintenant",
+      "chooseTime": "Choisissez un horaire",
+      "rescheduling": "Déplacement…",
+      "confirmReschedule": "Confirmer le nouvel horaire",
+      "backToAppointments": "Retour à mes rendez-vous"
+    }
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useRescheduleAppointment } from "@/src/api/portal/usePortalBooking";
 import type { PortalAppointment } from "@/src/types/PortalBooking";
@@ -27,6 +28,7 @@ interface RescheduleFlowProps {
  * the page's state, never in the URL. Same slot rules and device zone as booking.
  */
 export function RescheduleFlow({ slug, provider, appointment, timezone, onDone, onBack, onGone, onSessionLost }: RescheduleFlowProps) {
+    const t = useTranslations("PublicBooking.portal");
     const picker = useSlotChooser(slug, provider, { rescheduleId: appointment.id }, timezone);
     const { rescheduleAppointment, loading } = useRescheduleAppointment();
     // Tied to the time it was about: choosing another time hides it.
@@ -63,15 +65,15 @@ export function RescheduleFlow({ slug, provider, appointment, timezone, onDone, 
 
     return (
         <div className={portal.reschedule}>
-            <h2 ref={heading} tabIndex={-1} className={portal.title}>Reprogramar cita</h2>
+            <h2 ref={heading} tabIndex={-1} className={portal.title}>{t("rescheduleTitle")}</h2>
             <dl className={portal.change} data-testid="reschedule-change">
                 <div>
-                    <dt>Antes</dt>
+                    <dt>{t("before")}</dt>
                     <dd>{fmtShortDayTime(appointment.startUtc, timezone)}</dd>
                 </div>
                 <div data-new>
-                    <dt>Ahora</dt>
-                    <dd>{slot ? fmtShortDayTime(slot.startUtc, timezone) : "Elige un horario"}</dd>
+                    <dt>{t("now")}</dt>
+                    <dd>{slot ? fmtShortDayTime(slot.startUtc, timezone) : t("chooseTime")}</dd>
                 </div>
             </dl>
 
@@ -79,9 +81,9 @@ export function RescheduleFlow({ slug, provider, appointment, timezone, onDone, 
 
             {slot && failure?.startUtc === slot.startUtc && <p className={`error-inline ${portal.error}`} role="alert">{failure.message}</p>}
             <button type="button" className={`btn-primary ${portal.submit}`} disabled={!slot || loading} onClick={() => void submit()}>
-                {loading ? "Reprogramando…" : "Confirmar nuevo horario"}
+                {t(loading ? "rescheduling" : "confirmReschedule")}
             </button>
-            <button type="button" className={portal.linkButton} disabled={loading} onClick={onBack}>Volver a mis citas</button>
+            <button type="button" className={portal.linkButton} disabled={loading} onClick={onBack}>{t("backToAppointments")}</button>
         </div>
     );
 }

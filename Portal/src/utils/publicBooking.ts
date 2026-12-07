@@ -7,8 +7,9 @@ import { displayLocale } from "@/src/i18n/displayLocale";
 
 export const appointmentsPath = (slug: string) => `/book/${encodeURIComponent(slug)}/appointments`;
 
-export function locationDetail(l: { isVirtual: boolean; address: string | null }): string | null {
-    return l.isVirtual ? "Videollamada" : l.address || null;
+/** The line under a place's name: its address, or `videoCall` (the page's word) for a virtual one. */
+export function locationDetail(l: { isVirtual: boolean; address: string | null }, videoCall: string): string | null {
+    return l.isVirtual ? videoCall : l.address || null;
 }
 
 export function addCalendarDays(day: string, days: number): string {
@@ -126,17 +127,11 @@ export function fmtShortDayTime(iso: string, zone: string): string {
     return `${part(day, { weekday: "short" })} ${part(day, { day: "numeric" })} ${part(day, { month: "short" })}, ${fmtTime(iso, zone)}`;
 }
 
-export const APPROVAL_FOLLOW_UP = "Te avisaremos cuando tu cita quede confirmada.";
-
-export const PENDING_MEETING_LINK_NOTE = "Te enviaremos el enlace de la videollamada.";
-
 export function normalizePhone(value: string): string {
     return value.replace(/[\s()-]/g, "");
 }
 
 export const isE164 = (value: string) => /^\+[1-9]\d{7,14}$/.test(value);
-
-export const PHONE_FORMAT_HINT = "Revisa el número, por ejemplo 300 123 4567.";
 
 export const isPhoneChannel = (channel: LoginChannel) => channel !== "EMAIL";
 
@@ -152,14 +147,14 @@ export const whatsappUrl = (phone: string) => `https://wa.me/${phone.replace(/\D
 export const mapUrl = (address: string) =>
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+type PolicyKey = "cancelOnly" | "noReschedule" | "reschedule" | "rescheduleNotice";
 
-export function fmtBookingPolicy(policy: ReschedulePolicy | null): string {
-    const cancel = "Puedes cancelarla desde Mis citas en cualquier momento antes de la cita";
-    if (!policy) return `${cancel}.`;
-    if (policy.maxReschedules === 0) return `${cancel}. No se puede reprogramar en línea.`;
-    const notice = policy.minNoticeHours > 0 ? `, con al menos ${plural(policy.minNoticeHours, "hora", "horas")} de anticipación` : "";
-    return `${cancel} y reprogramarla hasta ${plural(policy.maxReschedules, "vez", "veces")}${notice}.`;
+/** What a patient may do after booking; `t` is the `PublicBooking.policy` translator. */
+export function fmtBookingPolicy(policy: ReschedulePolicy | null, t: (key: PolicyKey, values?: Record<string, number>) => string): string {
+    if (!policy) return t("cancelOnly");
+    if (policy.maxReschedules === 0) return t("noReschedule");
+    if (policy.minNoticeHours > 0) return t("rescheduleNotice", { times: policy.maxReschedules, hours: policy.minNoticeHours });
+    return t("reschedule", { times: policy.maxReschedules });
 }
 
 export function fmtCop(value: number): string {

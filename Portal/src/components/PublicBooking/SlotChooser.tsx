@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useHistoryOverlay } from "@/src/hooks/useHistoryOverlay";
 import type { PublicSlot } from "@/src/types/PublicBooking";
 import { fmtTime } from "@/src/utils/TimeUtils";
@@ -17,6 +18,7 @@ const SKELETON_TIMES = 4;
 /** A strip of open days on phones or a month calendar on desktop, then the day's times. */
 export function SlotChooser({ picker }: { picker: SlotChooserState }) {
     const { today, lastDate, openDays, day, slot, loading, error, retry, notice, timezone } = picker;
+    const t = useTranslations("PublicBooking.slots");
     const calendarSheet = useHistoryOverlay("calendar");
     const [ monthChoice, setMonthChoice ] = useState<string | null>(null);
     const noticeRef = useRef<HTMLParagraphElement>(null);
@@ -43,8 +45,8 @@ export function SlotChooser({ picker }: { picker: SlotChooserState }) {
             {!error && nothingYet && loading && <TimesSkeleton />}
             {!error && nothingYet && !loading && (
                 <div className={styles.empty}>
-                    <p className={styles.muted}>No hay horarios disponibles por ahora.</p>
-                    {picker.hasMore && <button type="button" className="btn-secondary" onClick={picker.loadMore}>Buscar más adelante</button>}
+                    <p className={styles.muted}>{t("none")}</p>
+                    {picker.hasMore && <button type="button" className="btn-secondary" onClick={picker.loadMore}>{t("searchLater")}</button>}
                 </div>
             )}
             {!nothingYet && (
@@ -52,12 +54,12 @@ export function SlotChooser({ picker }: { picker: SlotChooserState }) {
                     <div className={styles.pickDay}>
                         <div className={styles.phoneDays}>
                             <div className={styles.stripHead}>
-                                <p className={styles.label}>Elige un día</p>
+                                <p className={styles.label}>{t("pickDay")}</p>
                                 <button type="button" className={styles.calendarLink} onClick={calendarSheet.show}>
-                                    <CalendarDays size={16} aria-hidden="true" />Ver calendario
+                                    <CalendarDays size={16} aria-hidden="true" />{t("seeCalendar")}
                                 </button>
                             </div>
-                            <div className={styles.strip} role="group" aria-label="Días disponibles">
+                            <div className={styles.strip} role="group" aria-label={t("openDays")}>
                                 {openDays.map((date) => {
                                     const { weekday, dayNumber, full } = fmtDayParts(date);
                                     return (
@@ -70,21 +72,21 @@ export function SlotChooser({ picker }: { picker: SlotChooserState }) {
                                 })}
                             </div>
                             {picker.hasMore && (
-                                <button type="button" className={styles.moreDays} disabled={loading} onClick={picker.loadMore}>Ver más fechas</button>
+                                <button type="button" className={styles.moreDays} disabled={loading} onClick={picker.loadMore}>{t("moreDates")}</button>
                             )}
                         </div>
                         <div className={styles.desktopCalendar}>{calendar(picker.chooseDay)}</div>
                         {day && (
                             <div className={styles.dayTimes}>
-                                <TimeGroup title="Mañana" slots={day.morning} timezone={timezone} selected={slot?.startUtc} onSelect={picker.pick} />
-                                <TimeGroup title="Tarde" slots={day.afternoon} timezone={timezone} selected={slot?.startUtc} onSelect={picker.pick} />
+                                <TimeGroup title={t("morning")} slots={day.morning} timezone={timezone} selected={slot?.startUtc} onSelect={picker.pick} />
+                                <TimeGroup title={t("afternoon")} slots={day.afternoon} timezone={timezone} selected={slot?.startUtc} onSelect={picker.pick} />
                             </div>
                         )}
                     </div>
                 </>
             )}
             {calendarSheet.open && (
-                <PublicSheet title="Calendario de horarios" onClose={calendarSheet.hide}>
+                <PublicSheet title={t("calendar")} onClose={calendarSheet.hide}>
                     <div className={styles.sheetCalendar}>
                         {calendar((date) => { picker.chooseDay(date); calendarSheet.hide(); })}
                     </div>
@@ -121,8 +123,9 @@ function TimeGroup({ title, slots, timezone, selected, onSelect }: TimeGroupProp
 }
 
 function TimesSkeleton() {
+    const t = useTranslations("PublicBooking.slots");
     return (
-        <div className={styles.times} aria-busy="true" aria-label="Cargando horarios">
+        <div className={styles.times} aria-busy="true" aria-label={t("loadingTimes")}>
             {Array.from({ length: SKELETON_TIMES }, (_, i) => <div key={i} className={`skeleton-bar ${styles.timeSkeleton}`} />)}
         </div>
     );

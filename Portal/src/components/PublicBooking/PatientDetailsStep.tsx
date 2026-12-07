@@ -1,11 +1,13 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useStartBooking } from "@/src/api/portal/useBookingConfirmation";
 import { TurnstileWidget, type TurnstileHandle } from "@/src/components/TurnstileWidget";
 import type { BookingPending, StartBookingRequest } from "@/src/types/PortalBooking";
 import { PATIENT_NAME_MAX } from "@/src/types/Patient";
+import { useLanguage } from "@/src/i18n/LanguageProvider";
 import type { PublicAppointmentType, PublicLocation, PublicProvider, PublicSlot } from "@/src/types/PublicBooking";
 import { fmtBookingPolicy, isE164 } from "@/src/utils/publicBooking";
 import { ConsentDisclosure, ConsentLabel, consentDescribedBy } from "./ConsentNotice";
@@ -51,6 +53,9 @@ interface PatientDetailsStepProps {
 }
 
 export function PatientDetailsStep({ slug, provider, type, location, slot, timezone, steps, step, moved, onBack, summary, form, onForm, onPending, onSlotTaken }: PatientDetailsStepProps) {
+    const t = useTranslations("PublicBooking");
+    const policyWords = useTranslations("PublicBooking.policy");
+    const language = useLanguage();
     const { name, lastName, email, whatsapp, consent } = form;
     const { approvalRequired, displayName: providerName, whatsappConfirmation } = provider;
     const channels: ConfirmationChannel[] = whatsappConfirmation ? [ "EMAIL", "WHATSAPP" ] : [ "EMAIL" ];
@@ -106,6 +111,7 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
             startUtc: slot.startUtc,
             patientTimezone: timezone,
             consentAccepted: true,
+            language,
             captchaToken,
             patient: { name: name.trim(), lastName: lastName.trim() },
             contact: byEmail ? { channel: "EMAIL", email: email.trim() } : { channel: "WHATSAPP", phone: whatsapp },
@@ -125,37 +131,37 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
     const submit = (
         <button type="submit" form={formId} className={`btn-primary ${styles.dockAction}`} disabled={loading || !captchaToken}
             aria-disabled={!complete || undefined} aria-busy={loading || undefined}>
-            {loading ? (approvalRequired ? "Enviando…" : "Reservando…") : (approvalRequired ? "Enviar solicitud" : "Reservar cita")}
+            {t(loading ? (approvalRequired ? "details.sending" : "details.booking") : (approvalRequired ? "details.sendRequest" : "details.book"))}
         </button>
     );
 
     return (
-        <StepScreen key={step} steps={steps} step={step} moved={moved} onBack={onBack} title="Último paso" dock={<>{summary}{submit}</>}>
+        <StepScreen key={step} steps={steps} step={step} moved={moved} onBack={onBack} title={t("details.title")} dock={<>{summary}{submit}</>}>
             <form id={formId} className={portal.form} onSubmit={onSubmit} noValidate>
                 {approvalRequired ? (
                     <p className={portal.lead} data-testid="booking-approval-note">
-                        Te enviaremos un enlace para confirmar tu solicitud; después, {providerName} la revisará y te avisaremos.
+                        {t("details.approvalLead", { name: providerName })}
                     </p>
                 ) : (
-                    <p className={portal.lead}>Te enviaremos un enlace para confirmar tu cita.</p>
+                    <p className={portal.lead}>{t("details.lead")}</p>
                 )}
                 <div>
                     <label className="form-label">
-                        Nombre
+                        {t("details.name")}
                         <input ref={nameRef} className="form-input" name="name" autoComplete="given-name" required maxLength={PATIENT_NAME_MAX}
                             aria-invalid={shown.name || undefined} aria-describedby={shown.name ? errorId("name") : undefined}
                             value={name} onChange={(e) => onForm({ name: e.target.value })} />
                     </label>
-                    {shown.name && <span id={errorId("name")} className={portal.fieldError}>Escribe tu nombre.</span>}
+                    {shown.name && <span id={errorId("name")} className={portal.fieldError}>{t("details.nameError")}</span>}
                 </div>
                 <div>
                     <label className="form-label">
-                        Apellidos
+                        {t("details.lastName")}
                         <input ref={lastNameRef} className="form-input" name="lastName" autoComplete="family-name" required maxLength={PATIENT_NAME_MAX}
                             aria-invalid={shown.lastName || undefined} aria-describedby={shown.lastName ? errorId("lastName") : undefined}
                             value={lastName} onChange={(e) => onForm({ lastName: e.target.value })} />
                     </label>
-                    {shown.lastName && <span id={errorId("lastName")} className={portal.fieldError}>Escribe tus apellidos.</span>}
+                    {shown.lastName && <span id={errorId("lastName")} className={portal.fieldError}>{t("details.lastNameError")}</span>}
                 </div>
                 <ContactChoiceField channels={channels} channel={channel} email={email} whatsapp={whatsapp} invalid={shown.contact}
                     inputRef={contactRef}
@@ -171,17 +177,17 @@ export function PatientDetailsStep({ slug, provider, type, location, slot, timez
                         </label>
                         {shown.consent && (
                             <span id={errorId("consent")} className={`${portal.fieldError} ${portal.checkboxError}`}>
-                                Acepta las condiciones para continuar, o contacta directamente a la clínica.
+                                {t("details.consentError")}
                             </span>
                         )}
                         <ConsentDisclosure provider={provider} idPrefix={`${ids}-consent`} className={portal.checkboxNote} />
                     </div>
                 </div>
-                {provider.selfServe && <p className={styles.quiet} data-testid="booking-policy">{fmtBookingPolicy(provider.reschedulePolicy)}</p>}
+                {provider.selfServe && <p className={styles.quiet} data-testid="booking-policy">{fmtBookingPolicy(provider.reschedulePolicy, policyWords)}</p>}
                 <div className={portal.captcha}>
                     <TurnstileWidget ref={widget} action={BOOKING_CAPTCHA_ACTION} onToken={setCaptchaToken} />
                 </div>
-                {!captchaToken && <p className={portal.hint} aria-live="polite">Comprobando que eres una persona…</p>}
+                {!captchaToken && <p className={portal.hint} aria-live="polite">{t("details.captcha")}</p>}
                 {error && <p className={`error-inline ${portal.error}`} role="alert">{error}</p>}
             </form>
         </StepScreen>

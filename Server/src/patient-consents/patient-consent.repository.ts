@@ -1,4 +1,4 @@
-import { ConsentKind } from '../../generated/prisma/enums.js';
+import { ConsentKind, type Language } from '../../generated/prisma/enums.js';
 import { prisma, type TransactionClient } from '../utils/prisma/prisma-client.js';
 
 export const patientConsentRepository = {
@@ -10,6 +10,7 @@ export const patientConsentRepository = {
     acceptedAt: Date;
     ipAddress: string | null;
     userAgent: string | null;
+    language: Language;
   }): Promise<boolean> {
     const { count } = await tx.patientConsent.createMany({ data: [ data ], skipDuplicates: true });
     return count > 0;

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { Mail, MessageCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useReleaseBooking } from "@/src/api/portal/useBookingConfirmation";
 import type { BookingPending } from "@/src/types/PortalBooking";
@@ -20,6 +21,7 @@ interface BookingResultProps {
 }
 
 export function BookingResult({ slug, provider, pending, onCorrect }: BookingResultProps) {
+    const t = useTranslations("PublicBooking");
     const heading = useRef<HTMLHeadingElement>(null);
     const { release, loading, error } = useReleaseBooking();
     useEffect(() => {
@@ -44,17 +46,20 @@ export function BookingResult({ slug, provider, pending, onCorrect }: BookingRes
     return (
         <section className={`${styles.main} ${styles.result}`} aria-labelledby="booking-pending" data-testid="booking-pending">
             <StateHeader icon={byEmail ? Mail : MessageCircle}>
-                <h2 id="booking-pending" ref={heading} tabIndex={-1} className={styles.title}>{byEmail ? "Revisa tu correo" : "Revisa tu WhatsApp"}</h2>
+                <h2 id="booking-pending" ref={heading} tabIndex={-1} className={styles.title}>{t(byEmail ? "result.checkEmail" : "result.checkWhatsapp")}</h2>
             </StateHeader>
             <p className={styles.resultLead} data-testid="pending-instructions">
-                Confirma tu {pending.approvalRequired ? "solicitud" : "cita"} con el enlace que enviamos
-                a <strong>{fmtContact(pending.contact, pending.channel)}</strong> en los próximos 15 minutos.
+                {t.rich("result.instructions", {
+                    kind: pending.approvalRequired ? "request" : "appointment",
+                    contact: fmtContact(pending.contact, pending.channel),
+                    b: (chunks) => <strong>{chunks}</strong>,
+                })}
             </p>
-            {byEmail && <p className={styles.quiet}>¿No lo ves? Revisa tu carpeta de spam.</p>}
-            {provider.selfServe && <Link href={appointmentsPath(slug)} className={`btn-secondary ${styles.resultAction}`}>Ver mis citas</Link>}
+            {byEmail && <p className={styles.quiet}>{t("result.spam")}</p>}
+            {provider.selfServe && <Link href={appointmentsPath(slug)} className={`btn-secondary ${styles.resultAction}`}>{t("viewAppointments")}</Link>}
             {error && <p className={`error-inline ${portal.error}`} role="alert">{error}</p>}
             <button type="button" className={styles.resultLink} disabled={loading} aria-busy={loading || undefined} onClick={correct}>
-                ¿Te equivocaste? Corregir
+                {t("result.correct")}
             </button>
         </section>
     );

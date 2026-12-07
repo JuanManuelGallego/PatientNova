@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { accessNotice, authorizationDetail, CONSENT_LABEL, consentNotice, controllerLine, SENSITIVE_DATA_LINE } from "@/src/config/consentText";
+import { useTranslations } from "next-intl";
+import { accessNotice, authorizationDetail, consentLabelParts, consentNotice, controllerLine, sensitiveDataLine } from "@/src/config/consentText";
+import { useLanguage } from "@/src/i18n/LanguageProvider";
+import { Link } from "@/src/i18n/navigation";
 import type { PublicProvider } from "@/src/types/PublicBooking";
 import styles from "./Portal.module.css";
 
@@ -14,27 +16,29 @@ export function consentDescribedBy(idPrefix: string): string {
 }
 
 export function ConsentDisclosure({ provider, idPrefix, className }: { provider: PublicProvider; idPrefix: string; className?: string }) {
+    const t = useTranslations("PublicBooking.consent");
+    const language = useLanguage();
     const [ open, setOpen ] = useState(false);
     const moreId = `${idPrefix}-more`;
     return (
         <div className={className}>
             <button type="button" className={styles.inlineToggle} aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((o) => !o)}>
-                Ver detalles
+                {t("seeDetails")}
                 <ChevronDown size={14} aria-hidden="true" />
             </button>
             <div id={moreId} className={styles.consentMore} hidden={!open}>
-                <p id={`${idPrefix}-authorization`} className={styles.fine} data-testid="consent-authorization">{authorizationDetail(provider)}</p>
-                <p id={`${idPrefix}-access`} className={styles.fine} data-testid="consent-access">{accessNotice(provider)}</p>
-                <p id={`${idPrefix}-sensitive`} className={styles.fine} data-testid="consent-sensitive">{SENSITIVE_DATA_LINE}</p>
-                <p id={`${idPrefix}-notice`} className={styles.fine} data-testid="consent-notice">{consentNotice(provider)}</p>
-                <p id={`${idPrefix}-details`} className={styles.fine} data-testid="consent-controller">{controllerLine(provider)}</p>
+                <p id={`${idPrefix}-authorization`} className={styles.fine} data-testid="consent-authorization">{authorizationDetail(provider, language)}</p>
+                <p id={`${idPrefix}-access`} className={styles.fine} data-testid="consent-access">{accessNotice(provider, language)}</p>
+                <p id={`${idPrefix}-sensitive`} className={styles.fine} data-testid="consent-sensitive">{sensitiveDataLine(language)}</p>
+                <p id={`${idPrefix}-notice`} className={styles.fine} data-testid="consent-notice">{consentNotice(provider, language)}</p>
+                <p id={`${idPrefix}-details`} className={styles.fine} data-testid="consent-controller">{controllerLine(provider, language)}</p>
             </div>
         </div>
     );
 }
 
 export function ConsentLabel() {
-    const { lead, terms, join, policy, tail } = CONSENT_LABEL;
+    const { lead, terms, join, policy, tail } = consentLabelParts(useLanguage());
     return (
         <span>
             {lead} <Link href="/patient-terms" target="_blank" rel="noopener noreferrer">{terms}</Link>{" "}

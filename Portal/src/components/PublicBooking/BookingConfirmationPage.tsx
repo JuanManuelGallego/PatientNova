@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarCheck, CalendarX, Clock, Send, type LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ApiClientError } from "@/src/api/base/apiClients";
 import { useConfirmBooking, useConfirmationView } from "@/src/api/portal/useBookingConfirmation";
 import type { BookingConfirmationView, PortalAppointment } from "@/src/types/PortalBooking";
 import { downloadAppointmentIcs } from "@/src/utils/appointmentCalendar";
 import { fmtLongDayTime } from "@/src/utils/publicBooking";
 import { browserTimezone } from "@/src/utils/TimeUtils";
+import { useCalendarFileText } from "./calendarFile";
 import { ProviderContactNotice } from "./ProviderContactNotice";
+import { useProviderLanguage } from "./ProviderLanguage";
 import { StateHeader } from "./PublicChrome";
 import { ErrorState, PublicPageShell, Unavailable } from "./PublicStates";
 import styles from "./Portal.module.css";
@@ -35,12 +38,15 @@ function calendarEntry(view: BookingConfirmationView): PortalAppointment {
 }
 
 export function BookingConfirmationPage({ token }: { token: string }) {
+    const t = useTranslations("PublicBooking");
     const { view: loadView } = useConfirmationView();
     const { confirm, loading: confirming } = useConfirmBooking();
     const [ view, setView ] = useState<BookingConfirmationView | null>(null);
     const [ error, setError ] = useState<ApiClientError | null>(null);
     const [ gone, setGone ] = useState(false);
     const [ attempt, setAttempt ] = useState(0);
+    const loadError = t("confirmation.loadError");
+    useProviderLanguage(view?.language);
 
     useEffect(() => {
         let cancelled = false;
@@ -49,11 +55,11 @@ export function BookingConfirmationPage({ token }: { token: string }) {
             (err) => {
                 if (cancelled) return;
                 if (err instanceof ApiClientError && err.status === 404) setGone(true);
-                else setError(err instanceof ApiClientError ? err : new ApiClientError("No pudimos cargar tu cita. Inténtalo de nuevo.", 0));
+                else setError(err instanceof ApiClientError ? err : new ApiClientError(loadError, 0));
             },
         );
         return () => { cancelled = true; };
-    }, [ token, attempt, loadView ]);
+    }, [ token, attempt, loadView, loadError ]);
 
     const onConfirm = async () => {
         if (!view || confirming) return;
@@ -72,7 +78,7 @@ export function BookingConfirmationPage({ token }: { token: string }) {
     else if (error && !view) body = <ErrorState error={error} onRetry={() => { setError(null); setAttempt((n) => n + 1); }} />;
     else if (!view) {
         body = (
-            <section className={`dash-card ${styles.card}`} aria-busy="true" aria-label="Cargando">
+            <section className={`dash-card ${styles.card}`} aria-busy="true" aria-label={t("loading")}>
                 <div className="skeleton-bar" style={{ width: "40%", height: 24 }} />
                 <div className="skeleton-bar" style={{ width: "90%" }} />
                 <div className="skeleton-bar" style={{ width: "100%", height: 44 }} />
@@ -91,6 +97,8 @@ interface BodyProps {
 }
 
 function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
+    const t = useTranslations("PublicBooking.confirmation");
+    const calendarText = useCalendarFileText(view.providerName);
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [ view.state ]);
 
@@ -115,11 +123,11 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "unconfirmed":
             return card("confirmation-unconfirmed", (
                 <>
-                    {title(view.approvalRequired ? "Confirma tu solicitud" : "Confirma tu cita")}
+                    {title(t(view.approvalRequired ? "confirmRequest" : "confirmAppointment"))}
                     {summary}
                     {error && <p className={`error-inline ${styles.error}`} role="alert">{error}</p>}
                     <button type="button" className={`btn-primary ${styles.submit}`} disabled={busy} aria-busy={busy || undefined} onClick={onConfirm}>
-                        {busy ? "Confirmando…" : "Confirmar mi cita"}
+                        {t(busy ? "confirming" : "confirm")}
                     </button>
                     <ProviderContactNotice provider={contact} />
                 </>
@@ -127,10 +135,10 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "confirmed":
             return card("confirmation-confirmed", (
                 <>
-                    {title("Tu cita está confirmada", CalendarCheck)}
+                    {title(t("confirmed"), CalendarCheck)}
                     {summary}
-                    <button type="button" className="btn-secondary" onClick={() => downloadAppointmentIcs(calendarEntry(view), view.providerName, zone)}>
-                        Agregar al calendario
+                    <button type="button" className="btn-secondary" onClick={() => downloadAppointmentIcs(calendarEntry(view), calendarText, zone)}>
+                        {t("addToCalendar")}
                     </button>
                     <ProviderContactNotice provider={contact} />
                 </>
@@ -138,8 +146,8 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "requested":
             return card("confirmation-requested", (
                 <>
-                    {title("Solicitud enviada", Send)}
-                    <p className={styles.lead}>{view.providerName} te avisará cuando la confirme.</p>
+                    {title(t("requested"), Send)}
+                    <p className={styles.lead}>{t("requestedLead", { name: view.providerName })}</p>
                     {summary}
                     <ProviderContactNotice provider={contact} />
                 </>
@@ -147,11 +155,11 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "expired":
             return card("confirmation-expired", (
                 <>
-                    {title("El enlace venció", Clock)}
-                    <p className={styles.lead}>Este enlace venció y el horario quedó libre.</p>
+                    {title(t("expired"), Clock)}
+                    <p className={styles.lead}>{t("expiredLead")}</p>
                     {view.providerSlug && (
                         <Link href={`/book/${encodeURIComponent(view.providerSlug)}`} className={`btn-primary ${styles.submit} ${styles.linkCta}`}>
-                            Reservar de nuevo
+                            {t("bookAgain")}
                         </Link>
                     )}
                     <ProviderContactNotice provider={contact} />
@@ -160,8 +168,8 @@ function ConfirmationBody({ view, busy, error, onConfirm }: BodyProps) {
         case "unavailable":
             return card("confirmation-unavailable", (
                 <>
-                    {title("No pudimos confirmar tu cita", CalendarX)}
-                    <p className={styles.lead}>No pudimos confirmar tu cita en línea. Comunícate directamente con {view.providerName}.</p>
+                    {title(t("unavailable"), CalendarX)}
+                    <p className={styles.lead}>{t("unavailableLead", { name: view.providerName })}</p>
                     <ProviderContactNotice provider={contact} />
                 </>
             ));

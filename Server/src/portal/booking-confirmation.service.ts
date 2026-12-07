@@ -125,7 +125,7 @@ async function confirmWithin(tx: TransactionClient, hash: string, userId: string
     consent: {
       policyVersion: row.policyVersion,
       acceptedAt: row.consentAcceptedAt,
-      meta: { ipAddress: row.consentIp ?? undefined, userAgent: row.consentUserAgent ?? undefined },
+      evidence: { ipAddress: row.consentIp ?? undefined, userAgent: row.consentUserAgent ?? undefined, language: row.consentLanguage },
     },
     excludeRequestId: row.id,
   }, now);
