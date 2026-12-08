@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import {
   fmtMonthLabel,
   fmtWeekRange,
@@ -35,6 +36,7 @@ export function useCalendarData({
   holds = NO_HOLDS,
   timezone,
 }: UseCalendarDataArgs) {
+  const tHolidays = useTranslations("Calendar.holidays");
   const { daysInMonth, startOffset, rows } = useMemo(() => {
     const firstDay = new Date(calYear, calMonth, 1);
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
@@ -88,10 +90,10 @@ export function useCalendarData({
   const holidayMap = useMemo(() => {
     const map: Record<string, string> = {};
     for (const year of new Set([ calYear, weekFirstYear, weekLastYear ])) {
-      for (const h of getColombianHolidays(year)) map[ h.date ] = h.name;
+      for (const h of getColombianHolidays(year)) map[ h.date ] = tHolidays(h.key);
     }
     return map;
-  }, [ calYear, weekFirstYear, weekLastYear ]);
+  }, [ calYear, weekFirstYear, weekLastYear, tHolidays ]);
 
   const cellDate = (cell: number): string | null => {
     const day = cell - startOffset + 1;

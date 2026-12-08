@@ -53,7 +53,7 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
             <div className="landing-modal-title">
               {t("login.title")}
             </div>
-            <div className="landing-modal-subtitle">Bienvenido de nuevo</div>
+            <div className="landing-modal-subtitle">{t("login.welcomeBack")}</div>
           </div>
           <button className="btn-close" onClick={onClose} aria-label={tCommon("close")} data-testid="login-modal-close-button">
             <ACTION_ICONS.close size={16} />

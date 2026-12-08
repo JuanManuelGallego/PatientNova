@@ -263,7 +263,9 @@ export function PatientDrawer({
                       <span className="linked-card__copy">
                         <span className="linked-card__title">{labels.channel(rem.channel)}</span>
                         <span className="linked-card__meta">
-                          {rem.sentAt ? `Enviado: ${fmtDateTime(rem.sentAt.toString(), timezone)}` : `Programado: ${fmtDateTime(rem.sendAt.toString(), timezone)}`}
+                          {rem.sentAt
+                            ? t("patientDrawer.reminderSent", { when: fmtDateTime(rem.sentAt.toString(), timezone) })
+                            : t("patientDrawer.reminderScheduled", { when: fmtDateTime(rem.sendAt.toString(), timezone) })}
                         </span>
                       </span>
                       <ReminderStatusPill status={rem.status} />
