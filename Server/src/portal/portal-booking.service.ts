@@ -19,7 +19,7 @@ import {
   PublicAppointmentTypeNotFoundError,
   PublicLocationNotFoundError,
 } from '../public-booking/public-booking.errors.js';
-import { createWithin } from '../appointments/appointment.service.js';
+import { createWithin } from '../appointments/appointment-write.service.js';
 import { AppointmentBlockedTimeConflictError, AppointmentConflictError, AppointmentHoldConflictError } from '../appointments/appointment.errors.js';
 import { createPatientWithin } from '../patients/patient.service.js';
 import { PatientEmailConflictError, PatientLimitReachedError } from '../patients/patient.errors.js';

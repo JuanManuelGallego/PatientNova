@@ -7,7 +7,7 @@ import { prisma } from '../../../src/utils/prisma/prisma-client.js';
 import { bookingRequestService } from '../../../src/booking-requests/booking-request.service.js';
 import { bookingRequestRepository } from '../../../src/booking-requests/booking-request.repository.js';
 import { HOLD_HOURS } from '../../../src/booking-requests/booking-request.constants.js';
-import { createWithin } from '../../../src/appointments/appointment.service.js';
+import { createWithin } from '../../../src/appointments/appointment-write.service.js';
 import { AppointmentHoldConflictError } from '../../../src/appointments/appointment.errors.js';
 import { isSlotFree, publicBookingService } from '../../../src/public-booking/public-booking.service.js';
 import { bookingSettingsService } from '../../../src/booking-settings/booking-settings.service.js';

@@ -430,7 +430,7 @@ describe('tenant isolation: cross-entity guards', () => {
   it('appointmentRepository.create does not validate patient ownership (service layer does)', async () => {
     // NOTE: This is by design — the repository is a thin data-access layer.
     // The appointment SERVICE validates patient ownership via validatePatient()
-    // at appointment.service.ts:50-54. This test documents that boundary.
+    // (appointment-checks.ts). This test documents that boundary.
     // We verify the service catches it instead of the repository.
     const { appointmentService } = await import('../../../src/appointments/appointment.service.js');
     const patientA = await createTestPatient(userA.id);
