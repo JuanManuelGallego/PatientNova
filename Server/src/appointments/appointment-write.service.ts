@@ -23,7 +23,6 @@ import {
   cancelLinkedReminder,
   createLinkedReminder,
   enqueueLinkedReminder,
-  getReminderContext,
   handleReminderUpdate,
   linkReminderToAppointment,
   renderLinkedReminder,
@@ -47,7 +46,6 @@ export async function createWithin(
   const patient = await validatePatient(tx, dto.patientId, userId);
   const location = await validateLocation(tx, dto.locationId, userId);
   await validateType(tx, dto.typeId, userId);
-  const reminderContext = await getReminderContext(tx, userId);
 
   await checkConflict(tx, userId, dto.startAt, dto.endAt, undefined, opts.excludeRequestId);
   await checkBlockedTimeConflict(tx, userId, dto.startAt, dto.endAt);
@@ -109,7 +107,7 @@ export async function createWithin(
 
   logger.info({ appointmentId: created.id, patientId: patient.id, userId, startAt: created.startAt }, 'Appointment created');
 
-  return renderLinkedReminder(created, reminderContext, tx);
+  return renderLinkedReminder(created, tx);
 }
 
 /**
@@ -152,7 +150,6 @@ export async function updateWithin(
   const selectedReminder = dto.reminderId !== undefined
     ? await validateReminder(tx, dto.reminderId, userId, existing.patientId, id)
     : null;
-  const reminderContext = await getReminderContext(tx, userId);
   const effectiveLocation = location ?? existing.appointmentLocation;
   const meeting = appointmentMeetingService.resolveMeeting({
     location: effectiveLocation,
@@ -226,8 +223,7 @@ export async function updateWithin(
     ? await cancelLinkedReminder(tx, id, userId)
     : null;
   await onMeetingLinkSet(tx, existing, updated, opts.afterCommit);
-  const rendered = await renderLinkedReminder(updated, reminderContext, tx);
-  return withCancelledReminder(rendered, cancelledReminderId);
+  return renderLinkedReminder(withCancelledReminder(updated, cancelledReminderId), tx);
 }
 
 type MeetingState = Pick<AppointmentWithRelations, 'meetingUrl' | 'meetingStatus'>;

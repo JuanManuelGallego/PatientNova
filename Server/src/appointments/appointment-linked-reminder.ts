@@ -9,35 +9,28 @@ import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { config } from '../utils/config/config.ts';
 import { renderAppointmentReminder } from './appointment-reminder.renderer.ts';
-import type { Language } from '../i18n/languages.ts';
 import { messages } from '../i18n/messages.ts';
 
 const REMINDER_QUEUE = 'send-reminder';
 
-export interface ReminderContext {
-  doctorName: string;
-  timezone: string;
-  language: Language;
-}
-
-export async function getReminderContext(tx: TransactionClient, userId: string): Promise<ReminderContext> {
+export async function renderLinkedReminder(
+  appointment: AppointmentWithRelations,
+  tx: TransactionClient,
+): Promise<AppointmentWithRelations> {
+  if (appointment.reminder?.status !== ReminderStatus.PENDING) return appointment;
   const user = await tx.user.findUniqueOrThrow({
-    where: { id: userId },
+    where: { id: appointment.userId },
     select: { displayName: true, firstName: true, lastName: true, timezone: true, language: true },
   });
   const doctorName = user.displayName
     ?? ([user.firstName, user.lastName].filter(Boolean).join(' ') || messages(user.language).reminder.providerFallback);
-  return { doctorName, timezone: user.timezone, language: user.language };
-}
-
-export async function renderLinkedReminder(
-  appointment: AppointmentWithRelations,
-  context: ReminderContext,
-  tx: TransactionClient,
-): Promise<AppointmentWithRelations> {
-  const payload = renderAppointmentReminder(appointment, context.doctorName, appointment.patientTimezone ?? context.timezone, context.language);
-  if (!appointment.reminder || !payload) return appointment;
-  await tx.reminder.update({ where: { id: appointment.reminder.id }, data: payload });
+  const payload = renderAppointmentReminder(appointment, doctorName, appointment.patientTimezone ?? user.timezone, user.language);
+  if (!payload) return appointment;
+  const { count } = await tx.reminder.updateMany({
+    where: { id: appointment.reminder.id, status: ReminderStatus.PENDING },
+    data: payload,
+  });
+  if (!count) return appointment;
   return { ...appointment, reminder: { ...appointment.reminder, ...payload } };
 }
 

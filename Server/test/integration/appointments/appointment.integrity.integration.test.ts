@@ -9,6 +9,7 @@ import {
   AppointmentConflictError,
   AppointmentInvalidTimeRangeError,
   AppointmentNotFoundError,
+  AppointmentPatientNotFoundError,
   AppointmentStatusTransitionError,
   PastAppointmentLockedError,
 } from '../../../src/appointments/appointment.errors.js';
@@ -44,6 +45,11 @@ const dto = (startMin: number, endMin: number) => ({
 });
 
 describe('appointment status integrity (integration)', () => {
+  it('refuses to book a soft-deleted patient', async () => {
+    await prisma.patient.update({ where: { id: patientId }, data: { isDeleted: true } });
+    await expect(appointmentService.create(dto(0, 30), userId)).rejects.toBeInstanceOf(AppointmentPatientNotFoundError);
+  });
+
   it('rejects disallowed transitions through update (same table as setStatus)', async () => {
     const appt = await appointmentService.create(dto(0, 30), userId);
     await appointmentService.setStatus(appt.id, userId, AppointmentStatus.COMPLETED);

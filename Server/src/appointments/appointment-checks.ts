@@ -14,7 +14,7 @@ import { blockedTimeRepository } from '../blocked-time/blocked-time.repository.t
 import type { TransactionClient } from '../utils/prisma/prisma-client.ts';
 
 export async function validatePatient(tx: TransactionClient, patientId: string, userId: string): Promise<Patient> {
-  const patient = await tx.patient.findFirst({ where: { id: patientId, userId } });
+  const patient = await tx.patient.findFirst({ where: { id: patientId, userId, isDeleted: false } });
   if (!patient) throw new AppointmentPatientNotFoundError(patientId);
   return patient;
 }

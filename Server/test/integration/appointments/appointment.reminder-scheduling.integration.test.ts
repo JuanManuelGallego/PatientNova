@@ -116,12 +116,14 @@ describe('linked reminder scheduling', () => {
       return { ctx, appt, sendAt, reminder };
     }
 
-    it('is left untouched when the edit resends it unchanged', async () => {
+    it('keeps the original email when the appointment moves with the same reminder timing', async () => {
       const { ctx, appt, sendAt, reminder } = await sentAppointment();
-      await appointmentService.update(appt.id, { notes: 'x', reminder: { ...reminder, sendAt } }, ctx.user.id);
+      await appointmentService.update(appt.id, { startAt: inHours(96), endAt: inHours(97), reminder: { ...reminder, sendAt } }, ctx.user.id);
 
       const row = await prisma.reminder.findUniqueOrThrow({ where: { id: appt.reminder!.id } });
       expect(row.status).toBe(ReminderStatus.SENT);
+      expect(row.body).toBe(appt.reminder!.body);
+      expect(row.contentVariables).toEqual(appt.reminder!.contentVariables);
       expect(row.appointmentId).toBe(appt.id);
       expect(mocks.send).not.toHaveBeenCalled();
     });
