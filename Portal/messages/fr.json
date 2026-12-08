@@ -228,7 +228,8 @@
     "back": "Retour",
     "continue": "Continuer →",
     "sending": "Envoi…",
-    "scheduleButton": "Planifier"
+    "scheduleButton": "Planifier",
+    "message": "Message"
   },
   "Nav": {
     "groups": {
@@ -685,7 +686,28 @@
     "noAppointmentsForDay": "Aucun rendez-vous ce jour-là.",
     "bookedOnline": "Réservé en ligne",
     "cancelledByPatient": "Annulé par le patient",
-    "colombia": "Colombie"
+    "colombia": "Colombie",
+    "more": "+{count} autres",
+    "holidays": {
+      "newYear": "Jour de l’An",
+      "labourDay": "Fête du Travail",
+      "independenceDay": "Fête de l’Indépendance",
+      "battleOfBoyaca": "Bataille de Boyacá",
+      "immaculateConception": "Immaculée Conception",
+      "christmas": "Noël",
+      "epiphany": "Épiphanie",
+      "saintJoseph": "Saint-Joseph",
+      "saintsPeterAndPaul": "Saints Pierre et Paul",
+      "assumption": "Assomption",
+      "columbusDay": "Jour de Christophe Colomb",
+      "allSaints": "Toussaint",
+      "cartagenaIndependence": "Indépendance de Carthagène",
+      "maundyThursday": "Jeudi saint",
+      "goodFriday": "Vendredi saint",
+      "ascension": "Ascension",
+      "corpusChristi": "Fête-Dieu",
+      "sacredHeart": "Sacré-Cœur"
+    }
   },
   "AuditDrawer": {
     "eyebrow": "Journal d’activité",
@@ -912,7 +934,9 @@
       "noUpcomingReminders": "Aucun rappel à venir pour ce patient.",
       "noPastReminders": "Aucun rappel passé pour ce patient.",
       "noReminders": "Aucun rappel pour ce patient.",
-      "noContact": "Aucune coordonnée au dossier"
+      "noContact": "Aucune coordonnée au dossier",
+      "reminderSent": "Envoyé : {when}",
+      "reminderScheduled": "Programmé : {when}"
     },
     "request": {
       "title": "Demande",
@@ -1111,7 +1135,9 @@
       "deleteTitle": "Supprimer le type de patient",
       "deleteConfirm": "Oui, supprimer",
       "deleting": "Suppression…",
-      "deleteBody": "Supprimer <b>{name}</b>? Ses formulaires de consentement sont aussi supprimés. Il ne peut être supprimé que si aucun patient ne l’utilise."
+      "deleteBody": "Supprimer <b>{name}</b>? Ses formulaires de consentement sont aussi supprimés. Il ne peut être supprimé que si aucun patient ne l’utilise.",
+      "notFound": "Ce type de patient n’existe plus.",
+      "backToList": "Retour aux types de patients"
     },
     "layoutTitle": "Paramètres",
     "layoutSubtitle": "Gérez votre compte et votre pratique"
@@ -1304,7 +1330,9 @@
     "editReminder": {
       "title": "Replanifier le rappel",
       "when": "Nouvelles date et heure d’envoi",
-      "reschedule": "Replanifier"
+      "reschedule": "Replanifier",
+      "channel": "Canal",
+      "recipient": "Destinataire"
     },
     "location": {
       "edit": "Modifier le lieu",
@@ -1343,7 +1371,8 @@
       "email": "Courriel",
       "password": "Mot de passe",
       "wrong": "Identifiants incorrects",
-      "signingIn": "Connexion…"
+      "signingIn": "Connexion…",
+      "welcomeBack": "Bon retour"
     },
     "patient": {
       "required": "Veuillez remplir tous les champs obligatoires.",
@@ -1512,8 +1541,12 @@
         "template": "Modèle"
       },
       "sendFailed": "Impossible d’envoyer",
-      "sendType": "Type d’envoi"
-    }
+      "sendType": "Type d’envoi",
+      "selectTemplate": "Choisir un modèle",
+      "noTemplates": "Aucun modèle n’est disponible pour l’envoi groupé pour le moment.",
+      "patientPlaceholder": "Patient"
+    },
+    "loadingPatients": "Chargement des patients…"
   },
   "Dashboard": {
     "title": "Vue d’ensemble",
@@ -1693,7 +1726,9 @@
     "date": "Date",
     "empty": "Aucune activité",
     "emptySub": "Les actions effectuées dans le système apparaîtront ici.",
-    "countLabel": "entrées"
+    "countLabel": "entrées",
+    "portalPatientChip": "Patient",
+    "portalPatientHint": "Activité de ce patient sur le portail; les connexions et les demandes sont retrouvées par son courriel actuel."
   },
   "Records": {
     "patientTypeLine": "Type de patient : <b>{name}</b>",
@@ -1788,7 +1823,8 @@
       "filename": "Dossier clinique — {id}.pdf",
       "filePatient": "patient"
     },
-    "archivedOn": "{type} · archivé le {date}"
+    "archivedOn": "{type} · archivé le {date}",
+    "missingRequired": "Champs obligatoires à remplir : {fields}"
   },
   "GoogleOAuth": {
     "errors": {

@@ -17,12 +17,13 @@ import { useTranslations } from "next-intl";
 function buildPreview(
   template: TwilioTemplate,
   sharedVariables: Record<string, string>,
+  patientPlaceholder: string,
 ): string {
   let text = template.template;
   for (const v of template.variables) {
     const value =
       v.autoFill === "patientName"
-        ? `{{Paciente}}`
+        ? `{{${patientPlaceholder}}}`
         : sharedVariables[v.key] || `{{${v.key}}}`;
     text = text.replaceAll(`{{${v.key}}}`, value || `{{${v.key}}}`);
   }
@@ -53,8 +54,8 @@ export const StepTemplate = memo(function StepTemplate({
 
   const preview = useMemo(() => {
     if (!template) return "";
-    return buildPreview(template, sharedVariables);
-  }, [template, sharedVariables]);
+    return buildPreview(template, sharedVariables, t("patientPlaceholder"));
+  }, [template, sharedVariables, t]);
 
   const noTemplates = BULK_TEMPLATE_KEYS.length === 0;
 
@@ -68,11 +69,11 @@ export const StepTemplate = memo(function StepTemplate({
       className="table-card"
       style={{ padding: 28, display: "flex", flexDirection: "column", gap: 20 }}
     >
-      <div className="wizard-section-title">Seleccionar plantilla</div>
+      <div className="wizard-section-title">{t("selectTemplate")}</div>
 
       {noTemplates ? (
         <div className="error-inline" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <STATUS_ICONS.warning size={14} /> No hay plantillas disponibles para envío masivo en este momento.
+          <STATUS_ICONS.warning size={14} /> {t("noTemplates")}
         </div>
       ) : (
         <>

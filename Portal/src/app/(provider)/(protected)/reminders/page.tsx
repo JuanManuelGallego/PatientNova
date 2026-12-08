@@ -711,7 +711,7 @@ function BulkTab() {
       </div>
       {loadingPatients ? (
         <div className="table-card" style={{ padding: 28 }}>
-          <div className="patient-preview__detail">Cargando pacientes…</div>
+          <div className="patient-preview__detail">{t("loadingPatients")}</div>
         </div>
       ) : (
         <BulkSendWizard patients={patients} />

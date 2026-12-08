@@ -228,7 +228,8 @@
     "back": "Back",
     "continue": "Continue →",
     "sending": "Sending…",
-    "scheduleButton": "Schedule"
+    "scheduleButton": "Schedule",
+    "message": "Message"
   },
   "Nav": {
     "groups": {
@@ -685,7 +686,28 @@
     "noAppointmentsForDay": "No appointments this day.",
     "bookedOnline": "Booked online",
     "cancelledByPatient": "Cancelled by the patient",
-    "colombia": "Colombia"
+    "colombia": "Colombia",
+    "more": "+{count} more",
+    "holidays": {
+      "newYear": "New Year's Day",
+      "labourDay": "Labour Day",
+      "independenceDay": "Independence Day",
+      "battleOfBoyaca": "Battle of Boyacá",
+      "immaculateConception": "Immaculate Conception",
+      "christmas": "Christmas Day",
+      "epiphany": "Epiphany",
+      "saintJoseph": "Saint Joseph's Day",
+      "saintsPeterAndPaul": "Saints Peter and Paul",
+      "assumption": "Assumption of Mary",
+      "columbusDay": "Columbus Day",
+      "allSaints": "All Saints' Day",
+      "cartagenaIndependence": "Independence of Cartagena",
+      "maundyThursday": "Maundy Thursday",
+      "goodFriday": "Good Friday",
+      "ascension": "Ascension Day",
+      "corpusChristi": "Corpus Christi",
+      "sacredHeart": "Sacred Heart"
+    }
   },
   "AuditDrawer": {
     "eyebrow": "Activity record",
@@ -912,7 +934,9 @@
       "noUpcomingReminders": "No upcoming reminders for this patient.",
       "noPastReminders": "No past reminders for this patient.",
       "noReminders": "No reminders for this patient.",
-      "noContact": "No contact details on file"
+      "noContact": "No contact details on file",
+      "reminderSent": "Sent: {when}",
+      "reminderScheduled": "Scheduled: {when}"
     },
     "request": {
       "title": "Request",
@@ -1111,7 +1135,9 @@
       "deleteTitle": "Delete patient type",
       "deleteConfirm": "Yes, delete",
       "deleting": "Deleting…",
-      "deleteBody": "Delete <b>{name}</b>? Its consent forms are deleted too. It can only be deleted if no patient uses it."
+      "deleteBody": "Delete <b>{name}</b>? Its consent forms are deleted too. It can only be deleted if no patient uses it.",
+      "notFound": "This patient type no longer exists.",
+      "backToList": "Back to patient types"
     },
     "layoutTitle": "Settings",
     "layoutSubtitle": "Manage your account and your practice"
@@ -1304,7 +1330,9 @@
     "editReminder": {
       "title": "Reschedule reminder",
       "when": "New send date and time",
-      "reschedule": "Reschedule"
+      "reschedule": "Reschedule",
+      "channel": "Channel",
+      "recipient": "Recipient"
     },
     "location": {
       "edit": "Edit location",
@@ -1343,7 +1371,8 @@
       "email": "Email",
       "password": "Password",
       "wrong": "Wrong credentials",
-      "signingIn": "Signing in…"
+      "signingIn": "Signing in…",
+      "welcomeBack": "Welcome back"
     },
     "patient": {
       "required": "Please fill in all required fields.",
@@ -1512,8 +1541,12 @@
         "template": "Template"
       },
       "sendFailed": "Could not send",
-      "sendType": "Send type"
-    }
+      "sendType": "Send type",
+      "selectTemplate": "Choose a template",
+      "noTemplates": "No templates are available for bulk sending right now.",
+      "patientPlaceholder": "Patient"
+    },
+    "loadingPatients": "Loading patients…"
   },
   "Dashboard": {
     "title": "Overview",
@@ -1693,7 +1726,9 @@
     "date": "Date",
     "empty": "No activity yet",
     "emptySub": "Actions taken in the system will show up here.",
-    "countLabel": "entries"
+    "countLabel": "entries",
+    "portalPatientChip": "Patient",
+    "portalPatientHint": "Portal activity for this patient; sign-ins and requests are found by their current email."
   },
   "Records": {
     "patientTypeLine": "Patient type: <b>{name}</b>",
@@ -1788,7 +1823,8 @@
       "filename": "Clinical record — {id}.pdf",
       "filePatient": "patient"
     },
-    "archivedOn": "{type} · archived on {date}"
+    "archivedOn": "{type} · archived on {date}",
+    "missingRequired": "Required fields not filled in: {fields}"
   },
   "GoogleOAuth": {
     "errors": {

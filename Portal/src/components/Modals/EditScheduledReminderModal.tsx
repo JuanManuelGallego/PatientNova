@@ -61,13 +61,13 @@ export function EditScheduledReminderModal({
         </div>
         <div className="summary-card" style={{ marginBottom: 20 }}>
           <div className="summary-row">
-            <span className="summary-row__key">Canal</span>
+            <span className="summary-row__key">{t("editReminder.channel")}</span>
             <span className="summary-row__value">
               {labels.channel(reminder.channel)}
             </span>
           </div>
           <div className="summary-row">
-            <span className="summary-row__key">Destinatario</span>
+            <span className="summary-row__key">{t("editReminder.recipient")}</span>
             <span className="summary-row__value">
               {reminder.patient?.name ?? "—"}{" "}
               {reminder.patient?.lastName ?? "—"}

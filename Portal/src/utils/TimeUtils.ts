@@ -444,46 +444,52 @@ function dateToStr(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-interface ColombianHoliday { date: string; name: string; }
+type ColombianHolidayKey =
+    | "newYear" | "labourDay" | "independenceDay" | "battleOfBoyaca" | "immaculateConception" | "christmas"
+    | "epiphany" | "saintJoseph" | "saintsPeterAndPaul" | "assumption" | "columbusDay" | "allSaints"
+    | "cartagenaIndependence" | "maundyThursday" | "goodFriday" | "ascension" | "corpusChristi" | "sacredHeart";
+
+/** `key` names the holiday in the `Calendar.holidays` messages. */
+interface ColombianHoliday { date: string; key: ColombianHolidayKey; }
 
 function getColombianHolidays(year: number): ColombianHoliday[] {
     const easter = easterSunday(year);
-    const fixed: [ number, number, string ][] = [
-        [ 0, 1, "Año Nuevo" ],
-        [ 4, 1, "Día del Trabajo" ],
-        [ 6, 20, "Día de la Independencia" ],
-        [ 7, 7, "Batalla de Boyacá" ],
-        [ 11, 8, "Inmaculada Concepción" ],
-        [ 11, 25, "Navidad" ],
+    const fixed: [ number, number, ColombianHolidayKey ][] = [
+        [ 0, 1, "newYear" ],
+        [ 4, 1, "labourDay" ],
+        [ 6, 20, "independenceDay" ],
+        [ 7, 7, "battleOfBoyaca" ],
+        [ 11, 8, "immaculateConception" ],
+        [ 11, 25, "christmas" ],
     ];
-    const emiliani: [ number, number, string ][] = [
-        [ 0, 6, "Día de los Reyes Magos" ],
-        [ 2, 19, "Día de San José" ],
-        [ 5, 29, "San Pedro y San Pablo" ],
-        [ 7, 15, "Asunción de la Virgen" ],
-        [ 9, 12, "Día de la Raza" ],
-        [ 10, 1, "Todos los Santos" ],
-        [ 10, 11, "Independencia de Cartagena" ],
+    const emiliani: [ number, number, ColombianHolidayKey ][] = [
+        [ 0, 6, "epiphany" ],
+        [ 2, 19, "saintJoseph" ],
+        [ 5, 29, "saintsPeterAndPaul" ],
+        [ 7, 15, "assumption" ],
+        [ 9, 12, "columbusDay" ],
+        [ 10, 1, "allSaints" ],
+        [ 10, 11, "cartagenaIndependence" ],
     ];
-    const easterBased: [ number, string, boolean ][] = [
-        [ -3, "Jueves Santo", false ],
-        [ -2, "Viernes Santo", false ],
-        [ 43, "Ascensión del Señor", true ],
-        [ 64, "Corpus Christi", true ],
-        [ 71, "Sagrado Corazón", true ],
+    const easterBased: [ number, ColombianHolidayKey, boolean ][] = [
+        [ -3, "maundyThursday", false ],
+        [ -2, "goodFriday", false ],
+        [ 43, "ascension", true ],
+        [ 64, "corpusChristi", true ],
+        [ 71, "sacredHeart", true ],
     ];
 
     const holidays: ColombianHoliday[] = [];
 
-    for (const [ m, d, name ] of fixed) {
-        holidays.push({ date: dateToStr(new Date(year, m, d)), name });
+    for (const [ m, d, key ] of fixed) {
+        holidays.push({ date: dateToStr(new Date(year, m, d)), key });
     }
-    for (const [ m, d, name ] of emiliani) {
-        holidays.push({ date: dateToStr(nextMonday(new Date(year, m, d))), name });
+    for (const [ m, d, key ] of emiliani) {
+        holidays.push({ date: dateToStr(nextMonday(new Date(year, m, d))), key });
     }
-    for (const [ offset, name, toMonday ] of easterBased) {
+    for (const [ offset, key, toMonday ] of easterBased) {
         const d = addDays(easter, offset);
-        holidays.push({ date: dateToStr(toMonday ? nextMonday(d) : d), name });
+        holidays.push({ date: dateToStr(toMonday ? nextMonday(d) : d), key });
     }
 
     return holidays;
@@ -574,4 +580,4 @@ export {
     RelativeTime,
 };
 
-export type { ColombianHoliday };
+export type { ColombianHoliday, ColombianHolidayKey };

@@ -228,7 +228,8 @@
     "back": "Atrás",
     "continue": "Continuar →",
     "sending": "Enviando…",
-    "scheduleButton": "Programar"
+    "scheduleButton": "Programar",
+    "message": "Mensaje"
   },
   "Nav": {
     "groups": {
@@ -685,7 +686,28 @@
     "noAppointmentsForDay": "No hay citas para este día.",
     "bookedOnline": "Reservada en línea",
     "cancelledByPatient": "Cancelada por el paciente",
-    "colombia": "Colombia"
+    "colombia": "Colombia",
+    "more": "+{count} más",
+    "holidays": {
+      "newYear": "Año Nuevo",
+      "labourDay": "Día del Trabajo",
+      "independenceDay": "Día de la Independencia",
+      "battleOfBoyaca": "Batalla de Boyacá",
+      "immaculateConception": "Inmaculada Concepción",
+      "christmas": "Navidad",
+      "epiphany": "Día de los Reyes Magos",
+      "saintJoseph": "Día de San José",
+      "saintsPeterAndPaul": "San Pedro y San Pablo",
+      "assumption": "Asunción de la Virgen",
+      "columbusDay": "Día de la Raza",
+      "allSaints": "Todos los Santos",
+      "cartagenaIndependence": "Independencia de Cartagena",
+      "maundyThursday": "Jueves Santo",
+      "goodFriday": "Viernes Santo",
+      "ascension": "Ascensión del Señor",
+      "corpusChristi": "Corpus Christi",
+      "sacredHeart": "Sagrado Corazón"
+    }
   },
   "AuditDrawer": {
     "eyebrow": "Registro de actividad",
@@ -912,7 +934,9 @@
       "noUpcomingReminders": "No hay recordatorios próximos para este paciente.",
       "noPastReminders": "No hay recordatorios pasados para este paciente.",
       "noReminders": "No hay recordatorios para este paciente.",
-      "noContact": "Sin información de contacto registrada"
+      "noContact": "Sin información de contacto registrada",
+      "reminderSent": "Enviado: {when}",
+      "reminderScheduled": "Programado: {when}"
     },
     "request": {
       "title": "Solicitud",
@@ -1111,7 +1135,9 @@
       "deleteTitle": "Eliminar tipo de paciente",
       "deleteConfirm": "Sí, eliminar",
       "deleting": "Eliminando…",
-      "deleteBody": "¿Deseas eliminar <b>{name}</b>? Se eliminan también sus formularios de consentimiento. Solo se puede eliminar si ningún paciente lo usa."
+      "deleteBody": "¿Deseas eliminar <b>{name}</b>? Se eliminan también sus formularios de consentimiento. Solo se puede eliminar si ningún paciente lo usa.",
+      "notFound": "Este tipo de paciente ya no existe.",
+      "backToList": "Volver a tipos de paciente"
     },
     "layoutTitle": "Configuración",
     "layoutSubtitle": "Gestiona tu cuenta y tu consulta"
@@ -1304,7 +1330,9 @@
     "editReminder": {
       "title": "Reprogramar Recordatorio",
       "when": "Nueva fecha y hora de envío",
-      "reschedule": "Reprogramar"
+      "reschedule": "Reprogramar",
+      "channel": "Canal",
+      "recipient": "Destinatario"
     },
     "location": {
       "edit": "Editar ubicación",
@@ -1343,7 +1371,8 @@
       "email": "Correo electrónico",
       "password": "Contraseña",
       "wrong": "Credenciales incorrectas",
-      "signingIn": "Iniciando sesión…"
+      "signingIn": "Iniciando sesión…",
+      "welcomeBack": "Bienvenido de nuevo"
     },
     "patient": {
       "required": "Por favor, completa todos los campos requeridos.",
@@ -1512,8 +1541,12 @@
         "template": "Plantilla"
       },
       "sendFailed": "Error al enviar",
-      "sendType": "Tipo de envío"
-    }
+      "sendType": "Tipo de envío",
+      "selectTemplate": "Seleccionar plantilla",
+      "noTemplates": "No hay plantillas disponibles para envío masivo en este momento.",
+      "patientPlaceholder": "Paciente"
+    },
+    "loadingPatients": "Cargando pacientes…"
   },
   "Dashboard": {
     "title": "Vista general",
@@ -1693,7 +1726,9 @@
     "date": "Fecha",
     "empty": "Sin registros de actividad",
     "emptySub": "Las acciones realizadas en el sistema aparecerán aquí.",
-    "countLabel": "registros"
+    "countLabel": "registros",
+    "portalPatientChip": "Paciente",
+    "portalPatientHint": "Actividad en el portal de este paciente; los ingresos y solicitudes se buscan por su correo actual."
   },
   "Records": {
     "patientTypeLine": "Tipo de paciente: <b>{name}</b>",
@@ -1788,7 +1823,8 @@
       "filename": "Historia Clínica — {id}.pdf",
       "filePatient": "paciente"
     },
-    "archivedOn": "{type} · archivada el {date}"
+    "archivedOn": "{type} · archivada el {date}",
+    "missingRequired": "Campos obligatorios sin completar: {fields}"
   },
   "GoogleOAuth": {
     "errors": {

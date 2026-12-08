@@ -77,7 +77,7 @@ export function SummaryStep({
           </div>
         ))}
         <div className="summary-card__divider">
-          <div className="summary-card__sublabel">Mensaje</div>
+          <div className="summary-card__sublabel">{t("message")}</div>
           <div className="summary-card__body">{preview || form.message || "—"}</div>
         </div>
       </div>

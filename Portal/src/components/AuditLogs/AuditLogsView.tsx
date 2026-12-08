@@ -206,10 +206,10 @@ export function AuditLogsView() {
                 style={{ display: "flex", alignItems: "center", gap: 6 }}
                 data-testid="audit-portal-patient-chip"
               >
-                <ACTION_ICONS.close size={12} /> Paciente
+                <ACTION_ICONS.close size={12} /> {t("portalPatientChip")}
               </button>
               <span className="form-input-hint">
-                Actividad en el portal de este paciente; los ingresos y solicitudes se buscan por su correo actual.
+                {t("portalPatientHint")}
               </span>
             </>
           )}

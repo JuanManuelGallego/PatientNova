@@ -119,7 +119,7 @@ export function MonthView({
                             onSelectDay(date);
                           }}
                         >
-                              +{Math.max(0, appts.length - 3) + Math.max(0, blocked.length - 2) + Math.max(0, holds.length - 2)} más
+                              {t("more", { count: Math.max(0, appts.length - 3) + Math.max(0, blocked.length - 2) + Math.max(0, holds.length - 2) })}
                         </button>
                       )}
                     </div>
@@ -130,7 +130,7 @@ export function MonthView({
           })}
         </div>
       </div>
-      {loading && <div className="cal-loading-overlay">Cargando citas…</div>}
+      {loading && <div className="cal-loading-overlay">{t("loadingAppointments")}</div>}
     </div>
   );
 }

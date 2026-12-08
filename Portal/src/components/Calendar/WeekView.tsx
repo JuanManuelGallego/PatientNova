@@ -218,7 +218,7 @@ export function WeekView({
           </div>
         </div>
       </div>
-      {loading && <div className="cal-loading-overlay">Cargando citas…</div>}
+      {loading && <div className="cal-loading-overlay">{t("loadingAppointments")}</div>}
     </div>
   );
 }

@@ -145,7 +145,7 @@ export function DayView({
           )}
         </div>
       </div>
-      {loading && <div className="cal-loading-overlay">Cargando citas…</div>}
+      {loading && <div className="cal-loading-overlay">{t("loadingAppointments")}</div>}
       {dayAppts.length === 0 && !loading && (
         <p style={calendarStyles.dayEmpty}>{t("noAppointmentsForDay")}</p>
       )}

@@ -157,15 +157,15 @@ describe("getColombianHolidays", () => {
         expect(holidays.length).toBeGreaterThanOrEqual(18);
     });
 
-    it("includes Navidad on Dec 25", () => {
+    it("includes Christmas on Dec 25", () => {
         const holidays = getColombianHolidays(2024);
-        const navidad = holidays.find(h => h.name === "Navidad");
-        expect(navidad?.date).toBe("2024-12-25");
+        const christmas = holidays.find(h => h.key === "christmas");
+        expect(christmas?.date).toBe("2024-12-25");
     });
 
-    it("includes Año Nuevo on Jan 1", () => {
+    it("includes New Year on Jan 1", () => {
         const holidays = getColombianHolidays(2024);
-        const newYear = holidays.find(h => h.name === "Año Nuevo");
+        const newYear = holidays.find(h => h.key === "newYear");
         expect(newYear?.date).toBe("2024-01-01");
     });
 });
