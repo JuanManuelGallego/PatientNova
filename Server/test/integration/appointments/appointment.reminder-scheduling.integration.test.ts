@@ -149,6 +149,61 @@ describe('linked reminder scheduling', () => {
     });
   });
 
+  it('re-renders a FAILED reminder when the appointment moves, so a retry sends the new time', async () => {
+    const ctx = await setup();
+    const appt = await appointmentService.create(createDto(ctx, { sendMode: ReminderMode.SCHEDULED, sendAt: inHours(48) }), ctx.user.id);
+    await prisma.reminder.update({ where: { id: appt.reminder!.id }, data: { status: ReminderStatus.FAILED } });
+
+    await appointmentService.update(appt.id, { startAt: inHours(24 * 5), endAt: inHours(24 * 5 + 1) }, ctx.user.id);
+
+    const row = await prisma.reminder.findUniqueOrThrow({ where: { id: appt.reminder!.id } });
+    expect(row.status).toBe(ReminderStatus.FAILED);
+    expect(row.body).not.toBe(appt.reminder!.body);
+    expect(row.contentVariables).not.toEqual(appt.reminder!.contentVariables);
+  });
+
+  describe('swapping the linked reminder through reminderId', () => {
+    async function swap(previousStatus: ReminderStatus) {
+      const ctx = await setup();
+      const appt = await appointmentService.create(createDto(ctx, { sendMode: ReminderMode.SCHEDULED, sendAt: inHours(48) }), ctx.user.id);
+      const previousId = appt.reminder!.id;
+      await prisma.reminder.update({ where: { id: previousId }, data: { status: previousStatus } });
+      const next = await prisma.reminder.create({
+        data: {
+          channel: Channel.EMAIL, to: ctx.patient.email!, sendMode: ReminderMode.SCHEDULED, sendAt: new Date(inHours(50)),
+          status: ReminderStatus.PENDING, patientId: ctx.patient.id, userId: ctx.user.id,
+        },
+      });
+      await appointmentService.update(appt.id, { reminderId: next.id }, ctx.user.id);
+      const previous = await prisma.reminder.findUniqueOrThrow({ where: { id: previousId } });
+      const audits = await prisma.auditLog.findMany({
+        where: { entityType: EntityType.REMINDER, entityId: previousId, actionType: ActionType.UPDATE },
+        orderBy: { eventTimeUtc: 'asc' },
+      });
+      return { appt, previous, audits };
+    }
+
+    it('cancels and unlinks a PENDING previous reminder, with an audit row', async () => {
+      const { appt, previous, audits } = await swap(ReminderStatus.PENDING);
+      expect(previous.status).toBe(ReminderStatus.CANCELLED);
+      expect(previous.appointmentId).toBeNull();
+      const row = audits.at(-1)!;
+      expect(row.affectedFields).toEqual([ 'status', 'appointmentId' ]);
+      expect(row.fieldsBefore).toEqual({ appointmentId: appt.id, status: ReminderStatus.PENDING });
+      expect(row.fieldsAfter).toEqual({ appointmentId: null, status: ReminderStatus.CANCELLED });
+    });
+
+    it('only unlinks a settled previous reminder, with an audit row', async () => {
+      const { appt, previous, audits } = await swap(ReminderStatus.SENT);
+      expect(previous.status).toBe(ReminderStatus.SENT);
+      expect(previous.appointmentId).toBeNull();
+      const row = audits.at(-1)!;
+      expect(row.affectedFields).toEqual([ 'appointmentId' ]);
+      expect(row.fieldsBefore).toEqual({ appointmentId: appt.id });
+      expect(row.fieldsAfter).toEqual({ appointmentId: null });
+    });
+  });
+
   it('does not enqueue without the scheduler', async () => {
     scheduler.enabled = false;
     const ctx = await setup();

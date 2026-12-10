@@ -85,6 +85,6 @@ export async function checkBlockedTimeConflict(
 ): Promise<void> {
   const overlap = await blockedTimeRepository.hasBlockedTimeOverlap(userId, new Date(startAt), new Date(endAt), undefined, tx);
   if (overlap) {
-    throw new AppointmentBlockedTimeConflictError(overlap.description, overlap.startTimeUtc, overlap.endTimeUtc);
+    throw new AppointmentBlockedTimeConflictError(overlap.startTimeUtc, overlap.endTimeUtc);
   }
 }

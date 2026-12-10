@@ -96,7 +96,7 @@ describe('blockedTimeService.create', () => {
 
   it('throws BlockedTimeOverlapError when overlap exists', async () => {
     const dto = { description: 'Lunch break', startTimeUtc: '2026-07-27T12:00:00.000Z', endTimeUtc: '2026-07-27T13:00:00.000Z' };
-    mockRepo.hasBlockedTimeOverlap.mockResolvedValue({ id: 'existing', description: 'Conflict', startTimeUtc: new Date('2026-07-27T11:00:00Z'), endTimeUtc: new Date('2026-07-27T14:00:00Z') });
+    mockRepo.hasBlockedTimeOverlap.mockResolvedValue({ id: 'existing', startTimeUtc: new Date('2026-07-27T11:00:00Z'), endTimeUtc: new Date('2026-07-27T14:00:00Z') });
     await expect(blockedTimeService.create(dto, 'user-1')).rejects.toThrow('overlaps');
     expect(mockRepo.create).not.toHaveBeenCalled();
   });
@@ -164,7 +164,7 @@ describe('blockedTimeService.update', () => {
 
   it('throws BlockedTimeOverlapError when update causes overlap', async () => {
     mockRepo.findById.mockResolvedValue(fakeBlockedTime as any);
-    mockRepo.hasBlockedTimeOverlap.mockResolvedValue({ id: 'other', description: 'Conflict', startTimeUtc: new Date('2026-07-27T11:00:00Z'), endTimeUtc: new Date('2026-07-27T16:00:00Z') });
+    mockRepo.hasBlockedTimeOverlap.mockResolvedValue({ id: 'other', startTimeUtc: new Date('2026-07-27T11:00:00Z'), endTimeUtc: new Date('2026-07-27T16:00:00Z') });
     await expect(blockedTimeService.update('bt-1', { startTimeUtc: '2026-07-27T12:30:00.000Z' }, 'user-1')).rejects.toThrow('overlaps');
     expect(mockRepo.update).not.toHaveBeenCalled();
   });

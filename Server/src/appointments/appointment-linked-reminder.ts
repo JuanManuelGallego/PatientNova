@@ -12,12 +12,14 @@ import { renderAppointmentReminder } from './appointment-reminder.renderer.ts';
 import { messages } from '../i18n/messages.ts';
 
 const REMINDER_QUEUE = 'send-reminder';
+// FAILED stays renderable because a retry sends the stored text; SENT and QUEUED already left.
+const RENDERABLE_STATUSES: ReminderStatus[] = [ ReminderStatus.PENDING, ReminderStatus.FAILED ];
 
 export async function renderLinkedReminder(
   appointment: AppointmentWithRelations,
   tx: TransactionClient,
 ): Promise<AppointmentWithRelations> {
-  if (appointment.reminder?.status !== ReminderStatus.PENDING) return appointment;
+  if (!appointment.reminder || !RENDERABLE_STATUSES.includes(appointment.reminder.status)) return appointment;
   const user = await tx.user.findUniqueOrThrow({
     where: { id: appointment.userId },
     select: { displayName: true, firstName: true, lastName: true, timezone: true, language: true },
@@ -27,7 +29,7 @@ export async function renderLinkedReminder(
   const payload = renderAppointmentReminder(appointment, doctorName, appointment.patientTimezone ?? user.timezone, user.language);
   if (!payload) return appointment;
   const { count } = await tx.reminder.updateMany({
-    where: { id: appointment.reminder.id, status: ReminderStatus.PENDING },
+    where: { id: appointment.reminder.id, status: { in: RENDERABLE_STATUSES } },
     data: payload,
   });
   if (!count) return appointment;

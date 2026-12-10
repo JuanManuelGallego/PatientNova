@@ -189,7 +189,7 @@ describe('blockedTimeRepository (integration)', () => {
 
       const overlap = await blockedTimeRepository.hasBlockedTimeOverlap(userId, start, end);
       expect(overlap).not.toBeNull();
-      expect(overlap!.description).toBe('Conflict');
+      expect(overlap).toMatchObject({ startTimeUtc: start, endTimeUtc: end });
     });
 
     it('returns overlapping blocked time for partial overlap', async () => {

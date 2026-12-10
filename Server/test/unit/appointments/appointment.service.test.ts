@@ -242,7 +242,7 @@ describe('appointmentService.create', () => {
     await appointmentService.create(dtoWithReminder, 'user-1');
 
     expect(tx.reminder.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'reminder-new-1', status: 'PENDING' },
+      where: { id: 'reminder-new-1', status: { in: [ 'PENDING', 'FAILED' ] } },
       data: expect.objectContaining({ contentVariables: expect.objectContaining({ '5': 'https://meet.google.com/manual-url' }) }),
     }));
   });

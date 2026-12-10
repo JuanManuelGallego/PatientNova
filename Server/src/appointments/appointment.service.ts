@@ -10,7 +10,7 @@ import type { AppointmentWithRelations, AppointmentStats } from './appointment.t
 import type { Paginated } from '../utils/api/pagination.ts';
 import { logAudit } from '../audit-log/audit-log.utils.ts';
 import { EntityType, ActionType } from '../../generated/prisma/enums.ts';
-import { checkBlockedTimeConflict, checkConflict } from './appointment-checks.js';
+import { checkBlockedTimeConflict, checkConflict, validatePatient } from './appointment-checks.js';
 import { cancelLinkedReminder, withCancelledReminder } from './appointment-linked-reminder.js';
 import { createWithin, updateWithin } from './appointment-write.service.js';
 
@@ -61,6 +61,7 @@ export const appointmentService = {
         throw new PastAppointmentLockedError(id);
       }
       if (ACTIVE_STATUSES.has(status) && !ACTIVE_STATUSES.has(appt.status)) {
+        await validatePatient(tx, appt.patientId, userId);
         await checkConflict(tx, userId, appt.startAt, appt.endAt, id);
         await checkBlockedTimeConflict(tx, userId, appt.startAt, appt.endAt);
       }
@@ -137,6 +138,7 @@ export const appointmentService = {
       await withProviderLock(tx, userId);
       const appt = await appointmentRepository.findById(id, userId, true, tx);
       if (ACTIVE_STATUSES.has(appt.status)) {
+        await validatePatient(tx, appt.patientId, userId);
         await checkConflict(tx, userId, appt.startAt, appt.endAt, id);
         await checkBlockedTimeConflict(tx, userId, appt.startAt, appt.endAt);
       }

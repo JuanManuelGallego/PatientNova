@@ -28,4 +28,4 @@ PatientNova: scheduling, reminders, clinical records and an anonymous public boo
 
 - Issue tracker: GitHub Issues for `JuanManuelGallego/PatientNova` via `gh`; see `docs/agents/issue-tracker.md`.
 - Triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`; see `docs/agents/triage-labels.md`.
-- Domain docs: single context, `GLOSSARY.md` and `docs/adr/` at the root; see `docs/agents/domain.md`.
+- Domain docs: single context; `GLOSSARY.md` and `docs/adr/` at the root are created when a term or decision is first settled, so they may not exist yet; see `docs/agents/domain.md`.

@@ -141,6 +141,7 @@ export async function updateWithin(
     throw new PastAppointmentLockedError(id);
   }
   if (willBeActive && (timeChanged || becomesActive)) {
+    await validatePatient(tx, existing.patientId, userId);
     await checkConflict(tx, userId, newStart, newEnd, id);
     await checkBlockedTimeConflict(tx, userId, newStart, newEnd);
   }
@@ -169,14 +170,7 @@ export async function updateWithin(
   if (dto.reminderId !== undefined) {
     effectiveReminderId = dto.reminderId;
     if (existing.reminder && existing.reminder.id !== dto.reminderId) {
-      if (existing.reminder.status === ReminderStatus.PENDING) {
-        await tx.reminder.update({
-          where: { id: existing.reminder.id },
-          data: { status: ReminderStatus.CANCELLED, appointmentId: null },
-        });
-      } else {
-        await tx.reminder.update({ where: { id: existing.reminder.id }, data: { appointmentId: null } });
-      }
+      await detachReplacedReminder(tx, existing, userId);
     }
   } else if (hasReminderChange) {
     const reminderResult = await handleReminderUpdate(dto, existing, userId, tx, opts.replaceSettledReminder);
@@ -224,6 +218,29 @@ export async function updateWithin(
     : null;
   await onMeetingLinkSet(tx, existing, updated, opts.afterCommit);
   return renderLinkedReminder(withCancelledReminder(updated, cancelledReminderId), tx);
+}
+
+async function detachReplacedReminder(tx: TransactionClient, existing: AppointmentWithRelations, userId: string): Promise<void> {
+  const reminder = existing.reminder!;
+  const cancel = reminder.status === ReminderStatus.PENDING;
+  await tx.reminder.update({
+    where: { id: reminder.id },
+    data: { appointmentId: null, ...(cancel && { status: ReminderStatus.CANCELLED }) },
+  });
+  await logAudit({
+    entityType: EntityType.REMINDER,
+    entityId: reminder.id,
+    userId,
+    actionType: ActionType.UPDATE,
+    message: cancel
+      ? { key: 'reminderCancelledWithAppointment', params: { patient: `${existing.patient.name} ${existing.patient.lastName}` } }
+      : { key: 'reminderUnlinkedReplaced' },
+    affectedFields: cancel ? [ 'status', 'appointmentId' ] : [ 'appointmentId' ],
+    fieldsBefore: { appointmentId: existing.id, ...(cancel && { status: reminder.status }) },
+    fieldsAfter: { appointmentId: null, ...(cancel && { status: ReminderStatus.CANCELLED }) },
+    tx,
+    required: true,
+  });
 }
 
 type MeetingState = Pick<AppointmentWithRelations, 'meetingUrl' | 'meetingStatus'>;

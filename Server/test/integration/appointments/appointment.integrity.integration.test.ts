@@ -50,6 +50,53 @@ describe('appointment status integrity (integration)', () => {
     await expect(appointmentService.create(dto(0, 30), userId)).rejects.toBeInstanceOf(AppointmentPatientNotFoundError);
   });
 
+  describe('an existing appointment of a soft-deleted patient', () => {
+    const deletePatient = () => prisma.patient.update({ where: { id: patientId }, data: { isDeleted: true } });
+
+    it('cannot be reactivated through setStatus or update', async () => {
+      const appt = await appointmentService.create(dto(0, 30), userId);
+      await appointmentService.setStatus(appt.id, userId, AppointmentStatus.CANCELLED);
+      await deletePatient();
+      await expect(
+        appointmentService.setStatus(appt.id, userId, AppointmentStatus.SCHEDULED),
+      ).rejects.toBeInstanceOf(AppointmentPatientNotFoundError);
+      await expect(
+        appointmentService.update(appt.id, { status: AppointmentStatus.SCHEDULED }, userId),
+      ).rejects.toBeInstanceOf(AppointmentPatientNotFoundError);
+      expect((await prisma.appointment.findUniqueOrThrow({ where: { id: appt.id } })).status).toBe(AppointmentStatus.CANCELLED);
+    });
+
+    it('cannot be moved, but can still be cancelled', async () => {
+      const appt = await appointmentService.create(dto(0, 30), userId);
+      await deletePatient();
+      await expect(
+        appointmentService.update(appt.id, { startAt: at(60).toISOString(), endAt: at(90).toISOString() }, userId),
+      ).rejects.toBeInstanceOf(AppointmentPatientNotFoundError);
+      const cancelled = await appointmentService.setStatus(appt.id, userId, AppointmentStatus.CANCELLED);
+      expect(cancelled.status).toBe(AppointmentStatus.CANCELLED);
+    });
+
+    it('cannot be restored while active', async () => {
+      const appt = await appointmentService.create(dto(0, 30), userId);
+      await appointmentService.delete(appt.id, userId);
+      await deletePatient();
+      await expect(appointmentService.restore(appt.id, userId)).rejects.toBeInstanceOf(AppointmentPatientNotFoundError);
+      expect((await prisma.appointment.findUniqueOrThrow({ where: { id: appt.id } })).isDeleted).toBe(true);
+    });
+  });
+
+  it('keeps the blocked-time description out of the conflict error and puts the times in params', async () => {
+    await blockedTimeService.create(
+      { description: 'Call with a patient', startTimeUtc: at(0).toISOString(), endTimeUtc: at(60).toISOString() },
+      userId,
+    );
+    const err = await appointmentService.create(dto(0, 30), userId).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AppointmentBlockedTimeConflictError);
+    const { message, params } = err as AppointmentBlockedTimeConflictError;
+    expect(message).not.toContain('Call with a patient');
+    expect(params).toEqual({ startAt: at(0).toISOString(), endAt: at(60).toISOString() });
+  });
+
   it('rejects disallowed transitions through update (same table as setStatus)', async () => {
     const appt = await appointmentService.create(dto(0, 30), userId);
     await appointmentService.setStatus(appt.id, userId, AppointmentStatus.COMPLETED);

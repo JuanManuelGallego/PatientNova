@@ -49,9 +49,10 @@ export class AppointmentOverlapError extends ApiError {
 }
 
 export class AppointmentBlockedTimeConflictError extends ApiError {
-  constructor(description: string | null, startAt: Date, endAt: Date) {
-    const label = description ? `"${description}"` : 'unnamed blocked slot';
-    super(`Appointment overlaps with blocked time ${label} (${startAt.toISOString()} – ${endAt.toISOString()})`, 409)
+  constructor(startAt: Date, endAt: Date) {
+    super('Appointment overlaps with blocked time', 409, undefined, {
+      params: { startAt: startAt.toISOString(), endAt: endAt.toISOString() },
+    })
   }
 }
 
