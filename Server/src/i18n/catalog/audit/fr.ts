@@ -44,6 +44,8 @@ export const auditFr: AuditCatalog = {
   reminderCreatedWith: ({ patient, via }) => `Rappel créé pour le patient ${patient} lors de ${LINKED_VIA[ via ] ?? via}`,
   reminderLinked: ({ patient }) => `Rappel lié au rendez-vous du patient ${patient}`,
   reminderUnlinkedRescheduled: 'Rappel détaché du rendez-vous déplacé (un nouveau est lié)',
+  reminderUnlinked: 'Rappel détaché du rendez-vous',
+  reminderUnlinkedReplaced: 'Rappel détaché du rendez-vous (un autre rappel est lié)',
   reminderUpdated: ({ patient }) => `Rappel modifié pour le patient ${patient}`,
   reminderUpdatedWithAppointment: ({ patient }) => `Rappel modifié pour le patient ${patient} lors de la modification du rendez-vous`,
   reminderCancelled: ({ patient }) => `Rappel annulé pour le patient ${patient}`,

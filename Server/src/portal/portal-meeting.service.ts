@@ -8,7 +8,7 @@ import { logger } from '../utils/api/logger.js';
 import { logAudit } from '../audit-log/audit-log.utils.js';
 import { getBoss } from '../scheduler/pg-boss.js';
 import { ACTIVE_STATUSES } from '../appointments/appointment-status.js';
-import { updateWithin } from '../appointments/appointment.service.js';
+import { updateWithin } from '../appointments/appointment-write.service.js';
 import type { MeetingPending } from '../appointments/appointment-meeting.service.js';
 import { googleMeetService } from '../google/google-meet.service.js';
 import { GoogleOAuthError } from '../google/google-errors.js';

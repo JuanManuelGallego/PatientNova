@@ -175,6 +175,7 @@ export const patientService = {
 
   async delete(id: string, userId: string): Promise<{ id: string }> {
     return prisma.$transaction(async (tx) => {
+      await withProviderLock(tx, userId);
       const deletedPatient = await patientRepository.delete(id, userId, tx);
       await logAudit({
         entityType: EntityType.PATIENT,

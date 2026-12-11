@@ -82,7 +82,7 @@ export const blockedTimeRepository = {
     return restore((tx ?? prisma).blockedTime, id, userId) as Promise<BlockedTime>;
   },
 
-  async hasBlockedTimeOverlap(userId: string, startAt: Date, endAt: Date, excludeId?: string, tx?: TransactionClient): Promise<{ id: string; description: string | null; startTimeUtc: Date; endTimeUtc: Date } | null> {
+  async hasBlockedTimeOverlap(userId: string, startAt: Date, endAt: Date, excludeId?: string, tx?: TransactionClient): Promise<{ id: string; startTimeUtc: Date; endTimeUtc: Date } | null> {
     return (tx ?? prisma).blockedTime.findFirst({
       where: {
         userId,
@@ -91,7 +91,7 @@ export const blockedTimeRepository = {
         endTimeUtc: { gt: startAt },
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
-      select: { id: true, description: true, startTimeUtc: true, endTimeUtc: true },
+      select: { id: true, startTimeUtc: true, endTimeUtc: true },
     });
   },
 };

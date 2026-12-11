@@ -51,6 +51,7 @@ function mockTx(existingOverride?: Record<string, unknown>) {
       findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ id: 'reminder-new-1', contentVariables: {} }),
       update: vi.fn().mockResolvedValue({}),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     appointment: {
       findFirst: vi.fn().mockImplementation(async (args?: { where?: { startAt?: unknown } }) => (args?.where?.startAt ? null : existingOverride ?? {
@@ -130,6 +131,7 @@ describe('appointmentService.create', () => {
     expect(mockPrisma.$transaction).toHaveBeenCalled();
     expect(tx.appointment.create).toHaveBeenCalled();
     expect(tx.reminder.create).not.toHaveBeenCalled();
+    expect(tx.user.findUniqueOrThrow).not.toHaveBeenCalled();
     expect(result.id).toBe('appt-1');
   });
 
@@ -203,7 +205,7 @@ describe('appointmentService.create', () => {
       id: 'appt-1',
       reminderId: 'reminder-new-1',
       patient: { id: 'patient-1', name: 'John', lastName: 'Doe', email: 'john@test.com' },
-      reminder: { id: 'reminder-new-1' },
+      reminder: { id: 'reminder-new-1', channel: 'WHATSAPP', status: 'PENDING' },
       appointmentLocation: { id: 'loc-1', name: 'Virtual', isVirtual: true },
       appointmentType: { id: 'type-1', name: 'Consult' },
       meetingUrl: 'https://meet.google.com/manual-url',
@@ -217,7 +219,7 @@ describe('appointmentService.create', () => {
       userId: 'user-1',
       meetingUrl: 'https://meet.google.com/manual-url',
       patient: { id: 'patient-1', name: 'John', lastName: 'Doe', email: 'john@test.com' },
-      reminder: { id: 'reminder-new-1', channel: 'WHATSAPP' },
+      reminder: { id: 'reminder-new-1', channel: 'WHATSAPP', status: 'PENDING' },
       appointmentLocation: { id: 'loc-1', name: 'Virtual', isVirtual: true },
       appointmentType: { id: 'type-1', name: 'Consult' },
     }));
@@ -239,8 +241,8 @@ describe('appointmentService.create', () => {
 
     await appointmentService.create(dtoWithReminder, 'user-1');
 
-    expect(tx.reminder.update).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'reminder-new-1' },
+    expect(tx.reminder.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'reminder-new-1', status: { in: [ 'PENDING', 'FAILED' ] } },
       data: expect.objectContaining({ contentVariables: expect.objectContaining({ '5': 'https://meet.google.com/manual-url' }) }),
     }));
   });
@@ -337,6 +339,7 @@ describe('appointmentService.update', () => {
     const result = await appointmentService.update('appt-1', { price: 200 }, 'user-1');
 
     expect(tx.appointment.update).toHaveBeenCalled();
+    expect(tx.user.findUniqueOrThrow).not.toHaveBeenCalled();
     expect(result.id).toBe('appt-1');
   });
 
