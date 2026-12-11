@@ -201,6 +201,24 @@ describe('linked reminder scheduling', () => {
       expect(row.affectedFields).toEqual([ 'appointmentId' ]);
       expect(row.fieldsBefore).toEqual({ appointmentId: appt.id });
       expect(row.fieldsAfter).toEqual({ appointmentId: null });
+      expect(row.messageKey).toBe('reminderUnlinkedReplaced');
+    });
+
+    it('records a plain unlink when reminderId is null', async () => {
+      const ctx = await setup();
+      const appt = await appointmentService.create(createDto(ctx, { sendMode: ReminderMode.SCHEDULED, sendAt: inHours(48) }), ctx.user.id);
+      const previousId = appt.reminder!.id;
+      await prisma.reminder.update({ where: { id: previousId }, data: { status: ReminderStatus.SENT } });
+
+      const updated = await appointmentService.update(appt.id, { reminderId: null }, ctx.user.id);
+
+      expect(updated.reminder).toBeNull();
+      const row = await prisma.auditLog.findFirstOrThrow({
+        where: { entityType: EntityType.REMINDER, entityId: previousId, actionType: ActionType.UPDATE },
+        orderBy: { eventTimeUtc: 'desc' },
+      });
+      expect(row.affectedFields).toEqual([ 'appointmentId' ]);
+      expect(row.messageKey).toBe('reminderUnlinked');
     });
   });
 

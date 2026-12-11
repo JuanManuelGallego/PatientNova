@@ -44,6 +44,7 @@ export const auditEn: AuditCatalog = {
   reminderCreatedWith: ({ patient, via }) => `Reminder created for patient ${patient} through ${LINKED_VIA[ via ] ?? via}`,
   reminderLinked: ({ patient }) => `Reminder linked to the appointment of patient ${patient}`,
   reminderUnlinkedRescheduled: 'Reminder unlinked from the rescheduled appointment (a new one is linked)',
+  reminderUnlinked: 'Reminder unlinked from the appointment',
   reminderUnlinkedReplaced: 'Reminder unlinked from the appointment (another reminder is linked)',
   reminderUpdated: ({ patient }) => `Reminder updated for patient ${patient}`,
   reminderUpdatedWithAppointment: ({ patient }) => `Reminder updated for patient ${patient} through an appointment update`,

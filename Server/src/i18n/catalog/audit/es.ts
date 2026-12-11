@@ -50,6 +50,7 @@ export const auditEs = {
     `Recordatorio creado para el paciente ${patient} vía ${LINKED_VIA[ via ] ?? via}`,
   reminderLinked: ({ patient }: Patient) => `Recordatorio vinculado a la cita del paciente ${patient}`,
   reminderUnlinkedRescheduled: 'Recordatorio desvinculado de la cita reprogramada (se vincula uno nuevo)',
+  reminderUnlinked: 'Recordatorio desvinculado de la cita',
   reminderUnlinkedReplaced: 'Recordatorio desvinculado de la cita (se vincula otro recordatorio)',
   reminderUpdated: ({ patient }: Patient) => `Recordatorio actualizado para el paciente ${patient}`,
   reminderUpdatedWithAppointment: ({ patient }: Patient) =>

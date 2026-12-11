@@ -170,7 +170,7 @@ export async function updateWithin(
   if (dto.reminderId !== undefined) {
     effectiveReminderId = dto.reminderId;
     if (existing.reminder && existing.reminder.id !== dto.reminderId) {
-      await detachReplacedReminder(tx, existing, userId);
+      await detachLinkedReminder(tx, existing, userId, dto.reminderId !== null);
     }
   } else if (hasReminderChange) {
     const reminderResult = await handleReminderUpdate(dto, existing, userId, tx, opts.replaceSettledReminder);
@@ -220,7 +220,7 @@ export async function updateWithin(
   return renderLinkedReminder(withCancelledReminder(updated, cancelledReminderId), tx);
 }
 
-async function detachReplacedReminder(tx: TransactionClient, existing: AppointmentWithRelations, userId: string): Promise<void> {
+async function detachLinkedReminder(tx: TransactionClient, existing: AppointmentWithRelations, userId: string, replaced: boolean): Promise<void> {
   const reminder = existing.reminder!;
   const cancel = reminder.status === ReminderStatus.PENDING;
   await tx.reminder.update({
@@ -234,7 +234,7 @@ async function detachReplacedReminder(tx: TransactionClient, existing: Appointme
     actionType: ActionType.UPDATE,
     message: cancel
       ? { key: 'reminderCancelledWithAppointment', params: { patient: `${existing.patient.name} ${existing.patient.lastName}` } }
-      : { key: 'reminderUnlinkedReplaced' },
+      : { key: replaced ? 'reminderUnlinkedReplaced' : 'reminderUnlinked' },
     affectedFields: cancel ? [ 'status', 'appointmentId' ] : [ 'appointmentId' ],
     fieldsBefore: { appointmentId: existing.id, ...(cancel && { status: reminder.status }) },
     fieldsAfter: { appointmentId: null, ...(cancel && { status: ReminderStatus.CANCELLED }) },
